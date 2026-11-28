@@ -470,6 +470,19 @@ test("expedite_instant_leaves_done_the_planet_stamp_point", function()
 	for k in pairs(fakes) do rawset(_G, k, saved[k]) end
 end)
 
+test("expedite_instant_leaves_done_the_star_count", function()
+	-- Done draws the mission stars (StateMissionEnd.draw_title) from total_stars, which only the
+	-- skipped MissionScore on_enter sets: without it a completed mission ends in an error every frame.
+	local e = engine(nil, "instant")
+	local state = mission_end(e)
+	go(state, "MissionEndStateWaitingForData")
+	go(state, "MissionEndStateMissionResult")
+	E.eq(state.total_stars, 3, "objectives, extraction and deaths")
+	state.total_stars = 2
+	go(state, "MissionEndStateDone")
+	E.eq(state.total_stars, 2, "a count the game set is kept")
+end)
+
 test("expedite_faster_fits_the_steps_in_a_second", function()
 	local e = engine(nil, "faster")
 	local state = mission_end(e)
