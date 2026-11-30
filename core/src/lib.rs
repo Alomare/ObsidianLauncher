@@ -43,6 +43,7 @@ pub mod sort;
 pub mod starter;
 pub mod store;
 pub mod timing;
+pub mod unit_check;
 #[cfg(test)]
 pub(crate) mod testutil;
 pub mod updates;
