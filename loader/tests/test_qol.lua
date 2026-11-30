@@ -796,6 +796,27 @@ test("borderless_fix_leaves_other_windows_and_modes_alone", function()
 	if not ok then error(err, 0) end
 end)
 
+test("borderless_fix_asks_the_engine_about_fullscreen_only_for_a_window_with_a_frame", function()
+	local g = borderless_game()
+	local ok, err = pcall(function()
+		local e = engine()
+		rawset(_G, "Application", { user_setting = function(k) return k == "borderless_fullscreen" end })
+		local asked, full = 0, true
+		rawset(_G, "Window", { is_fullscreen = function() asked = asked + 1 return full end })
+		e:frames(2)
+		E.eq(asked, 1)
+		E.eq(g.set_style, nil, "real fullscreen is left alone")
+		full = false
+		e:frames(60)
+		E.eq(g.set_style, bit.tobit(0x94080000), "the frame goes in borderless")
+		local before = asked
+		e:frames(600)
+		E.eq(asked, before, "the call waits for the renderer, a whole frame at a capped rate")
+	end)
+	package.loaded.ffi = g.real
+	if not ok then error(err, 0) end
+end)
+
 test("options_off_change_nothing", function()
 	rawset(_G, "GameSettings", { max_aspect_ratio = 16 / 9 })
 	local e = engine(IDS)
