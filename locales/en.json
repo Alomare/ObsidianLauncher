@@ -314,6 +314,7 @@
   "app.scope.unspecifiedHint": "The author didn't say whether this mod changes only the local game or the whole lobby. Runs as a client mod in any lobby, so other players may notice the changes.",
   "app.settings.animations": "Animations",
   "app.settings.animationsSystem": "Off because Windows reduces motion. Switch them on here to override.",
+  "app.settings.animationsHandheld": "Off by default on handhelds. Switch them on here to override.",
   "app.settings.appearance": "Appearance",
   "app.settings.backups": "Save backups",
   "app.settings.backupsHint": "Saves are copied before every deploy, and the latest copies are kept.",

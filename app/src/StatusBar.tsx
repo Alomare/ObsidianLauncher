@@ -13,6 +13,8 @@ import { language, t } from "./i18n";
 import { LINKS } from "./links";
 import { useNoticeLog } from "./noticeLog";
 import { openUrl } from "./opener";
+import { reapplySettings } from "./settings";
+import { setHandheld } from "./theme";
 
 /** The time today, the date and time before. */
 function shownTime(at: number) {
@@ -31,7 +33,12 @@ export function StatusBar({ version, updateFound, onUpdates }: { version: string
     call<boolean>("frameless").then((f) => {
       setFrameless(f);
       // A handheld screen: small controls get bigger (styles.css, --tap).
-      if (f) document.documentElement.dataset.handheld = "";
+      // Animations also start off there (theme.ts).
+      if (f) {
+        document.documentElement.dataset.handheld = "";
+        setHandheld(true);
+        reapplySettings();
+      }
     }, () => {});
   }, []);
   return (

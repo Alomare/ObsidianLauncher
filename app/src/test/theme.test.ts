@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyAppearance, motionOn } from "../theme";
+import { applyAppearance, motionOn, setHandheld, systemReducesMotion } from "../theme";
 import type { AppSettings } from "../types";
 
 const base: AppSettings = { theme: "light", scale: 125, text: "large", folderTint: 70, motion: null, language: null, updates: "prompt", gameDir: null, askVanillaPlay: true, padGlyphs: "auto", padSpeed: 100, warBackup: true };
@@ -20,5 +20,18 @@ describe("applyAppearance", () => {
     const root = document.createElement("html");
     applyAppearance({ ...base, motion: false }, root, false);
     expect(root.dataset.motion).toBe("off");
+  });
+  it("handheld_starts_with_animations_off_unless_chosen", () => {
+    setHandheld(true);
+    try {
+      expect(systemReducesMotion()).toBe(true);
+      const root = document.createElement("html");
+      applyAppearance(base, root);
+      expect(root.dataset.motion).toBe("off");
+      applyAppearance({ ...base, motion: true }, root);
+      expect(root.dataset.motion).toBe("on");
+    } finally {
+      setHandheld(false);
+    }
   });
 });

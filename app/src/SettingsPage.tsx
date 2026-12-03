@@ -15,7 +15,7 @@ import { copyReport } from "./report";
 import { Select } from "./Select";
 import { Group, Row, Rows } from "./SettingRow";
 import { updateSettings, useAppSettings } from "./settings";
-import { motionOn, systemReducesMotion } from "./theme";
+import { motionOn, onHandheld, osReducesMotion, systemReducesMotion } from "./theme";
 import type { AppSettings, Snapshot } from "./types";
 import { UpdatesTab } from "./UpdatesTab";
 import { usePad } from "./pad/pad";
@@ -344,7 +344,7 @@ function ThemeTab() {
       </Group>
       <Group title={t("app.settings.motion")}>
         <Rows label={t("app.settings.motion")}>
-          <Row title={t("app.settings.animations")} note={s.motion === null && systemReducesMotion() ? t("app.settings.animationsSystem") : t("app.settings.animationsHint")}>
+          <Row title={t("app.settings.animations")} note={s.motion === null && onHandheld() ? t("app.settings.animationsHandheld") : s.motion === null && osReducesMotion() ? t("app.settings.animationsSystem") : t("app.settings.animationsHint")}>
             <button role="switch" aria-checked={motion} aria-label={t("app.settings.animations")} className={motion ? "sw on" : "sw"}
               onClick={() => updateSettings({ motion: !motion })} />
           </Row>

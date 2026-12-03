@@ -238,7 +238,8 @@ button.bare > svg { width: calc(18px * var(--tap)); height: calc(18px * var(--ta
    two widths are fixed; they used to drag, which the user dropped on 2026-11-06. */
 /* Size, Deployed, Version and Scope each take the room the widest title or value needs (999.9 MB, DEPLOYED,
    1.50.0-beta.2, SCOPE) and a little more, so the gap before the next column looks the same everywhere. */
-.table { --col-size: 4.2rem; --col-dep: 5.2rem; --col-ver: 6rem; --col-scope: 3.2rem; flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; container: modlist / inline-size; }
+/* Column widths grow with the text size, so the headers keep a space between them. */
+.table { --col-size: calc(4.2rem * var(--text)); --col-dep: calc(5.2rem * var(--text)); --col-ver: calc(6rem * var(--text)); --col-scope: calc(3.2rem * var(--text)); flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; container: modlist / inline-size; }
 /* The rows keep the room of the scrollbar whether or not they scroll, and the header keeps the same room,
    so the columns at the right sit under their titles in a long list too. */
 .tbody { overflow: auto; min-height: 0; position: relative; scrollbar-gutter: stable; }
@@ -267,7 +268,7 @@ button.bare > svg { width: calc(18px * var(--tap)); height: calc(18px * var(--ta
 .table.no-dep :is(.th, .tr) > .dep-cell { display: none; }
 .table.no-ver :is(.th, .tr) { --t-ver: ; }
 .table.no-ver :is(.th > .h-ver, .tr > .ver) { display: none; }
-.th { overflow: hidden; scrollbar-gutter: stable; padding-top: 0.35rem; padding-bottom: 0.35rem; font-size: var(--fs-xs); color: var(--mu); border-bottom: 1px solid var(--ln); background: color-mix(in srgb, #000 16%, transparent); }
+.th { flex: none; overflow: hidden; scrollbar-gutter: stable; padding-top: 0.35rem; padding-bottom: 0.35rem; font-size: var(--fs-xs); color: var(--mu); border-bottom: 1px solid var(--ln); background: color-mix(in srgb, #000 16%, transparent); }
 .tr { padding-top: 0.2rem; padding-bottom: 0.2rem; border-bottom: 1px solid var(--ln); cursor: pointer; outline-offset: -2px; touch-action: none; }
 .tr { transition: background var(--fast), transform 160ms ease-out; }
 /* Rows out of view skip layout and paint; a long list then shows at once. */
@@ -294,7 +295,7 @@ button.bare > svg { width: calc(18px * var(--tap)); height: calc(18px * var(--ta
 .tr > .scope { justify-self: start; margin-left: -0.35rem; }
 button.bare.scope { padding: 0.35rem; border-radius: 2px; }
 button.bare.scope:hover { background: var(--ln); }
-.th-col { align-self: stretch; display: flex; align-items: center; justify-content: flex-start; white-space: nowrap; }
+.th-col { align-self: stretch; display: flex; align-items: center; justify-content: flex-start; white-space: nowrap; min-width: 0; overflow: hidden; }
 /* Size: the folder of the mod. Deployed: in green, what the last deploy put in the game, or a grey cross. */
 .sz { font-family: "Saira Variable", "Exo 2 Variable", sans-serif; font-weight: 500; font-size: var(--fs-sm); color: var(--mu); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dep-cell { display: flex; justify-content: flex-start; min-width: 0; }
@@ -1680,6 +1681,17 @@ button.bare.image-view-x:hover { color: #fff; background: rgba(255, 255, 255, 0.
   .kit-grid { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.6rem; }
   .kit-card { gap: 0.6rem; padding: 0.6rem; }
   .kc-text b { display: none; }
+}
+/* Larger text needs the compact row sooner (the names grow with the text, the width in rem does not). */
+@container storein (max-width: 53rem) {
+  :root[data-text="large"] .kit-grid { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.6rem; }
+  :root[data-text="large"] .kit-card { gap: 0.6rem; padding: 0.6rem; }
+  :root[data-text="large"] .kc-text b { display: none; }
+}
+@container storein (max-width: 60rem) {
+  :root[data-text="larger"] .kit-grid { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.6rem; }
+  :root[data-text="larger"] .kit-card { gap: 0.6rem; padding: 0.6rem; }
+  :root[data-text="larger"] .kc-text b { display: none; }
 }
 .kc-text b { min-width: 0; font-family: "Saira Variable", "Exo 2 Variable", sans-serif; font-size: var(--fs-md); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
