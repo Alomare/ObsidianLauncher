@@ -1,6 +1,7 @@
 // Settings (spec 4.4): System (game, other patches, the question before Play, language, updates, Obsidian Kit, data), Updates
 // and Theme (colours, size, animations). One column of groups under headings, each with a "?" to the
 // Wiki, as in Audiodiver. App settings save to app.json at once. The subtab scrolls; the header stays.
+import { rangeAt } from "./range";
 import { open } from "@tauri-apps/plugin-dialog";
 import { useEffect, useState } from "react";
 import { call, errorText, run, setSnapshot, taskText } from "./api";
@@ -311,7 +312,7 @@ function TintSlider({ value }: { value: number }) {
     <div className="num-ctl">
       <input type="range" min={5} max={100} step={5} value={v} aria-label={t("app.settings.folderTint")}
         style={{ "--pct": `${(((v - 5) / 95) * 100).toFixed(2)}%` } as React.CSSProperties}
-        onChange={(e) => show(Number(e.target.value))} onPointerUp={commit} onKeyUp={commit} onBlur={commit} />
+        onChange={(e) => show(Number(e.target.value))} onPointerDown={(e) => { const n = rangeAt(e); if (n !== null) show(n); }} onPointerUp={commit} onKeyUp={commit} onBlur={commit} />
       <span className="num-val">{v} %</span>
     </div>
   );
