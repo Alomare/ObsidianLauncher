@@ -1,11 +1,14 @@
 // Along the bottom: what the app is doing on the left (importing, deploying), with a glow that
 // travels to the right and fades out; on the right the version (it leads to the updates in
 // Settings), Report Issue (the issue forms on GitHub), the notifications shown so far, and About.
+// In a window with no frame (gamescope), Quit comes last, larger and in red.
 import { useEffect, useRef, useState } from "react";
 import { AboutDialog } from "./About";
+import { call } from "./api";
+import { Confirm } from "./Confirm";
 import { useBusy } from "./busy";
 import { useLayer } from "./Modal";
-import { BellIcon, InfoIcon, IssueIcon } from "./Icons";
+import { BellIcon, InfoIcon, IssueIcon, PowerIcon } from "./Icons";
 import { language, t } from "./i18n";
 import { LINKS } from "./links";
 import { useNoticeLog } from "./noticeLog";
@@ -22,6 +25,9 @@ export function StatusBar({ version, updateFound, onUpdates }: { version: string
   const [about, setAbout] = useState(false);
   const [log, setLog] = useState(false);
   const busy = useBusy();
+  const [frameless, setFrameless] = useState(false);
+  const [quitting, setQuitting] = useState(false);
+  useEffect(() => { call<boolean>("frameless").then(setFrameless, () => {}); }, []);
   return (
     <footer className="statusbar">
       <div className="sb-task" role="status">
@@ -44,6 +50,12 @@ export function StatusBar({ version, updateFound, onUpdates }: { version: string
       <button className={about ? "sb-btn round on" : "sb-btn round"} onClick={() => setAbout(true)} aria-label={t("app.about.title")} data-tip-title={t("app.about.title")} data-tip={t("app.status.aboutHint")}>
         <InfoIcon />
       </button>
+      {frameless && (
+        <button className="sb-btn round sb-quit" onClick={() => setQuitting(true)} aria-haspopup="dialog" aria-label={t("app.nav.quit")} data-tip={t("app.nav.quit")}>
+          <PowerIcon />
+        </button>
+      )}
+      {quitting && <Confirm title={t("app.nav.quit")} text={t("app.nav.quitText")} confirm={t("app.nav.quit")} onCancel={() => setQuitting(false)} onConfirm={() => void call("quit_app")} />}
       {log && <NotificationList onClose={() => setLog(false)} />}
       {about && version && <AboutDialog version={version} onClose={() => setAbout(false)} />}
     </footer>

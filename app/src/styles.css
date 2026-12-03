@@ -78,12 +78,7 @@ button.bare:hover { color: var(--tx); }
 /* The tab icons in rem, so they follow the UI scale: 22.5px at 100 %, a quarter over the 18px they had. */
 .tab svg { flex: none; width: 1.28rem; height: 1.28rem; }
 /* The cog fills more of the square than the others, so a tenth smaller it looks the same size. */
-.tab.tab-settings svg, .tab.tab-quit svg { width: 1.15rem; height: 1.15rem; }
-/* Quit in a light red, darker on the light theme to read on it. */
-.tab.tab-quit { color: #ef7f74; }
-.tab.tab-quit:hover { color: #ffa197; }
-:root[data-theme="light"] .tab.tab-quit { color: var(--danger-hi); }
-:root[data-theme="light"] .tab.tab-quit:hover { color: var(--danger); }
+.tab.tab-settings svg { width: 1.15rem; height: 1.15rem; }
 .tab.cur { color: var(--tx); background: linear-gradient(0deg, rgba(240, 180, 41, 0.18), transparent); box-shadow: inset 0 -3px 0 var(--gold); }
 .nav-end { margin-left: auto; display: flex; align-items: center; gap: 0.7rem; }
 /* A small window at a big scale: the tabs keep their icons, then the warning and Play theirs. Their tooltips
@@ -335,6 +330,12 @@ button.link:hover { filter: brightness(1.2); }
 .sb-btn { display: inline-flex; align-items: center; gap: 0.4rem; height: 1.45rem; padding: 0 0.45rem; background: none; border: 0; border-radius: 2px; color: inherit; cursor: pointer; transition: color var(--fast), background var(--fast); }
 .sb-btn:hover, .sb-btn.on { color: var(--tx); background: var(--row); }
 .sb-btn.round { width: 1.6rem; height: 1.6rem; padding: 0; justify-content: center; border-radius: 50%; }
+/* Quit: larger than the others, in a light red (darker on the light theme to read on it). */
+.sb-btn.sb-quit { width: 1.85rem; height: 1.85rem; margin-left: 0.15rem; color: #ef7f74; }
+.sb-btn.sb-quit svg { width: 1.2rem; height: 1.2rem; }
+.sb-btn.sb-quit:hover { color: #ffa197; }
+:root[data-theme="light"] .sb-btn.sb-quit { color: var(--danger-hi); }
+:root[data-theme="light"] .sb-btn.sb-quit:hover { color: var(--danger); }
 .sb-pop { position: fixed; right: 0.5rem; bottom: 2.3rem; z-index: 45; width: min(26rem, calc(100vw - 1rem)); max-height: 60vh; overflow: auto; background: linear-gradient(160deg, var(--n1), var(--n2)); border: 1px solid var(--ln); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35); outline: 0; }
 .sb-pop h2 { position: sticky; top: 0; margin: 0; padding: 0.6rem 0.8rem; font-size: var(--fs-sm); background: var(--n1); border-bottom: 1px solid var(--ln); }
 .sb-pop .muted { margin: 0; padding: 0.8rem; }
