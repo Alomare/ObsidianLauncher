@@ -746,7 +746,11 @@ button.link.small { font-size: var(--fs-sm); margin-top: 0.45rem; }
 .set-count { font: 600 0.7rem "Saira Variable", "Exo 2 Variable", sans-serif; padding: 0 0.4rem; color: var(--on); background: var(--warn); }
 /* A group of settings: the patch table with the name and a line at the left, the control at the right. */
 .patch-table.set-rows { max-height: none; overflow: visible; }
-.set-rows .pt-row { grid-template-columns: minmax(0, 1fr) auto; gap: 1.2rem; padding: 0.6rem 0.7rem; }
+/* The name and the control side by side; a control too wide for both (Interface scale at a large scale)
+   moves under the name rather than squeezing it into a narrow column. */
+.set-rows .pt-row { display: flex; flex-wrap: wrap; align-items: center; column-gap: 1.2rem; row-gap: 0.5rem; padding: 0.6rem 0.7rem; }
+.set-rows .pt-row > .set-row-text { flex: 1 1 14rem; min-width: 0; }
+.set-rows .pt-row > .set-row-ctl { flex: 0 1 auto; max-width: 100%; margin-left: auto; }
 .set-rows .pt-row > .set-row-text { display: flex; flex-direction: column; gap: 0.15rem; color: var(--tx); }
 .set-row-name { display: flex; align-items: center; gap: 0.5rem; }
 .set-row-name b { font-weight: 600; font-size: var(--fs-base); }
