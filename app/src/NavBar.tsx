@@ -9,7 +9,9 @@ import { onPadAction } from "./pad/pad";
 import { PadGlyph } from "./pad/PadGlyph";
 import { BuildDialog } from "./BuildDialog";
 import { GuardrailsDialog, guardrailsSummary, guardsOn } from "./GuardrailsDialog";
-import { BookIcon, CheckIcon, CogIcon, HomeIcon, ModsIcon, PlayIcon, SaveIcon, ShieldIcon, StoreIcon, UserIcon, WarnIcon } from "./Icons";
+import { BookIcon, CheckIcon, CogIcon, HomeIcon, ModsIcon, PlayIcon, PowerIcon, SaveIcon, ShieldIcon, StoreIcon, UserIcon, WarnIcon } from "./Icons";
+import { call } from "./api";
+import { Confirm } from "./Confirm";
 import { useGitHub } from "./github";
 import { t } from "./i18n";
 import type { Tab } from "./nav";
@@ -43,6 +45,10 @@ export function NavBar({ tab, onTab, snap, busy, updateFound, wave, onWaveEnd, o
   // HD1 gets no more updates, so only a missing game or an unknown build needs a word here.
   const warn = snap && (missing || snap.game === "unknown") ? t(`app.game.${snap.game}`) : null;
   const [showBuild, setShowBuild] = useState(false);
+  // Full screen with no window frame (gamescope): a Quit button of the app's own, at the far end.
+  const [frameless, setFrameless] = useState(false);
+  const [quitting, setQuitting] = useState(false);
+  useEffect(() => { call<boolean>("frameless").then(setFrameless, () => {}); }, []);
   // What Play starts: the war and whether the last deploy put mods in. With wars or saves to choose from,
   // Play splits, and the narrow part opens the Play choice.
   const choices = useChoices();
@@ -152,7 +158,13 @@ export function NavBar({ tab, onTab, snap, busy, updateFound, wave, onWaveEnd, o
           <CogIcon />
           {updateFound && <i className="tab-dot" aria-hidden="true" />}
         </button>
+        {frameless && (
+          <button className="tab tab-quit" onClick={() => setQuitting(true)} aria-haspopup="dialog" aria-label={t("app.nav.quit")} data-tip={t("app.nav.quit")}>
+            <PowerIcon />
+          </button>
+        )}
       </div>
+      {quitting && <Confirm title={t("app.nav.quit")} text={t("app.nav.quitText")} confirm={t("app.nav.quit")} onCancel={() => setQuitting(false)} onConfirm={() => void call("quit_app")} />}
     </nav>
   );
 }

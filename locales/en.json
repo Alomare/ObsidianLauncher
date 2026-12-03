@@ -256,6 +256,8 @@
   "app.nav.guardrails": "Guardrails",
   "app.nav.home": "Home",
   "app.nav.mods": "Mods",
+  "app.nav.quit": "Quit",
+  "app.nav.quitText": "Obsidian closes. A running game keeps running.",
   "app.nav.settings": "Settings",
   "app.nav.wiki": "Wiki",
   "app.problem.broken": "These mods can't be read and are left out of the game: %s",

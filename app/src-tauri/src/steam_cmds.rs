@@ -23,16 +23,27 @@ pub struct SteamShortcut {
     pub can_restart: bool,
 }
 
+/// Running inside gamescope (Steam's session on DroidDeck, SteamOS Game Mode): full screen with no
+/// window frame, and Steam's exit ends the session.
+fn gamescope() -> bool {
+    cfg!(target_os = "linux")
+        && (std::env::var_os("GAMESCOPE_WAYLAND_DISPLAY").is_some()
+            || std::env::var("XDG_CURRENT_DESKTOP").is_ok_and(|d| d.eq_ignore_ascii_case("gamescope")))
+}
+
 fn can_restart() -> bool {
-    #[cfg(target_os = "linux")]
-    {
-        let gamescope = std::env::var_os("GAMESCOPE_WAYLAND_DISPLAY").is_some()
-            || std::env::var("XDG_CURRENT_DESKTOP").is_ok_and(|d| d.eq_ignore_ascii_case("gamescope"));
-        if wrapper().is_some() || gamescope {
-            return false;
-        }
-    }
-    true
+    wrapper().is_none() && !gamescope()
+}
+
+/// The window has no frame to close it by, so the app shows a Quit button of its own.
+#[tauri::command]
+pub fn frameless() -> bool {
+    gamescope()
+}
+
+#[tauri::command]
+pub fn quit_app(app: tauri::AppHandle) {
+    app.exit(0);
 }
 
 /// The file Steam runs: the AppImage itself rather than the folder it unpacks to.

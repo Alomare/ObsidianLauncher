@@ -133,6 +133,8 @@ pub fn run() {
             github_cmds::github_account,
             steam_cmds::steam_shortcut,
             steam_cmds::set_steam_shortcut,
+            steam_cmds::frameless,
+            steam_cmds::quit_app,
             github_cmds::github_verify,
             github_cmds::github_sign_in_start,
             github_cmds::github_sign_in_poll,
