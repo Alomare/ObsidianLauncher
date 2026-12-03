@@ -163,14 +163,17 @@ export function CommanderPage({ snap, visible, onPlay, home }: Props) {
     const theme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
     const css = getComputedStyle(document.documentElement);
     const num = (name: string) => Number(css.getPropertyValue(name)) || 1;
-    post({ type: "obsidian:hello", theme, scale: num("--scale"), text: num("--text"), lang: document.documentElement.lang || "en", names: Object.fromEntries(view?.names ?? []), playing: view?.playing ?? null, game_running: running, bar_tools: true });
-  }, [post, view, running]);
+    post({ type: "obsidian:hello", theme, scale: num("--scale"), text: num("--text"), motion: document.documentElement.dataset.motion === "off" ? "off" : "on", active: visible, lang: document.documentElement.lang || "en", names: Object.fromEntries(view?.names ?? []), playing: view?.playing ?? null, game_running: running, bar_tools: true });
+  }, [post, view, running, visible]);
+
+  // Another tab open: the frame stops its polls and animations until the WARS tab shows again.
+  useEffect(() => { post({ type: "obsidian:state", active: visible }); }, [visible, post]);
 
   // A theme, language, scale or text size switch while the frame is open reaches it as a new hello,
   // which every package version reads whole. Other style changes (the folder tint while dragging) don't.
   useEffect(() => {
     const root = document.documentElement;
-    const key = () => [root.dataset.theme, root.lang, root.style.getPropertyValue("--scale"), root.style.getPropertyValue("--text")].join("|");
+    const key = () => [root.dataset.theme, root.dataset.motion, root.lang, root.style.getPropertyValue("--scale"), root.style.getPropertyValue("--text")].join("|");
     let last = key();
     const mo = new MutationObserver(() => {
       const k = key();
@@ -178,7 +181,7 @@ export function CommanderPage({ snap, visible, onPlay, home }: Props) {
       last = k;
       hello();
     });
-    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "lang", "style"] });
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-motion", "lang", "style"] });
     return () => mo.disconnect();
   }, [hello]);
 
