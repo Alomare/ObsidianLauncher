@@ -161,14 +161,24 @@ export function CommanderPage({ snap, visible, onPlay, home }: Props) {
 
   const hello = useCallback(() => {
     const theme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
-    post({ type: "obsidian:hello", theme, lang: document.documentElement.lang || "en", names: Object.fromEntries(view?.names ?? []), playing: view?.playing ?? null, game_running: running, bar_tools: true });
+    const css = getComputedStyle(document.documentElement);
+    const num = (name: string) => Number(css.getPropertyValue(name)) || 1;
+    post({ type: "obsidian:hello", theme, scale: num("--scale"), text: num("--text"), lang: document.documentElement.lang || "en", names: Object.fromEntries(view?.names ?? []), playing: view?.playing ?? null, game_running: running, bar_tools: true });
   }, [post, view, running]);
 
-  // A theme or language switch while the frame is open reaches it as a new hello, which every
-  // package version reads whole.
+  // A theme, language, scale or text size switch while the frame is open reaches it as a new hello,
+  // which every package version reads whole. Other style changes (the folder tint while dragging) don't.
   useEffect(() => {
-    const mo = new MutationObserver(() => hello());
-    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "lang"] });
+    const root = document.documentElement;
+    const key = () => [root.dataset.theme, root.lang, root.style.getPropertyValue("--scale"), root.style.getPropertyValue("--text")].join("|");
+    let last = key();
+    const mo = new MutationObserver(() => {
+      const k = key();
+      if (k === last) return;
+      last = k;
+      hello();
+    });
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "lang", "style"] });
     return () => mo.disconnect();
   }, [hello]);
 
