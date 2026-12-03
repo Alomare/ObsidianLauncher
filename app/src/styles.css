@@ -327,7 +327,7 @@ button.link:hover { filter: brightness(1.2); }
 /* Status bar */
 .statusbar { display: flex; align-items: center; gap: 0.25rem; height: 1.9rem; padding: 0 0.6rem; background: var(--bar); border-top: 1px solid var(--ln); font-size: var(--fs-sm); color: var(--mu); }
 .statusbar .spacer { flex: 1; }
-.sb-btn { display: inline-flex; align-items: center; gap: 0.4rem; height: 1.45rem; padding: 0 0.45rem; background: none; border: 0; border-radius: 2px; color: inherit; cursor: pointer; transition: color var(--fast), background var(--fast); }
+.sb-btn { flex: none; display: inline-flex; align-items: center; gap: 0.4rem; height: 1.45rem; padding: 0 0.45rem; background: none; border: 0; border-radius: 2px; color: inherit; cursor: pointer; transition: color var(--fast), background var(--fast); }
 .sb-btn:hover, .sb-btn.on { color: var(--tx); background: var(--row); }
 .sb-btn.round { width: 1.6rem; height: 1.6rem; padding: 0; justify-content: center; border-radius: 50%; }
 /* Quit: larger than the others, in a light red (darker on the light theme to read on it). */
