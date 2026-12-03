@@ -188,6 +188,8 @@ function SystemTab({ snap }: { snap: Snapshot }) {
         </Rows>
       </Group>
 
+      <SteamGroup />
+
       <ControllerGroup settings={settings} />
 
       <Group title={t("app.settings.data")} help="how-obsidian-works#where-your-files-are">
@@ -231,6 +233,46 @@ function SystemTab({ snap }: { snap: Snapshot }) {
           onCancel={() => setRemoving(false)} onConfirm={removeOthers} />
       )}
     </div>
+  );
+}
+
+type SteamShortcut = { available: boolean; added: boolean; steamRunning: boolean };
+
+/** Obsidian in the Steam library, as a non-Steam game. Steam rewrites the shortcut file when it closes,
+ *  so an open Steam is closed and started again, after a confirmation. */
+function SteamGroup() {
+  const [state, setState] = useState<SteamShortcut | null>(null);
+  const [asking, setAsking] = useState<boolean | null>(null);
+  useEffect(() => { call<SteamShortcut>("steam_shortcut").then(setState).catch(() => setState(null)); }, []);
+  if (!state?.available) return null;
+  const apply = async (add: boolean) => {
+    setAsking(null);
+    try {
+      setState(await withTask(t("app.task.steamShortcut"), () => call<SteamShortcut>("set_steam_shortcut", { add })));
+      notify("info", t(add ? "app.settings.steamAdded" : "app.settings.steamRemoved"));
+    } catch (e) {
+      notify("error", errorText(e));
+    }
+  };
+  const ask = async (add: boolean) => {
+    const now = await call<SteamShortcut>("steam_shortcut").catch(() => state);
+    setState(now);
+    if (now.steamRunning) setAsking(add); else void apply(add);
+  };
+  return (
+    <Group title={t("app.settings.steam")}>
+      <Rows label={t("app.settings.steam")}>
+        <Row title={t("app.settings.steamShortcut")} note={t(state.added ? "app.settings.steamShortcutOn" : "app.settings.steamShortcutHint")}>
+          <button className="btn small" onClick={() => ask(!state.added)}>
+            {t(state.added ? "app.settings.steamRemove" : "app.settings.steamAdd")}
+          </button>
+        </Row>
+      </Rows>
+      {asking !== null && (
+        <Confirm title={t(asking ? "app.settings.steamAdd" : "app.settings.steamRemove")} text={t("app.settings.steamRestart")}
+          confirm={t("app.settings.steamRestartConfirm")} onCancel={() => setAsking(null)} onConfirm={() => apply(asking)} />
+      )}
+    </Group>
   );
 }
 

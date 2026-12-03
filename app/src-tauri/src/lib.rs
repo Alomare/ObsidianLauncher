@@ -9,6 +9,7 @@ mod pad_linux;
 mod portable;
 pub mod perf_library;
 mod snapshot;
+mod steam_cmds;
 
 use std::sync::Mutex;
 
@@ -130,6 +131,8 @@ pub fn run() {
             commands::store_index,
             commands::store_install,
             github_cmds::github_account,
+            steam_cmds::steam_shortcut,
+            steam_cmds::set_steam_shortcut,
             github_cmds::github_verify,
             github_cmds::github_sign_in_start,
             github_cmds::github_sign_in_poll,

@@ -1171,5 +1171,18 @@
   "app.binds.pressPad": "Hold buttons...",
   "app.binds.padNone": "None",
   "app.binds.padHint": "Click, then press one to four buttons together on the controller. The bind is set when all are let go. B (Circle) alone, Esc or a click elsewhere cancels.",
-  "app.binds.padReset": "Back to the controller input of the mod"
+  "app.binds.padReset": "Back to the controller input of the mod",
+  "app.settings.steam": "Steam",
+  "app.settings.steamShortcut": "Steam shortcut",
+  "app.settings.steamShortcutHint": "Obsidian in the Steam library, with the icon.",
+  "app.settings.steamShortcutOn": "In the Steam library.",
+  "app.settings.steamAdd": "Add to Steam",
+  "app.settings.steamRemove": "Remove from Steam",
+  "app.settings.steamRestart": "Steam closes and starts again to read the change.",
+  "app.settings.steamRestartConfirm": "Restart Steam",
+  "app.settings.steamAdded": "Added to Steam.",
+  "app.settings.steamRemoved": "Removed from Steam.",
+  "app.task.steamShortcut": "Updating the Steam library",
+  "app.error.SteamNotFound": "No Steam account found.",
+  "app.error.SteamStillRunning": "Steam did not close. Close Steam and try again."
 }
