@@ -882,6 +882,8 @@ button.bare.image-view-x:hover { color: #fff; background: rgba(255, 255, 255, 0.
 .thumb-wrap:hover .thumb-x, .thumb-x:focus-visible { display: grid; }
 .mod-cell { display: flex; align-items: center; gap: 0.8rem; min-width: 0; }
 .tr .thumb { --ts: 2.7rem; font-size: 1.3rem; }
+/* A short window (a handheld): smaller icons, so more rows fit. */
+@media (max-height: 640px) { .tr .thumb { --ts: 2.1rem; font-size: 1rem; } }
 .profile-btn .thumb { border: 0; }
 
 /* Home */
@@ -902,7 +904,7 @@ button.bare.image-view-x:hover { color: #fff; background: rgba(255, 255, 255, 0.
 .art-time i { display: block; height: 100%; background: #f2f1ed; transform-origin: left; animation: art-left var(--art-time, 30s) linear both; }
 @keyframes art-left { from { transform: scaleX(0); } }
 .home-shade { position: absolute; inset: 0; background: rgba(6, 7, 9, 0.72); }
-.home-body { position: relative; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 1.9rem 2.2rem 3.4rem; animation: view-in 260ms ease-out; }
+.home-body { position: relative; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 1.9rem 2.2rem 3.4rem; animation: view-in 260ms ease-out; container: homebody / size; }
 /* The logo, the name and the links as one group, centred on the whole window rather than the page under the
    tab bar: the tab bar (3.3rem) is taller than the status bar (1.9rem), so the group moves up by half the
    difference. The bottom padding keeps it clear of the picture controls. */
@@ -1064,6 +1066,11 @@ button.bare.image-view-x:hover { color: #fff; background: rgba(255, 255, 255, 0.
 .home-links { display: flex; flex-direction: column; align-items: stretch; gap: 0.45rem; width: calc(var(--home-sub) * var(--brand-w, 11)); }
 .home-links .btn { width: 100%; justify-content: center; }
 .home .btn.play { min-width: 0; }
+/* A short page (a handheld; the query reads the height inside the padding): the logo goes and the group closes up, so the links stay clear of the picture controls. */
+@container homebody (max-height: 21rem) {
+  .home-brand img { display: none; }
+  .home-center { gap: 1.4rem; transform: none; }
+}
 
 /* A folder opening: the mods in it fade in as the rows below slide down; closing runs the other way */
 .tr.in { animation: row-in var(--enter) ease-out; }
@@ -1698,6 +1705,10 @@ button.bare.image-view-x:hover { color: #fff; background: rgba(255, 255, 255, 0.
 
 /* Cards: the thumbnail, the icon over its edge, the name, three lines of the summary, then the tags */
 .grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 0.9rem; }
+/* Narrow: three smaller cards to a row. */
+@container storein (max-width: 56rem) {
+  .grid-cards { grid-template-columns: repeat(auto-fill, minmax(14.5rem, 1fr)); }
+}
 .card { position: relative; display: flex; flex-direction: column; min-width: 0; background: linear-gradient(160deg, var(--p1), var(--p2)); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.18); cursor: pointer; transition: transform var(--fast), box-shadow var(--fast); }
 .card:hover, .card:focus-visible { transform: translateY(-2px); box-shadow: 0 14px 30px rgba(0, 0, 0, 0.3), inset 0 -3px 0 var(--gold); outline: 0; }
 .c-img { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: #0b0c0e; }
@@ -1808,6 +1819,10 @@ button.bare.image-view-x:hover { color: #fff; background: rgba(255, 255, 255, 0.
 @media (max-width: 1150px) {
   .mcols { grid-template-columns: minmax(0, 1fr) 17rem; }
   .fbar .search { width: 12rem; }
+}
+/* Narrower still: a shorter search, so the filters keep to one line. */
+@container storein (max-width: 52rem) {
+  .fbar .search { width: 9.8rem; }
 }
 
 /* Folded corners for the Store panels, as for the others */
