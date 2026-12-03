@@ -238,6 +238,7 @@
   "app.mods.resizeHint": "Drag to resize. Double-click to reset.",
   "app.mods.search": "Search mods",
   "app.mods.selection": "Checked mods",
+  "app.mods.tools": "Tools",
   "app.mods.turnOff": "Turn off %s",
   "app.mods.turnOn": "Turn on %s",
   "app.mods.uncheck": "Uncheck all",

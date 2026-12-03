@@ -799,7 +799,14 @@ button.link.small { font-size: var(--fs-sm); margin-top: 0.45rem; }
    select box is: a chip in the profile color, the name and an arrow. Then the tools: Sort and Create Folder
    as icon buttons, and Add with a word, in the green of a go as the main one. Update All follows in gold
    when there is one. All share one height, one type and the folded corner. */
-.mods .head { gap: 0.45rem; }
+.mods .head { gap: 0.45rem; container: modshead / inline-size; }
+/* Tight widths: the profile name goes first, then the tools fold into one menu. */
+.mods .head .btn.head-more { display: none; }
+@container modshead (max-width: 46rem) { .profile-name { display: none; } }
+@container modshead (max-width: 40rem) {
+  .mods .head .head-fold { display: none; }
+  .mods .head .btn.head-more { display: inline-flex; }
+}
 .profile-btn { flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 0.6rem; height: 2.3rem; margin-right: 0.3rem; padding: 0 0.55rem 0 0.27rem;
   border: 1px solid var(--ln); background: var(--row); color: var(--tx); font-size: var(--fs-base); font-weight: 660; cursor: pointer; transition: border-color var(--fast); }
 .profile-btn:hover { border-color: var(--gold); }

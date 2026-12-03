@@ -9,7 +9,7 @@ import { notify } from "../notices";
 import { SortDialog, SortIcon, type SortPlan } from "./SortDialog";
 import { Confirm } from "../Confirm";
 import { ContextMenu, type MenuItem } from "../ContextMenu";
-import { ChevronIcon, CloseIcon, DeployIcon, ExternalIcon, FolderAddIcon, FolderIcon, ImportIcon, LockIcon, PlusIcon, ProfilesIcon, PurgeIcon, SearchIcon, SlidersIcon, StoreIcon, SwitchOffIcon, SwitchOnIcon, TrashIcon, UnlockIcon, UpArrowIcon, UpdateIcon } from "../Icons";
+import { ChevronIcon, CloseIcon, DeployIcon, ExternalIcon, FolderAddIcon, FolderIcon, ImportIcon, LockIcon, MoreIcon, PlusIcon, ProfilesIcon, PurgeIcon, SearchIcon, SlidersIcon, StoreIcon, SwitchOffIcon, SwitchOnIcon, TrashIcon, UnlockIcon, UpArrowIcon, UpdateIcon } from "../Icons";
 import { dragResize, keepWidth } from "../dragResize";
 import { language, pick, t, tn } from "../i18n";
 import { go, useNav } from "../nav";
@@ -63,17 +63,19 @@ export function ModsPage({ snap, busy, onPurge, onDeploy }: { snap: Snapshot; bu
   const [view, setView] = useState<DrawerView>(null);
   const [profiles, setProfiles] = useState(false);
   const [checked, setChecked] = useState<Set<string>>(new Set());
-  // One menu open at most: the row menu, the Add menu or the profile menu. Opening one closes another,
+  // One menu open at most: the row menu, the Add menu, the profile menu or the tools menu. Opening one closes another,
   // and each closes only itself.
   type RowMenu = { x: number; y: number; up?: boolean; target: MenuTarget };
   type AddMenu = { x: number; y: number };
   type ProfileMenu = { x: number; y: number; opener: HTMLElement };
-  const [shownMenu, setShownMenu] = useState<({ kind: "row" } & RowMenu) | ({ kind: "add" } & AddMenu) | ({ kind: "profile" } & ProfileMenu) | null>(null);
+  const [shownMenu, setShownMenu] = useState<({ kind: "row" } & RowMenu) | ({ kind: "add" } & AddMenu) | ({ kind: "tools" } & AddMenu) | ({ kind: "profile" } & ProfileMenu) | null>(null);
   const menu = shownMenu?.kind === "row" ? shownMenu : null;
   const addMenu = shownMenu?.kind === "add" ? shownMenu : null;
+  const toolsMenu = shownMenu?.kind === "tools" ? shownMenu : null;
   const profileMenu = shownMenu?.kind === "profile" ? shownMenu : null;
   const setMenu = (v: RowMenu | null) => setShownMenu((o) => (v ? { kind: "row", ...v } : o?.kind === "row" ? null : o));
   const setAddMenu = (v: AddMenu | null) => setShownMenu((o) => (v ? { kind: "add", ...v } : o?.kind === "add" ? null : o));
+  const setToolsMenu = (v: AddMenu | null) => setShownMenu((o) => (v ? { kind: "tools", ...v } : o?.kind === "tools" ? null : o));
   const setProfileMenu = (v: ProfileMenu | null) => setShownMenu((o) => (v ? { kind: "profile", ...v } : o?.kind === "profile" ? null : o));
   const [ask, setAsk] = useState<Ask>(null);
   const [width, setWidth] = useState(savedWidth);
@@ -277,6 +279,11 @@ export function ModsPage({ snap, busy, onPurge, onDeploy }: { snap: Snapshot; bu
   const askFolder = ask?.kind === "editFolder" || ask?.kind === "deleteFolder" ? folderOf(ask.id) : undefined;
   // The panel shows a selected mod, or the conflicts when a conflict icon opened them (never by itself);
   // with neither, the list takes the whole width.
+  const addItems = (): MenuItem[] => [
+    { label: t("app.mods.importZip"), icon: <ImportIcon />, run: () => pickAndImport(false) },
+    { label: t("app.mods.importFolder"), icon: <FolderIcon />, run: () => pickAndImport(true) },
+    { label: t("app.mods.browseStore"), icon: <StoreIcon />, run: () => go("store") },
+  ];
   const panel = (view?.kind === "mod" && snap.mods.some((m) => m.id === view.id)) || view?.kind === "conflicts";
   const closeDrawer = () => setView(null);
 
@@ -294,29 +301,35 @@ export function ModsPage({ snap, busy, onPurge, onDeploy }: { snap: Snapshot; bu
           {choose && <ChevronIcon />}
         </button>
         {snap.mods.length > 1 && (
-          <button className="btn icon head-tool" onClick={openSort} aria-haspopup="dialog" aria-label={t("app.sort.title")} data-tip-title={t("app.sort.title")} data-tip={t("app.sort.hint")}>
+          <button className="btn icon head-tool head-fold" onClick={openSort} aria-haspopup="dialog" aria-label={t("app.sort.title")} data-tip-title={t("app.sort.title")} data-tip={t("app.sort.hint")}>
             <SortIcon />
           </button>
         )}
         {allUpdatable.length > 0 && (
-          <button className={checkingUpdates ? "btn icon head-tool busy" : "btn icon head-tool"} disabled={checkingUpdates} aria-busy={checkingUpdates} onClick={() => checkModUpdates(allUpdatable, names)}
+          <button className={checkingUpdates ? "btn icon head-tool head-fold busy" : "btn icon head-tool head-fold"} disabled={checkingUpdates} aria-busy={checkingUpdates} onClick={() => checkModUpdates(allUpdatable, names)}
             aria-label={t("app.mods.checkAllUpdates")} data-tip-title={t("app.mods.checkAllUpdates")} data-tip={t("app.mods.checkUpdatesHint")}>
             <UpdateIcon />
           </button>
         )}
-        <button className="btn icon head-tool" onClick={() => setAsk({ kind: "newFolder", ids: [] })} aria-haspopup="dialog" aria-label={t("app.mods.createFolder")} data-tip-title={t("app.mods.createFolder")} data-tip={t("app.folder.newHint")}>
+        <button className="btn icon head-tool head-fold" onClick={() => setAsk({ kind: "newFolder", ids: [] })} aria-haspopup="dialog" aria-label={t("app.mods.createFolder")} data-tip-title={t("app.mods.createFolder")} data-tip={t("app.folder.newHint")}>
           <FolderAddIcon />
         </button>
-        <button className="btn go head-tool" data-pop aria-haspopup="menu" aria-expanded={!!addMenu} aria-label={t("app.mods.add")} data-tip-title={t("app.mods.add")} data-tip={t("app.mods.addHint")}
+        <button className="btn go head-tool head-fold" data-pop aria-haspopup="menu" aria-expanded={!!addMenu} aria-label={t("app.mods.add")} data-tip-title={t("app.mods.add")} data-tip={t("app.mods.addHint")}
           onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setAddMenu({ x: r.left, y: r.bottom + 4 }); }}>
           <PlusIcon /><span className="label">{t("app.mods.addButton")}</span>
         </button>
         {waiting.length > 0 && (
-          <button className="btn play head-update" onClick={() => updateMods(waiting, names)}
+          <button className="btn play head-update head-fold" onClick={() => updateMods(waiting, names)}
             aria-label={t("app.mods.updateAll", waiting.length)} data-tip-title={t("app.mods.updateAll", waiting.length)} data-tip={t("app.mods.updateAllHint")}>
             <UpArrowIcon /><span>{waiting.length}</span>
           </button>
         )}
+        {/* In a very narrow window the tools above fold into this one menu. */}
+        <button className={waiting.length > 0 ? "btn icon head-tool head-more play" : "btn icon head-tool head-more"} data-pop aria-haspopup="menu" aria-expanded={!!toolsMenu}
+          aria-label={t("app.mods.tools")} data-tip={t("app.mods.tools")}
+          onClick={(e) => { if (toolsMenu) return setToolsMenu(null); const r = e.currentTarget.getBoundingClientRect(); setToolsMenu({ x: r.left, y: r.bottom + 4 }); }}>
+          <MoreIcon />
+        </button>
         <label className="search">
           <SearchIcon />
           <input ref={search} type="text" value={query} placeholder={t("app.mods.search")} aria-label={t("app.mods.search")} onChange={(e) => setQuery(e.target.value)}
@@ -409,11 +422,15 @@ export function ModsPage({ snap, busy, onPurge, onDeploy }: { snap: Snapshot; bu
       {profileMenu && choose && (
         <ContextMenu x={profileMenu.x} y={profileMenu.y} opener={profileMenu.opener} label={t("app.profiles.title")} onClose={() => setProfileMenu(null)} items={profileItems()} />
       )}
-      {addMenu && (
-        <ContextMenu x={addMenu.x} y={addMenu.y} onClose={() => setAddMenu(null)} items={[
-          { label: t("app.mods.importZip"), icon: <ImportIcon />, run: () => pickAndImport(false) },
-          { label: t("app.mods.importFolder"), icon: <FolderIcon />, run: () => pickAndImport(true) },
-          { label: t("app.mods.browseStore"), icon: <StoreIcon />, run: () => go("store") },
+      {addMenu && <ContextMenu x={addMenu.x} y={addMenu.y} onClose={() => setAddMenu(null)} items={addItems()} />}
+      {toolsMenu && (
+        <ContextMenu x={toolsMenu.x} y={toolsMenu.y} label={t("app.mods.tools")} onClose={() => setToolsMenu(null)} items={[
+          { label: t("app.mods.add"), icon: <PlusIcon />, sub: addItems() },
+          ...(waiting.length > 0 ? [{ label: t("app.mods.updateAll", waiting.length), icon: <UpArrowIcon />, run: () => updateMods(waiting, names) }] : []),
+          "sep",
+          ...(snap.mods.length > 1 ? [{ label: t("app.sort.title"), icon: <SortIcon />, run: openSort }] : []),
+          ...(allUpdatable.length > 0 ? [{ label: t("app.mods.checkAllUpdates"), icon: <UpdateIcon />, disabled: checkingUpdates, run: () => checkModUpdates(allUpdatable, names) }] : []),
+          { label: t("app.mods.createFolder"), icon: <FolderAddIcon />, run: () => setAsk({ kind: "newFolder", ids: [] }) },
         ]} />
       )}
       {ask?.kind === "newFolder" && (
