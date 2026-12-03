@@ -2677,6 +2677,7 @@ dependencies = [
 name = "obsidian-app"
 version = "2.2.0"
 dependencies = [
+ "libc",
  "obsidian-core",
  "semver",
  "serde",

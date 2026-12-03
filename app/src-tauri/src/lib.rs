@@ -4,6 +4,8 @@ mod app_settings;
 mod commander;
 mod commands;
 mod github_cmds;
+#[cfg(target_os = "linux")]
+mod pad_linux;
 mod portable;
 pub mod perf_library;
 mod snapshot;
@@ -94,6 +96,9 @@ pub fn run() {
             // The GitHub token, for every API call from here on.
             obsidian_core::github::load(&data);
             watch_game(app.handle().clone(), data.clone());
+            // Controllers the WebView can't see (DroidDeck's evdev shim), read here instead.
+            #[cfg(target_os = "linux")]
+            pad_linux::start(app.handle().clone());
             // A war selected last time gets its relay and server back, off the window's thread.
             let handle = app.handle().clone();
             std::thread::spawn(move || commander::resume(&handle.state::<commands::Ctx>()));
