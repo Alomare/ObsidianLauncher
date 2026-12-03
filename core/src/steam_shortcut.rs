@@ -98,17 +98,31 @@ pub struct Target {
     pub name: String,
     pub exe: PathBuf,
     pub icon: PathBuf,
+    /// A program Steam runs with the quoted exe as the argument, where Steam cannot run the exe
+    /// itself (DroidDeck: the arm64 client and an x86_64 AppImage).
+    pub wrapper: Option<PathBuf>,
+}
+
+fn quoted(p: &Path) -> String {
+    format!("\"{}\"", p.display())
 }
 
 impl Target {
     fn exe_quoted(&self) -> String {
-        format!("\"{}\"", self.exe.display())
+        quoted(&self.exe)
+    }
+    /// What goes in the entry's Exe field.
+    fn steam_exe(&self) -> String {
+        quoted(self.wrapper.as_deref().unwrap_or(&self.exe))
+    }
+    fn launch_options(&self) -> String {
+        if self.wrapper.is_some() { self.exe_quoted() } else { String::new() }
     }
     /// The id Steam gives a non-Steam game: CRC-32 of the quoted exe and the name, top bit set. The art
     /// files in `config/grid` carry it.
     pub fn app_id(&self) -> u32 {
         let mut h = crc32fast::Hasher::new();
-        h.update(self.exe_quoted().as_bytes());
+        h.update(self.steam_exe().as_bytes());
         h.update(self.name.as_bytes());
         h.finalize() | 0x8000_0000
     }
@@ -136,10 +150,12 @@ fn get<'a>(entry: &'a [(String, Value)], key: &str) -> Option<&'a Value> {
     entry.iter().find(|(k, _)| k.eq_ignore_ascii_case(key)).map(|(_, v)| v)
 }
 
-/// Whether an entry is this target's: the same app id, or the same exe.
+/// Whether an entry is this target's: the same app id, or the exe as Exe or as the wrapper's argument.
 fn is_ours(entry: &[(String, Value)], target: &Target) -> bool {
+    let exe = target.exe_quoted();
     matches!(get(entry, "appid"), Some(Value::Int(id)) if *id == target.app_id())
-        || matches!(get(entry, "Exe"), Some(Value::Str(e)) if same_exe(e, &target.exe_quoted()))
+        || matches!(get(entry, "Exe"), Some(Value::Str(e)) if same_exe(e, &exe))
+        || matches!(get(entry, "LaunchOptions"), Some(Value::Str(o)) if same_exe(o, &exe))
 }
 
 fn entries(file: &mut Vec<(String, Value)>) -> &mut Vec<(String, Value)> {
@@ -163,11 +179,11 @@ fn entry(target: &Target) -> Value {
     Value::Map(vec![
         ("appid".into(), Value::Int(target.app_id())),
         ("AppName".into(), s(&target.name)),
-        ("Exe".into(), s(&target.exe_quoted())),
+        ("Exe".into(), s(&target.steam_exe())),
         ("StartDir".into(), s(&start)),
         ("icon".into(), s(&target.icon.display().to_string())),
         ("ShortcutPath".into(), s("")),
-        ("LaunchOptions".into(), s("")),
+        ("LaunchOptions".into(), s(&target.launch_options())),
         ("IsHidden".into(), Value::Int(0)),
         ("AllowDesktopConfig".into(), Value::Int(1)),
         ("AllowOverlay".into(), Value::Int(1)),
@@ -297,7 +313,7 @@ mod tests {
     use super::*;
 
     fn target() -> Target {
-        Target { name: "Obsidian Launcher".into(), exe: PathBuf::from("/home/u/Obsidian.AppImage"), icon: PathBuf::from("/home/u/icon.png") }
+        Target { name: "Obsidian Launcher".into(), exe: PathBuf::from("/home/u/Obsidian.AppImage"), icon: PathBuf::from("/home/u/icon.png"), wrapper: None }
     }
 
     /// A file as Steam writes it, with one other game and a 64-bit field this module doesn't know.
@@ -340,6 +356,26 @@ mod tests {
         set(&mut file, &t, false);
         assert!(!has(&file, &t));
         assert_eq!(write(&file), steam_file(), "the other game is untouched");
+    }
+
+    #[test]
+    fn a_wrapper_runs_the_exe_and_replaces_a_direct_entry() {
+        let mut file = Vec::new();
+        set(&mut file, &target(), true);
+        let wrapped = Target { wrapper: Some(PathBuf::from("/usr/local/bin/droiddeck-appimage-exec")), ..target() };
+        set(&mut file, &wrapped, true);
+        let Value::Map(list) = &file[0].1 else { panic!() };
+        assert_eq!(list.len(), 1);
+        let Value::Map(e) = &list[0].1 else { panic!() };
+        assert_eq!(get(e, "Exe"), Some(&Value::Str("\"/usr/local/bin/droiddeck-appimage-exec\"".into())));
+        assert_eq!(get(e, "LaunchOptions"), Some(&Value::Str("\"/home/u/Obsidian.AppImage\"".into())));
+        assert_eq!(get(e, "StartDir"), Some(&Value::Str("\"/home/u\"".into())));
+        let mut h = crc32fast::Hasher::new();
+        h.update(b"\"/usr/local/bin/droiddeck-appimage-exec\"Obsidian Launcher");
+        assert_eq!(wrapped.app_id(), h.finalize() | 0x8000_0000);
+        assert!(has(&file, &target()), "the direct target still finds it, so a later switch replaces it");
+        set(&mut file, &wrapped, false);
+        assert!(!has(&file, &wrapped));
     }
 
     #[test]

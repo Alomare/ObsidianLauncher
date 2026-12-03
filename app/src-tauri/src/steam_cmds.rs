@@ -29,8 +29,21 @@ fn exe() -> std::path::PathBuf {
     std::env::current_exe().unwrap_or_default()
 }
 
+/// DroidDeck's Steam is an arm64 client that cannot start the x86_64 AppImage; this script of
+/// DroidDeck starts it under FEX.
+fn wrapper() -> Option<std::path::PathBuf> {
+    #[cfg(target_os = "linux")]
+    if std::env::var_os("APPIMAGE").is_some() {
+        let p = std::path::PathBuf::from("/usr/local/bin/droiddeck-appimage-exec");
+        if p.is_file() {
+            return Some(p);
+        }
+    }
+    None
+}
+
 fn target(ctx: &Ctx) -> sc::Target {
-    sc::Target { name: NAME.into(), exe: exe(), icon: ctx.data.join("steam").join("icon.png") }
+    sc::Target { name: NAME.into(), exe: exe(), icon: ctx.data.join("steam").join("icon.png"), wrapper: wrapper() }
 }
 
 fn state(ctx: &Ctx) -> SteamShortcut {
