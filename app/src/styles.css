@@ -23,7 +23,8 @@
   --well: rgba(0, 0, 0, 0.17);
   --scale: 1; --text: 1;
   /* The type scale: small caps and counts, secondary text, compact rows and notes, names and values, panel titles. Larger titles keep their own size. */
-  --fs-xs: 0.72rem; --fs-sm: 0.8rem; --fs-md: 0.86rem; --fs-base: 0.95rem; --fs-lg: 1.05rem; --fs-xl: 1.3rem; --fs-display: 2rem;
+  --fs-xs: calc(0.72rem * var(--text)); --fs-sm: calc(0.8rem * var(--text)); --fs-md: calc(0.86rem * var(--text)); --fs-base: calc(0.95rem * var(--text));
+  --fs-lg: calc(1.05rem * var(--text)); --fs-xl: calc(1.3rem * var(--text)); --fs-display: calc(2rem * var(--text));
   /* Motion: a hover or a state change, something small popping up, and something bigger coming in. */
   --fast: 120ms; --pop: 140ms; --enter: 180ms;
   color-scheme: dark;

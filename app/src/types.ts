@@ -52,8 +52,8 @@ export type Snapshot = {
 };
 
 export type AppSettings = {
-  theme: "default" | "light"; scale: 90 | 100 | 110 | 125;
-  text: "small" | "normal" | "large"; motion: boolean | null; language: string | null;
+  theme: "default" | "light"; scale: 90 | 100 | 110 | 125 | 150 | 175 | 200;
+  text: "small" | "normal" | "large" | "larger"; motion: boolean | null; language: string | null;
   updates: "manual" | "prompt" | "auto"; gameDir: string | null;
   /** Play asks first when no mods are deployed (PlayPrompt.tsx). */
   askVanillaPlay: boolean;

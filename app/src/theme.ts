@@ -1,7 +1,7 @@
 // Appearance settings applied to the page: theme, UI scale, text size, animations.
 import type { AppSettings } from "./types";
 
-export const TEXT_SIZES = { small: 0.9, normal: 1, large: 1.15 } as const;
+export const TEXT_SIZES = { small: 0.9, normal: 1, large: 1.15, larger: 1.3 } as const;
 
 const reducedQuery = () => (typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : null);
 export const systemReducesMotion = () => !!reducedQuery()?.matches;

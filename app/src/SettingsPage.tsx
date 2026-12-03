@@ -267,11 +267,11 @@ function ThemeTab() {
           </Row>
           <Row title={t("app.settings.scale")} note={t("app.settings.scaleHint")}>
             <Segmented label={t("app.settings.scale")} value={s.scale} onChange={(scale) => updateSettings({ scale })}
-              options={([90, 100, 110, 125] as const).map((v) => [v, `${v} %`])} />
+              options={([90, 100, 110, 125, 150, 175, 200] as const).map((v) => [v, `${v} %`])} />
           </Row>
           <Row title={t("app.settings.textSize")} note={t("app.settings.textSizeHint")}>
             <Segmented label={t("app.settings.textSize")} value={s.text} onChange={(text) => updateSettings({ text })}
-              options={[["small", t("app.settings.text.small")], ["normal", t("app.settings.text.normal")], ["large", t("app.settings.text.large")]]} />
+              options={[["small", t("app.settings.text.small")], ["normal", t("app.settings.text.normal")], ["large", t("app.settings.text.large")], ["larger", t("app.settings.text.larger")]]} />
           </Row>
         </Rows>
       </Group>

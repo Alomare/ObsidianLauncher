@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 const FILE: &str = "app.json";
-pub const SCALES: [u32; 4] = [90, 100, 110, 125];
+pub const SCALES: [u32; 7] = [90, 100, 110, 125, 150, 175, 200];
 /// Controller cursor speed in percent of the normal speed.
 pub const PAD_SPEED: std::ops::RangeInclusive<u32> = 25..=300;
 
@@ -28,6 +28,7 @@ pub enum TextSize {
     #[default]
     Normal,
     Large,
+    Larger,
 }
 
 /// What a new version of Obsidian found at startup does.
