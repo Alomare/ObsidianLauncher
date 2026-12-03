@@ -1610,12 +1610,14 @@ button.bare.image-view-x:hover { color: #fff; background: rgba(255, 255, 255, 0.
 .home .btn.silver:focus-visible { outline-color: #1b1b1b; outline-offset: -2px; }
 
 .store { height: 100%; overflow: auto; }
-.store-in { max-width: 82rem; margin: 0 auto; padding: 1.1rem 1.2rem 2.4rem; display: flex; flex-direction: column; gap: 1.2rem; }
+.store-in { container: storein / inline-size; max-width: 82rem; margin: 0 auto; padding: 1.1rem 1.2rem 2.4rem; display: flex; flex-direction: column; gap: 1.2rem; }
 .store-note { display: flex; align-items: baseline; gap: 0.7rem; padding: 0.5rem 0.75rem; font-size: var(--fs-sm); color: var(--mu); background: var(--well); border-left: 2px solid var(--warn); }
 .store-note button.link.small { margin: 0; }
 .store-empty { display: grid; justify-items: center; gap: 0.6rem; padding: 4rem 1rem; text-align: center; color: var(--mu); }
 .store-empty h2 { margin: 0; color: var(--tx); font-size: var(--fs-lg); }
 .store-empty p { margin: 0; display: inline-flex; align-items: center; gap: 0.5rem; }
+/* A tab's loading message, in the middle of the tab. */
+.store-empty.tab-wait { box-sizing: border-box; min-height: 100%; align-content: center; padding: 1rem; }
 
 /* Icons: opaque; the first letter when a mod has no image, as in the Mods tab */
 .mico { --ts: 2.7rem; flex: none; width: var(--ts); height: var(--ts); display: block; overflow: hidden; background: var(--s2); box-shadow: inset 0 0 0 1px var(--ln); }
@@ -1666,6 +1668,12 @@ button.bare.image-view-x:hover { color: #fff; background: rgba(255, 255, 255, 0.
 .kc-inst svg { width: 1rem; height: 1rem; }
 .kc-inst.installing { display: inline-grid; place-items: center; background: var(--row); box-shadow: inset 0 0 0 1px var(--go); }
 .kc-inst .upd-spin { width: 0.9rem; height: 0.9rem; margin: 0; }
+/* Narrow: the Kit stays on one row, with the icon, scope and install button only. */
+@container storein (max-width: 46rem) {
+  .kit-grid { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.6rem; }
+  .kit-card { gap: 0.6rem; padding: 0.6rem; }
+  .kc-text b { display: none; }
+}
 .kc-text b { min-width: 0; font-family: "Saira Variable", "Exo 2 Variable", sans-serif; font-size: var(--fs-md); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Filter row: scope chips, the sort list, Installed; the search at the right */

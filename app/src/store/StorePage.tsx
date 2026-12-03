@@ -216,7 +216,7 @@ export function StorePage({ snap, home }: { snap: Snapshot; home: number }) {
         <button className="btn" onClick={() => loadStore(true)}>{t("app.drawer.tryAgain")}</button>
       </div>
     ) : (
-      <div className="store-empty"><p><span className="upd-spin" aria-hidden="true" />{t("app.store.loading")}</p></div>
+      <div className="store-empty tab-wait"><p><span className="upd-spin" aria-hidden="true" />{t("app.store.loading")}</p></div>
     );
   } else if (mod) {
     body = <ModPage m={mod} all={all} snap={snap} mark={mark} onOpen={show} onInstall={doInstall} />;

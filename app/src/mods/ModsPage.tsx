@@ -9,7 +9,7 @@ import { notify } from "../notices";
 import { SortDialog, SortIcon, type SortPlan } from "./SortDialog";
 import { Confirm } from "../Confirm";
 import { ContextMenu, type MenuItem } from "../ContextMenu";
-import { ChevronIcon, CloseIcon, DeployIcon, ExternalIcon, FolderAddIcon, FolderIcon, ImportIcon, LockIcon, MoreIcon, PlusIcon, ProfilesIcon, PurgeIcon, SearchIcon, SlidersIcon, StoreIcon, SwitchOffIcon, SwitchOnIcon, TrashIcon, UnlockIcon, UpArrowIcon, UpdateIcon } from "../Icons";
+import { ChevronIcon, CloseIcon, DeployIcon, ExternalIcon, FolderAddIcon, FolderIcon, ImportIcon, DropIcon, LockIcon, PlusIcon, ProfilesIcon, PurgeIcon, SearchIcon, SlidersIcon, StoreIcon, SwitchOffIcon, SwitchOnIcon, TrashIcon, UnlockIcon, UpArrowIcon, UpdateIcon } from "../Icons";
 import { dragResize, keepWidth } from "../dragResize";
 import { language, pick, t, tn } from "../i18n";
 import { go, useNav } from "../nav";
@@ -328,7 +328,7 @@ export function ModsPage({ snap, busy, onPurge, onDeploy }: { snap: Snapshot; bu
         <button className={waiting.length > 0 ? "btn icon head-tool head-more play" : "btn icon head-tool head-more"} data-pop aria-haspopup="menu" aria-expanded={!!toolsMenu}
           aria-label={t("app.mods.tools")} data-tip={t("app.mods.tools")}
           onClick={(e) => { if (toolsMenu) return setToolsMenu(null); const r = e.currentTarget.getBoundingClientRect(); setToolsMenu({ x: r.left, y: r.bottom + 4 }); }}>
-          <MoreIcon />
+          <DropIcon />
         </button>
         <label className="search">
           <SearchIcon />
