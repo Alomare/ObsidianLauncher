@@ -15,7 +15,7 @@ function apply(s: AppSettings) {
   store.set(s);
 }
 
-export const DEFAULTS: AppSettings = { theme: "default", scale: 100, text: "normal", motion: null, language: null, updates: "prompt", gameDir: null, askVanillaPlay: true, padGlyphs: "auto", padSpeed: 100 };
+export const DEFAULTS: AppSettings = { theme: "default", scale: 100, text: "normal", folderTint: 70, motion: null, language: null, updates: "prompt", gameDir: null, askVanillaPlay: true, padGlyphs: "auto", padSpeed: 100 };
 
 /** Loads the saved settings. If that fails, or takes long (the first calls after a start can
  *  hang), the window opens with the defaults and takes the saved ones when they arrive. */

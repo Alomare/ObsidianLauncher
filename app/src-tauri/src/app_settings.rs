@@ -10,6 +10,8 @@ const FILE: &str = "app.json";
 pub const SCALES: [u32; 7] = [90, 100, 110, 125, 150, 175, 200];
 /// Controller cursor speed in percent of the normal speed.
 pub const PAD_SPEED: std::ops::RangeInclusive<u32> = 25..=300;
+/// Mod folder tint in percent of the full strength.
+pub const FOLDER_TINT: std::ops::RangeInclusive<u32> = 5..=100;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -61,6 +63,8 @@ pub struct AppSettings {
     /// UI scale in percent, one of `SCALES`.
     pub scale: u32,
     pub text: TextSize,
+    /// How strongly a mod folder's color tints its rows, in percent, within `FOLDER_TINT`.
+    pub folder_tint: u32,
     /// Animations; `None` follows the Windows reduced-motion setting.
     pub motion: Option<bool>,
     /// UI language; `None` follows the system language.
@@ -81,6 +85,7 @@ impl Default for AppSettings {
             theme: Theme::Default,
             scale: 100,
             text: TextSize::Normal,
+            folder_tint: 70,
             motion: None,
             language: None,
             updates: UpdateMode::Prompt,
@@ -100,6 +105,7 @@ impl AppSettings {
             s.scale = 100;
         }
         s.pad_speed = s.pad_speed.clamp(*PAD_SPEED.start(), *PAD_SPEED.end());
+        s.folder_tint = s.folder_tint.clamp(*FOLDER_TINT.start(), *FOLDER_TINT.end());
         s
     }
 
@@ -172,5 +178,15 @@ mod tests {
         let t = tempfile::tempdir().unwrap();
         std::fs::write(t.path().join(FILE), r#"{"scale":300}"#).unwrap();
         assert_eq!(AppSettings::load(t.path()).scale, 100);
+    }
+
+    #[test]
+    fn folder_tint_defaults_to_70_and_stays_in_range() {
+        let t = tempfile::tempdir().unwrap();
+        assert_eq!(AppSettings::load(t.path()).folder_tint, 70);
+        std::fs::write(t.path().join(FILE), r#"{"folderTint":0}"#).unwrap();
+        assert_eq!(AppSettings::load(t.path()).folder_tint, 5);
+        std::fs::write(t.path().join(FILE), r#"{"folderTint":250}"#).unwrap();
+        assert_eq!(AppSettings::load(t.path()).folder_tint, 100);
     }
 }

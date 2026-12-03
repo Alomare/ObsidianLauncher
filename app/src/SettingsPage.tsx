@@ -296,6 +296,25 @@ function ControllerGroup({ settings }: { settings: AppSettings }) {
   );
 }
 
+/** Mod Folder Tint: the rows follow the handle while it moves, and the setting saves when it is let go. */
+function TintSlider({ value }: { value: number }) {
+  const [v, setV] = useState(value);
+  useEffect(() => setV(value), [value]);
+  const show = (n: number) => {
+    setV(n);
+    document.documentElement.style.setProperty("--ft", String(n / 100));
+  };
+  const commit = () => v !== value && updateSettings({ folderTint: v });
+  return (
+    <div className="num-ctl">
+      <input type="range" min={5} max={100} step={5} value={v} aria-label={t("app.settings.folderTint")}
+        style={{ "--pct": `${(((v - 5) / 95) * 100).toFixed(2)}%` } as React.CSSProperties}
+        onChange={(e) => show(Number(e.target.value))} onPointerUp={commit} onKeyUp={commit} onBlur={commit} />
+      <span className="num-val">{v} %</span>
+    </div>
+  );
+}
+
 function ThemeTab() {
   const s = useAppSettings()!;
   const motion = motionOn(s.motion, systemReducesMotion());
@@ -314,6 +333,9 @@ function ThemeTab() {
           <Row title={t("app.settings.textSize")} note={t("app.settings.textSizeHint")}>
             <Segmented label={t("app.settings.textSize")} value={s.text} onChange={(text) => updateSettings({ text })}
               options={[["small", t("app.settings.text.small")], ["normal", t("app.settings.text.normal")], ["large", t("app.settings.text.large")], ["larger", t("app.settings.text.larger")]]} />
+          </Row>
+          <Row title={t("app.settings.folderTint")}>
+            <TintSlider value={s.folderTint} />
           </Row>
         </Rows>
       </Group>

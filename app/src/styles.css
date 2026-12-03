@@ -562,6 +562,7 @@ button.link:hover { filter: brightness(1.2); }
 .dep-state.missing { color: var(--warn); }
 .num-ctl { display: flex; align-items: center; gap: 0.5rem; }
 .num-ctl input[type="range"] { width: 7rem; }
+.num-val { min-width: 3.2rem; text-align: right; font-variant-numeric: tabular-nums; color: var(--mu); }
 /* Sliders: a flat square track filled gold up to the value (--pct, set by the control), like the
    progress bars, and a square handle. The Commander war screens draw the same. */
 input[type="range"] { -webkit-appearance: none; appearance: none; height: 1.4rem; margin: 0; min-width: 0; background: none; cursor: pointer; --track: rgba(128, 128, 128, 0.28); }
@@ -912,8 +913,10 @@ button.bare.image-view-x:hover { color: #fff; background: rgba(255, 255, 255, 0.
 .tr.checked { background: color-mix(in srgb, var(--gold) 7%, transparent); }
 
 /* Folders: a name line in the folder colour; the mods inside carry a bar of it */
-.tr.fr { padding-top: 0.24rem; padding-bottom: 0.24rem; background: color-mix(in srgb, var(--fc) 20%, transparent); box-shadow: inset 4px 0 0 var(--fc); }
-.tr.fr:hover { background: color-mix(in srgb, var(--fc) 28%, transparent); }
+/* Folder rows tint with the Mod Folder Tint setting (--ft, 0.05 to 1 of the full strength). Hover and
+   selection add a fixed step on top, so they still show at a faint tint. */
+.tr.fr { padding-top: 0.24rem; padding-bottom: 0.24rem; background: color-mix(in srgb, var(--fc) calc(20% * var(--ft, 0.7)), transparent); box-shadow: inset 4px 0 0 var(--fc); }
+.tr.fr:hover { background: color-mix(in srgb, var(--fc) calc(20% * var(--ft, 0.7) + 6%), transparent); }
 .fr-chev { grid-column: 2; display: inline-flex; justify-self: start; color: var(--mu); transform-origin: 50% 50%; transition: transform 180ms ease; }
 .fr-chev svg { width: 1rem; height: 1rem; }
 .tr.fr.closed .fr-chev { transform: rotate(-90deg); }
@@ -921,9 +924,9 @@ button.bare.image-view-x:hover { color: #fff; background: rgba(255, 255, 255, 0.
 .fr-name { font-family: "Saira Variable", "Exo 2 Variable", sans-serif; font-weight: 700; font-size: var(--fs-sm); letter-spacing: 0.12em; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fr-count { font-size: var(--fs-sm); color: var(--mu); }
 .tr.fr.onto { background: color-mix(in srgb, var(--fc) 42%, transparent); box-shadow: inset 4px 0 0 var(--fc), inset 0 0 0 2px var(--fc); }
-.tr.in { background: color-mix(in srgb, var(--fc) 20%, transparent); --mu: color-mix(in srgb, var(--tx) 88%, transparent); }
-.tr.in:hover { background: color-mix(in srgb, var(--fc) 28%, transparent); }
-.tr.in.sel { background: color-mix(in srgb, var(--fc) 34%, transparent); }
+.tr.in { background: color-mix(in srgb, var(--fc) calc(20% * var(--ft, 0.7)), transparent); --mu: color-mix(in srgb, var(--tx) 88%, transparent); }
+.tr.in:hover { background: color-mix(in srgb, var(--fc) calc(20% * var(--ft, 0.7) + 6%), transparent); }
+.tr.in.sel { background: color-mix(in srgb, var(--fc) calc(20% * var(--ft, 0.7) + 12%), transparent); }
 
 /* Dragging: the rows on the move dim, a line shows where they land, a label follows the pointer */
 .tr.lifted { opacity: 0.35; }
@@ -1231,16 +1234,16 @@ button.bare.image-view-x:hover { color: #fff; background: rgba(255, 255, 255, 0.
    it, and the saves inside on the same tint. Gold for Official, green for Sandbox. */
 .str.sgroup, .str.in, .saves-none { --fc: var(--gold); }
 .str.sgroup.sandbox, .str.in.sandbox-row, .saves-none { --fc: var(--go); }
-.str.sgroup { grid-template-columns: minmax(0, 1fr); min-height: 0; padding: 0; cursor: default; background: color-mix(in srgb, var(--fc) 6%, transparent); box-shadow: inset 4px 0 0 var(--fc); }
-.str.sgroup:hover { background: color-mix(in srgb, var(--fc) 8.4%, transparent); }
+.str.sgroup { grid-template-columns: minmax(0, 1fr); min-height: 0; padding: 0; cursor: default; background: color-mix(in srgb, var(--fc) 4.8%, transparent); box-shadow: inset 4px 0 0 var(--fc); }
+.str.sgroup:hover { background: color-mix(in srgb, var(--fc) 6.72%, transparent); }
 .sgroup-name { width: 100%; display: flex; align-items: center; gap: 0.5rem; padding: 0.42rem 0.8rem; border: 0; background: none; font-family: "Saira Variable", "Exo 2 Variable", sans-serif; font-size: var(--fs-sm); font-weight: 700; letter-spacing: 0.12em; color: var(--tx); text-align: left; cursor: pointer; }
 .sgroup-name svg { width: 1rem; height: 1rem; flex: none; color: var(--mu); transition: transform var(--fast); }
 .sgroup.folded .sgroup-name svg { transform: rotate(-90deg); }
 .sgroup-n { font-size: var(--fs-sm); font-weight: 500; letter-spacing: 0; font-variant-numeric: tabular-nums; color: var(--mu); }
-.str.in { background: color-mix(in srgb, var(--fc) 7.5%, transparent); --mu: color-mix(in srgb, var(--tx) 88%, transparent); }
-.str.in:hover { background: color-mix(in srgb, var(--fc) 10.5%, transparent); }
-.str.in.sel { background: color-mix(in srgb, var(--fc) 12.75%, transparent); }
-.saves-none { margin: 0; padding: 0.7rem 0.8rem 0.7rem 4.1rem; font-size: var(--fs-md); border-bottom: 1px solid var(--ln); background: color-mix(in srgb, var(--fc) 7.5%, transparent); }
+.str.in { background: color-mix(in srgb, var(--fc) 6%, transparent); --mu: color-mix(in srgb, var(--tx) 88%, transparent); }
+.str.in:hover { background: color-mix(in srgb, var(--fc) 8.4%, transparent); }
+.str.in.sel { background: color-mix(in srgb, var(--fc) 10.2%, transparent); }
+.saves-none { margin: 0; padding: 0.7rem 0.8rem 0.7rem 4.1rem; font-size: var(--fs-md); border-bottom: 1px solid var(--ln); background: color-mix(in srgb, var(--fc) 6%, transparent); }
 @container (max-width: 30rem) {
   .sth, .str { grid-template-columns: 1rem 1.3rem minmax(0, 1fr) 4.5rem; }
   .s-wide { display: none; }

@@ -53,7 +53,9 @@ export type Snapshot = {
 
 export type AppSettings = {
   theme: "default" | "light"; scale: 90 | 100 | 110 | 125 | 150 | 175 | 200;
-  text: "small" | "normal" | "large" | "larger"; motion: boolean | null; language: string | null;
+  text: "small" | "normal" | "large" | "larger";
+  /** Mod folder tint in percent of the full strength (5 to 100). */
+  folderTint: number; motion: boolean | null; language: string | null;
   updates: "manual" | "prompt" | "auto"; gameDir: string | null;
   /** Play asks first when no mods are deployed (PlayPrompt.tsx). */
   askVanillaPlay: boolean;

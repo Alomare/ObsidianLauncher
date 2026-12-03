@@ -324,6 +324,7 @@
   "app.settings.colours": "Colors",
   "app.settings.data": "Data",
   "app.settings.dataHint": "The library, profiles and save backups.",
+  "app.settings.folderTint": "Mod folder tint",
   "app.settings.foundSteam": "Found through Steam.",
   "app.settings.game": "Game",
   "app.settings.general": "General",
