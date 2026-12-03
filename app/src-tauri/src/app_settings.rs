@@ -77,6 +77,8 @@ pub struct AppSettings {
     /// Controller: the button pictures, and the speed of the cursor the left stick moves.
     pub pad_glyphs: PadGlyphs,
     pub pad_speed: u32,
+    /// Wars hosted here go up to the sync gist on GitHub when they change (signed in with gist access).
+    pub war_backup: bool,
 }
 
 impl Default for AppSettings {
@@ -93,6 +95,7 @@ impl Default for AppSettings {
             ask_vanilla_play: true,
             pad_glyphs: PadGlyphs::Auto,
             pad_speed: 100,
+            war_backup: true,
         }
     }
 }

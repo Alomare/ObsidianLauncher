@@ -103,6 +103,8 @@ pub fn run() {
             // A war selected last time gets its relay and server back, off the window's thread.
             let handle = app.handle().clone();
             std::thread::spawn(move || commander::resume(&handle.state::<commands::Ctx>()));
+            let handle = app.handle().clone();
+            std::thread::spawn(move || commander::backup_loop(&handle.state::<commands::Ctx>()));
             Ok(())
         })
         .on_window_event(move |window, event| {
@@ -215,6 +217,10 @@ pub fn run() {
             commander::commander_choices,
             commander::commander_package_check,
             commander::commander_forget,
+            commander::commander_backups,
+            commander::commander_back_up,
+            commander::commander_backup_read,
+            commander::commander_backup_remove,
             commander::commander_scan,
             commander::commander_ask,
             commander::commander_footprint,
