@@ -79,6 +79,11 @@ button.bare:hover { color: var(--tx); }
 .tab svg { flex: none; width: 1.28rem; height: 1.28rem; }
 /* The cog fills more of the square than the others, so a tenth smaller it looks the same size. */
 .tab.tab-settings svg, .tab.tab-quit svg { width: 1.15rem; height: 1.15rem; }
+/* Quit in a light red, darker on the light theme to read on it. */
+.tab.tab-quit { color: #ef7f74; }
+.tab.tab-quit:hover { color: #ffa197; }
+:root[data-theme="light"] .tab.tab-quit { color: var(--danger-hi); }
+:root[data-theme="light"] .tab.tab-quit:hover { color: var(--danger); }
 .tab.cur { color: var(--tx); background: linear-gradient(0deg, rgba(240, 180, 41, 0.18), transparent); box-shadow: inset 0 -3px 0 var(--gold); }
 .nav-end { margin-left: auto; display: flex; align-items: center; gap: 0.7rem; }
 /* A small window at a big scale: the tabs keep their icons, then the warning and Play theirs. Their tooltips
