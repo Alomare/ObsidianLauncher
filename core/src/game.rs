@@ -36,6 +36,15 @@ pub fn find_in_libraries(libraries: &[PathBuf]) -> Result<PathBuf> {
         .map(|lib| lib.join(STEAM_DIR))
         .find(|root| root.join("binaries").join("x64").join("helldivers.exe").is_file())
         .ok_or_else(|| {
+            // Why each library was passed over, on stderr: the only trace where the app runs without a
+            // console and the check fails for a reason the UI can't show (DroidDeck under FEX).
+            if libraries.is_empty() {
+                eprintln!("game: no Steam library found");
+            }
+            for lib in libraries {
+                let exe = lib.join(STEAM_DIR).join("binaries").join("x64").join("helldivers.exe");
+                eprintln!("game: not in {}: {:?}", lib.display(), std::fs::metadata(&exe).map(|m| m.is_file()));
+            }
             let names: Vec<String> = libraries.iter().map(|l| l.display().to_string()).collect();
             ObsidianError::GameNotFound(if names.is_empty() { "(no Steam library found)".into() } else { names.join("; ") })
         })
@@ -97,7 +106,11 @@ fn appdata(game_root: &Path) -> Result<PathBuf> {
     if cfg!(windows) {
         return Ok(std::env::var_os("APPDATA").map(PathBuf::from).unwrap_or_default());
     }
-    proton_appdata(game_root, &steam_libraries()).ok_or(ObsidianError::NoProtonPrefix)
+    let libraries = steam_libraries();
+    proton_appdata(game_root, &libraries).ok_or_else(|| {
+        eprintln!("game: no Proton prefix for {} in {libraries:?}", game_root.display());
+        ObsidianError::NoProtonPrefix
+    })
 }
 
 /// The roaming app data folder in the game's Proton prefix. Steam keeps the prefix in the library
