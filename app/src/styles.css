@@ -1064,7 +1064,8 @@ button.bare.image-view-x:hover { color: #fff; background: rgba(255, 255, 255, 0.
 /* Home links: one centered row that wraps on a narrow window */
 /* The links stacked in one column with no box around them; each fills it, so all have the same width. */
 /* As wide as the subtitle, which the title matches (HomePage.tsx). */
-.home-links { display: flex; flex-direction: column; align-items: stretch; gap: 0.45rem; width: calc(var(--home-sub) * var(--brand-w, 11)); }
+.home-links { display: flex; flex-direction: column; align-items: stretch; gap: 0.45rem; width: calc(var(--home-sub) * var(--brand-w, 11)); min-width: max-content; }
+.home-links .btn { white-space: nowrap; }
 .home-links .btn { width: 100%; justify-content: center; }
 .home .btn.play { min-width: 0; }
 /* A short page (a handheld; the query reads the height inside the padding): the logo goes and the group closes up, so the links stay clear of the picture controls. */
