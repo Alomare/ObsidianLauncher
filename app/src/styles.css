@@ -22,6 +22,8 @@
   /* A step below the panels, for content set into them. */
   --well: rgba(0, 0, 0, 0.17);
   --scale: 1; --text: 1;
+  /* Small controls (status bar, close buttons) grow with the text, and more on a touch screen or a handheld. */
+  --tap: max(1, var(--text));
   /* The type scale: small caps and counts, secondary text, compact rows and notes, names and values, panel titles. Larger titles keep their own size. */
   --fs-xs: calc(0.72rem * var(--text)); --fs-sm: calc(0.8rem * var(--text)); --fs-md: calc(0.86rem * var(--text)); --fs-base: calc(0.95rem * var(--text));
   --fs-lg: calc(1.05rem * var(--text)); --fs-xl: calc(1.3rem * var(--text)); --fs-display: calc(2rem * var(--text));
@@ -214,6 +216,12 @@ button.nav-warn:hover { filter: brightness(1.2); text-decoration: underline; tex
 .banner { display: flex; align-items: center; gap: 0.7rem; padding: 0.4rem 0.75rem; border: 1px solid var(--warn); background: rgba(255, 155, 94, 0.1); }
 .banner > svg { color: var(--warn); flex: none; }
 .banner span { flex: 1; }
+.banner button.bare, .notice button.bare { flex: none; justify-content: center; align-items: center; min-width: calc(1.9rem * var(--tap)); min-height: calc(1.9rem * var(--tap)); padding: 0; }
+/* Close buttons and other icon-only bare buttons grow with --tap too. */
+button.bare > svg { width: calc(18px * var(--tap)); height: calc(18px * var(--tap)); }
+.banner button.bare svg, .notice button.bare svg { width: calc(1.15rem * var(--tap)); height: calc(1.15rem * var(--tap)); }
+@media (pointer: coarse) { :root { --tap: max(1.3, calc(var(--text) * 1.15)); } }
+:root[data-handheld] { --tap: max(1.3, calc(var(--text) * 1.15)); }
 .btn.small { height: 2rem; padding: 0 1.1rem; font-size: var(--fs-xs); }
 
 .mods-body { flex: 1; min-height: 0; display: flex; }
@@ -325,14 +333,15 @@ button.link:hover { filter: brightness(1.2); }
 .dropzone.over { border-color: var(--gold); background: rgba(0, 0, 0, 0.6); color: var(--gold); }
 
 /* Status bar */
-.statusbar { display: flex; align-items: center; gap: 0.25rem; height: 1.9rem; padding: 0 0.6rem; background: var(--bar); border-top: 1px solid var(--ln); font-size: var(--fs-sm); color: var(--mu); }
+.statusbar { display: flex; align-items: center; gap: 0.25rem; height: calc(1.9rem * var(--tap)); padding: 0 0.6rem; background: var(--bar); border-top: 1px solid var(--ln); font-size: var(--fs-sm); color: var(--mu); }
 .statusbar .spacer { flex: 1; }
-.sb-btn { flex: none; display: inline-flex; align-items: center; gap: 0.4rem; height: 1.45rem; padding: 0 0.45rem; background: none; border: 0; border-radius: 2px; color: inherit; cursor: pointer; transition: color var(--fast), background var(--fast); }
+.sb-btn { flex: none; display: inline-flex; align-items: center; gap: 0.4rem; height: calc(1.45rem * var(--tap)); padding: 0 0.45rem; background: none; border: 0; border-radius: 2px; color: inherit; cursor: pointer; transition: color var(--fast), background var(--fast); }
 .sb-btn:hover, .sb-btn.on { color: var(--tx); background: var(--row); }
-.sb-btn.round { width: 1.6rem; height: 1.6rem; padding: 0; justify-content: center; border-radius: 50%; }
+.sb-btn.round svg { width: calc(1.1rem * var(--tap)); height: calc(1.1rem * var(--tap)); }
+.sb-btn.round { width: calc(1.6rem * var(--tap)); height: calc(1.6rem * var(--tap)); padding: 0; justify-content: center; border-radius: 50%; }
 /* Quit: larger than the others, in a light red (darker on the light theme to read on it). */
-.sb-btn.sb-quit { width: 1.85rem; height: 1.85rem; margin-left: 0.15rem; color: #ef7f74; }
-.sb-btn.sb-quit svg { width: 1.2rem; height: 1.2rem; }
+.sb-btn.sb-quit { width: calc(1.85rem * var(--tap)); height: calc(1.85rem * var(--tap)); margin-left: 0.15rem; color: #ef7f74; }
+.sb-btn.sb-quit svg { width: calc(1.25rem * var(--tap)); height: calc(1.25rem * var(--tap)); }
 .sb-btn.sb-quit:hover { color: #ffa197; }
 :root[data-theme="light"] .sb-btn.sb-quit { color: var(--danger-hi); }
 :root[data-theme="light"] .sb-btn.sb-quit:hover { color: var(--danger); }

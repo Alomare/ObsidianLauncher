@@ -27,7 +27,13 @@ export function StatusBar({ version, updateFound, onUpdates }: { version: string
   const busy = useBusy();
   const [frameless, setFrameless] = useState(false);
   const [quitting, setQuitting] = useState(false);
-  useEffect(() => { call<boolean>("frameless").then(setFrameless, () => {}); }, []);
+  useEffect(() => {
+    call<boolean>("frameless").then((f) => {
+      setFrameless(f);
+      // A handheld screen: small controls get bigger (styles.css, --tap).
+      if (f) document.documentElement.dataset.handheld = "";
+    }, () => {});
+  }, []);
   return (
     <footer className="statusbar">
       <div className="sb-task" role="status">
