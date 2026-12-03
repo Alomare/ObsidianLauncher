@@ -231,7 +231,8 @@ pub fn set(file: &mut Vec<(String, Value)>, target: &Target, add: bool) {
 }
 
 /// Reads, changes and writes the shortcuts file of `account`, and the art in `config/grid` (file name
-/// suffixes as Steam names them: `p`, ``, `_hero`, `_logo`). Removing takes the art away too.
+/// after the app id as Steam names them: `p.jpg`, `.jpg`, `_hero.jpg`, `_logo.png`). Removing takes the
+/// art away too.
 pub fn apply(root: &Path, account: &str, target: &Target, add: bool, art: &[(&str, &[u8])]) -> std::io::Result<()> {
     let path = shortcuts_file(root, account);
     let mut file = match std::fs::read(&path) {
@@ -251,11 +252,13 @@ pub fn apply(root: &Path, account: &str, target: &Target, add: bool, art: &[(&st
             std::fs::create_dir_all(&grid)?;
         }
         for (suffix, bytes) in art {
-            std::fs::write(grid.join(format!("{id}{suffix}.png")), bytes)?;
+            std::fs::write(grid.join(format!("{id}{suffix}")), bytes)?;
         }
     } else {
-        for suffix in ["p", "", "_hero", "_logo"] {
-            let _ = std::fs::remove_file(grid.join(format!("{id}{suffix}.png")));
+        for name in ["p", "", "_hero", "_logo"] {
+            for ext in ["png", "jpg"] {
+                let _ = std::fs::remove_file(grid.join(format!("{id}{name}.{ext}")));
+            }
         }
     }
     Ok(())
@@ -393,8 +396,8 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::create_dir_all(dir.path().join("userdata/42/config")).unwrap();
         let t = target();
-        apply(dir.path(), "42", &t, true, &[("p", b"png")]).unwrap();
-        let grid = dir.path().join(format!("userdata/42/config/grid/{}p.png", t.app_id()));
+        apply(dir.path(), "42", &t, true, &[("p.jpg", b"jpg")]).unwrap();
+        let grid = dir.path().join(format!("userdata/42/config/grid/{}p.jpg", t.app_id()));
         assert!(grid.is_file());
         assert!(has(&parse(&std::fs::read(shortcuts_file(dir.path(), "42")).unwrap()).unwrap(), &t));
         apply(dir.path(), "42", &t, false, &[]).unwrap();

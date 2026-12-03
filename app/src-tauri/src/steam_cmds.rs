@@ -8,8 +8,13 @@ use crate::commands::{CmdError, CmdResult, Ctx};
 
 const NAME: &str = "Obsidian Launcher";
 const ICON: &[u8] = include_bytes!("../icons/128x128@2x.png");
-/// Library art by the file name suffix Steam uses in `config/grid`: none yet.
-const ART: &[(&str, &[u8])] = &[];
+/// Library art by the name Steam gives it in `config/grid`, after the app id.
+const ART: &[(&str, &[u8])] = &[
+    ("p.jpg", include_bytes!("../icons/steam/capsule.jpg")),
+    (".jpg", include_bytes!("../icons/steam/wide.jpg")),
+    ("_hero.jpg", include_bytes!("../icons/steam/hero.jpg")),
+    ("_logo.png", include_bytes!("../icons/steam/logo.png")),
+];
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
