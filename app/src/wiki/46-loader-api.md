@@ -131,7 +131,7 @@ Makes the game show `words` for one of the game text keys, or for a key the mod 
 
 ### obsidian.log(...)
 
-Writes a line to the log of this mod, in `%APPDATA%\Arrowhead\Helldivers\ObsidianLauncher\logs`.
+Writes a line to the log of this mod, in `ObsidianLauncher\logs` in the game folder.
 
 ### obsidian.profiler.start(), stop(), running() and read()
 

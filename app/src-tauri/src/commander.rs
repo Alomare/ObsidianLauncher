@@ -103,7 +103,7 @@ fn view(ctx: &Ctx, runtime: &mut Runtime) -> CommanderView {
     let server = runtime.live_server().map(|s| ServerInfo { port: s.port, token: s.token.clone() });
     let state = State::load(&ctx.data);
     let names = find(&AppSettings::load(&ctx.data))
-        .map(|g| commander::region_names(&obsidian_core::settings::game_side_dir(&g.saves_dir)))
+        .map(|g| commander::region_names(&obsidian_core::settings::game_side_dir(&g)))
         .unwrap_or_default();
     CommanderView {
         protocol: commander::PROTOCOL,
@@ -400,7 +400,7 @@ pub async fn commander_ask(address: String, key: String) -> CmdResult<Vec<lan::F
 
 /// The saves and the game-side folder, when the game and a Steam account are found.
 fn saves_and_side(ctx: &Ctx) -> (Option<obsidian_core::saves::Saves>, Option<PathBuf>) {
-    let side = find(&AppSettings::load(&ctx.data)).map(|g| obsidian_core::settings::game_side_dir(&g.saves_dir));
+    let side = find(&AppSettings::load(&ctx.data)).map(|g| obsidian_core::settings::game_side_dir(&g));
     (saves_of(ctx).ok(), side)
 }
 

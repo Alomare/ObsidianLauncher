@@ -92,6 +92,25 @@ test("mod_replacing_pcall_does_not_break_the_loader", function()
 	E.has(e:log(), "boot done")
 end)
 
+test("settings_and_logs_live_in_the_game_folder_when_the_app_put_them_there", function()
+	local e = E.new({ settings = "consent\t1\n" })
+	local game = e.root .. "/game/"
+	E.mkdir(game .. "ObsidianLauncher/logs")
+	local f = assert(io.open(game .. "ObsidianLauncher/settings.txt", "wb"))
+	f:write("consent\t1\nhide_client_mods\t1\n")
+	f:close()
+	local core = require("obsidian/loader/core")
+	core.GAME_PREFIXES = { e.root .. "/nowhere/", game }
+	e:boot()
+	E.eq(core.game_side_dir(e.root), game .. "ObsidianLauncher")
+	E.eq(core.hide_client_mods, true, "the game folder's settings, not the AppData ones")
+	local log = io.open(game .. "ObsidianLauncher/logs/loader.log", "rb")
+	E.eq(log ~= nil, true, "the log is written beside them")
+	if log then log:close() end
+	core.GAME_PREFIXES = { e.root .. "/nowhere/" }
+	E.eq(core.game_side_dir(e.root), e.root .. "/Arrowhead/Helldivers/ObsidianLauncher", "no settings in the game: AppData")
+end)
+
 test("log_marks_mod_loading_before_start", function()
 	local e = E.new({ deploy = E.deploy({ mods = { E.mod("a.b") } }) })
 	e.opts.mods = { ["obsidian/mods/a.b/main"] = "SEEN = io.open(os.getenv('APPDATA') .. '/Arrowhead/Helldivers/ObsidianLauncher/logs/loader.log'):read('*a')" }

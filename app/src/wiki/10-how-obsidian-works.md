@@ -55,8 +55,11 @@ While a new version downloads, a window in front of the app shows the progress. 
 
 | What | Windows | Linux |
 |---|---|---|
-| Mod library, profiles, app settings | `%LOCALAPPDATA%\ObsidianLauncher`, or the `data` folder beside the app in a portable copy | `~/.local/share/ObsidianLauncher` |
-| Options and keys the game reads, logs | `%APPDATA%\Arrowhead\Helldivers\ObsidianLauncher` | The same folder inside the Proton prefix of the game: `drive_c/users/steamuser/AppData/Roaming/Arrowhead/Helldivers/ObsidianLauncher` |
+| Mod library, profiles, app settings | `%LOCALAPPDATA%\ObsidianLauncher`, or the `data` folder beside the app in a portable copy, which also keeps the window size and the browser cache there | `~/.local/share/ObsidianLauncher` |
+| Options and keys the game reads, logs, mod storage | `ObsidianLauncher` in the game folder, or `%APPDATA%\Arrowhead\Helldivers\ObsidianLauncher` when the game folder can't be written | `ObsidianLauncher` in the game folder |
+| Saves, with the values mods keep with a save | `%APPDATA%\Arrowhead\Helldivers\saves` | `drive_c/users/steamuser/AppData/Roaming/Arrowhead/Helldivers/saves` in the Proton prefix of the game |
 | Save backups | The `backups` folder in the app data folder | The same |
 
 **Data folder** in the System tab of [Settings](app:settings) opens the app data folder, and **Open logs** opens the logs.
+
+The game folder carries the deployed mods with their options, keys and storage, so a copy of it runs them on another PC without Obsidian. Copy the `saves` folder as well to keep the progress.

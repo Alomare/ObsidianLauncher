@@ -36,7 +36,7 @@ Obsidian API, Obsidian Trainer and Obsidian Patches each have their own reposito
 
 ## Bug reports
 
-Include the problem report (Settings, System, Problem report, which copies it), the file `%APPDATA%\Arrowhead\Helldivers\ObsidianLauncher\logs\loader.log` if one exists, and the mods you had enabled.
+Include the problem report (Settings, System, Problem report, which copies it), the file `ObsidianLauncher\logs\loader.log` in the game folder if one exists, and the mods you had enabled.
 
 ## License
 

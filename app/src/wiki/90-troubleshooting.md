@@ -27,7 +27,7 @@ Some game files don't match the build Obsidian knows. This happens when a mod wa
 
 ## Logs
 
-The logs are in `%APPDATA%\Arrowhead\Helldivers\ObsidianLauncher\logs` on Windows ([Where the files are](wiki:how-obsidian-works#where-your-files-are) has the Linux folder). **Open logs** in the System tab of [Settings](app:settings) opens the folder.
+The logs are in `ObsidianLauncher\logs` in the game folder ([Where the files are](wiki:how-obsidian-works#where-your-files-are) has the exceptions). **Open logs** in the System tab of [Settings](app:settings) opens the folder.
 
 | File | What it holds |
 |---|---|

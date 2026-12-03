@@ -403,6 +403,25 @@ local function start(mod)
 	log.line("changes: " .. state.id .. " " .. changes(before, snapshot()))
 end
 
+-- Where the game may run from, relative to its folder: the folder itself or binaries/x64 in it (a
+-- launcher picks either). The app keeps the files the loader reads in ObsidianLauncher in the game
+-- folder, so a copy of the game carries them (core/src/settings.rs, game_side_dir).
+M.GAME_PREFIXES = { "", "../../", "../" }
+
+-- The folder of settings.txt, the logs and the mod stores: the first ObsidianLauncher folder with a
+-- settings file in the game folder, else the one in AppData, where it was before and where the app
+-- keeps it when it can't write the game folder.
+function M.game_side_dir(appdata)
+	for _, prefix in B.ipairs(M.GAME_PREFIXES) do
+		local f = B.open(prefix .. "ObsidianLauncher/settings.txt", "rb")
+		if f then
+			f:close()
+			return prefix .. "ObsidianLauncher"
+		end
+	end
+	return appdata and (appdata .. "/Arrowhead/Helldivers/ObsidianLauncher")
+end
+
 function M.boot()
 	local jit = B.rawget(B.G, "jit")
 	local jit_was_on = false
@@ -415,7 +434,7 @@ function M.boot()
 	end
 
 	local appdata = B.getenv("APPDATA")
-	local game_side = appdata and (appdata .. "/Arrowhead/Helldivers/ObsidianLauncher")
+	local game_side = M.game_side_dir(appdata)
 	if game_side then log.setup(game_side .. "/logs") end
 	log.line("Obsidian Loader, API " .. API_VERSION .. ", jit " .. (B.type(jit) == "table" and "available" or "missing"))
 

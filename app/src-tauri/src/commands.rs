@@ -182,7 +182,7 @@ pub fn import_all(data: &Path, game: Option<&GameInstall>, paths: &[PathBuf]) ->
 /// stops nothing.
 fn take_game_options(data: &Path, game: Option<&GameInstall>) {
     if let Some(g) = game {
-        let _ = obsidian_core::game_options::take(data, &g.saves_dir, obsidian_core::game::is_running);
+        let _ = obsidian_core::game_options::take(data, g, obsidian_core::game::is_running);
     }
 }
 
@@ -411,7 +411,7 @@ pub struct SystemInfo {
 
 /// The folder that holds the logs of the game in `settings`.
 fn logs_dir(settings: &AppSettings) -> Option<PathBuf> {
-    find(settings).map(|g| obsidian_core::settings::game_side_dir(&g.saves_dir).join("logs"))
+    find(settings).map(|g| obsidian_core::settings::game_side_dir(&g).join("logs"))
 }
 
 #[tauri::command]
@@ -737,7 +737,7 @@ fn live_edit(ctx: &Ctx, f: impl FnOnce(&Library, &mut Profile) -> obsidian_core:
     f(&lib, &mut p)?;
     p.save(&ctx.data)?;
     if let Some(g) = find(&AppSettings::load(&ctx.data)) {
-        obsidian_core::edit::write_settings(&lib, &p, &g.saves_dir)?;
+        obsidian_core::edit::write_settings(&lib, &p, &g)?;
     }
     fresh(ctx)
 }

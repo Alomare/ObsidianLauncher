@@ -363,7 +363,7 @@ impl Saves {
         let lib = Library::open(&self.data)?;
         let mut profile = Profile::load(&self.data)?;
         profile.sync(&lib)?;
-        crate::edit::write_settings(&lib, &profile, &self.game.saves_dir)
+        crate::edit::write_settings(&lib, &profile, &self.game)
     }
 
     fn slot_common(&self, id: &str) -> PathBuf {
@@ -1181,7 +1181,7 @@ mod tests {
         let official = s.list().unwrap().saves[0].id.clone();
         let id = s.create_sandbox("Mine").unwrap();
         s.activate(&id).unwrap();
-        let settings = || std::fs::read_to_string(crate::settings::game_side_dir(&w.game.saves_dir).join(crate::settings::FILE)).unwrap();
+        let settings = || std::fs::read_to_string(crate::settings::game_side_dir(&w.game).join(crate::settings::FILE)).unwrap();
         assert!(settings().contains(&format!("sandbox\t{id}\n")));
         assert!(settings().contains("block_achievements\t0\n"), "the player's own choice: the loader blocks a Sandbox by itself");
         assert_eq!(active_sandbox(&w.data).as_deref(), Some(id.as_str()));

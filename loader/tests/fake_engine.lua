@@ -13,6 +13,7 @@ local function mkdir(path)
 		os.execute('mkdir -p "' .. path .. '"')
 	end
 end
+E.mkdir = mkdir
 
 local function read(path)
 	local f = io.open(path, "rb")

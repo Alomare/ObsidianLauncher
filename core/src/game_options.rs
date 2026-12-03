@@ -9,6 +9,7 @@ use serde_json::Value;
 
 use crate::Result;
 use crate::edit::{set_option_of, write_settings};
+use crate::game::GameInstall;
 use crate::library::{Library, Profile};
 use crate::manifest::Manifest;
 use crate::paths::{rename_retrying, with_suffix, write_through};
@@ -95,9 +96,9 @@ pub struct Taken {
     pub skipped: Vec<(String, String, String)>,
 }
 
-/// Where Obsidian API keeps the values of the game whose saves are in `saves_dir`.
-pub fn store_path(saves_dir: &Path) -> PathBuf {
-    game_side_dir(saves_dir).join("logs").join(STORE)
+/// Where Obsidian API keeps the values of `game`.
+pub fn store_path(game: &GameInstall) -> PathBuf {
+    game_side_dir(game).join("logs").join(STORE)
 }
 
 fn take_one(manifests: &BTreeMap<String, Manifest>, profile: &mut Profile, l: &StoreLine) -> std::result::Result<(String, String, Value), String> {
@@ -117,8 +118,8 @@ fn take_one(manifests: &BTreeMap<String, Manifest>, profile: &mut Profile, l: &S
 /// Every other line of the file stays as it was, values that don't fit included. Nothing happens
 /// while `game_running` says yes, since the game holds the file then; it is asked only when the file
 /// has option values, so no file costs one failed read.
-pub fn take(data: &Path, saves_dir: &Path, game_running: impl FnOnce() -> bool) -> Result<Taken> {
-    let path = store_path(saves_dir);
+pub fn take(data: &Path, game: &GameInstall, game_running: impl FnOnce() -> bool) -> Result<Taken> {
+    let path = store_path(game);
     let tmp = with_suffix(&path, ".tmp");
     // The loader writes the new file as `.tmp`, deletes the old one and renames. A crash between
     // the two leaves only the `.tmp`, which the loader then reads.
@@ -157,7 +158,7 @@ pub fn take(data: &Path, saves_dir: &Path, game_running: impl FnOnce() -> bool) 
     }
     if !done.taken.is_empty() {
         profile.save(data)?;
-        write_settings(&lib, &profile, saves_dir)?;
+        write_settings(&lib, &profile, game)?;
         // The profile holds the values now. Should what follows fail, the next take sets the same
         // values again.
         if from_tmp {
@@ -193,15 +194,15 @@ mod tests {
     struct World {
         _t: tempfile::TempDir,
         data: PathBuf,
-        saves: PathBuf,
+        game: GameInstall,
     }
 
     impl World {
         fn store(&self) -> PathBuf {
-            store_path(&self.saves)
+            store_path(&self.game)
         }
         fn settings(&self) -> Option<String> {
-            std::fs::read_to_string(game_side_dir(&self.saves).join(crate::settings::FILE)).ok()
+            std::fs::read_to_string(game_side_dir(&self.game).join(crate::settings::FILE)).ok()
         }
         fn profile(&self) -> Profile {
             Profile::load(&self.data).unwrap()
@@ -224,7 +225,8 @@ mod tests {
         p.set_enabled("a.opt", true).unwrap();
         p.save(&data).unwrap();
         let saves = t.path().join("Arrowhead").join("Helldivers").join("saves");
-        World { _t: t, data, saves }
+        let game = GameInstall { root: t.path().join("game"), saves_dir: saves, cloud_saves: Vec::new() };
+        World { _t: t, data, game }
     }
 
     fn put_store(w: &World, name: &str, bytes: &[u8]) {
@@ -247,7 +249,7 @@ mod tests {
     fn a_toggle_a_choice_and_numbers_are_taken() {
         let w = world();
         put_store(&w, STORE, b"api/seen\tb\t1\noption/a.opt/fast\tb\t1\noption/a.opt/sky\ts\tnight\noption/a.opt/speed\tn\t2.5\noption/a.opt/count\tn\t4\nzeta\ts\tkept\n");
-        let done = take(&w.data, &w.saves, || false).unwrap();
+        let done = take(&w.data, &w.game, || false).unwrap();
         assert_eq!(done.taken.len(), 4);
         assert!(done.skipped.is_empty());
 
@@ -263,7 +265,7 @@ mod tests {
         let log = std::fs::read_to_string(w.store().with_file_name(LOG)).unwrap();
         assert!(log.contains("took a.opt sky = \"night\""), "{log}");
 
-        assert_eq!(take(&w.data, &w.saves, || false).unwrap(), Taken::default(), "nothing left to take");
+        assert_eq!(take(&w.data, &w.game, || false).unwrap(), Taken::default(), "nothing left to take");
     }
 
     #[test]
@@ -273,7 +275,7 @@ mod tests {
             option/a.opt/sky\ts\tnoon\noption/a.opt/sky\tb\t1\noption/a.opt/fast\ts\t1\noption/a.opt/fast\tb\t2\n\
             option/a.opt/nope\tb\t1\noption/gone.mod/fast\tb\t1\noption/a.opt\tb\t1\noption/a.opt/fast/x\tb\t1\n";
         put_store(&w, STORE, text);
-        let done = take(&w.data, &w.saves, || false).unwrap();
+        let done = take(&w.data, &w.game, || false).unwrap();
         assert!(done.taken.is_empty(), "{:?}", done.taken);
         assert_eq!(done.skipped.len(), 12);
         assert!(w.profile().options.is_empty());
@@ -298,7 +300,7 @@ mod tests {
             b"last\ts\tno line break",
         ];
         put_store(&w, STORE, &before.concat());
-        let done = take(&w.data, &w.saves, || false).unwrap();
+        let done = take(&w.data, &w.game, || false).unwrap();
         assert_eq!(done.taken, [("a.opt".to_string(), "fast".to_string(), json!(true))]);
         assert_eq!(done.skipped.len(), 1, "night with a carriage return isn't a choice");
         let after: Vec<&[u8]> = before.iter().copied().filter(|l| *l != b"option/a.opt/fast\tb\t1\n").collect();
@@ -309,7 +311,7 @@ mod tests {
     fn the_tmp_file_is_read_when_the_store_is_missing() {
         let w = world();
         put_store(&w, &format!("{STORE}.tmp"), b"keep\tn\t1\noption/a.opt/sky\ts\tnight\n");
-        let done = take(&w.data, &w.saves, || false).unwrap();
+        let done = take(&w.data, &w.game, || false).unwrap();
         assert_eq!(done.taken.len(), 1);
         assert_eq!(w.profile().options["a.opt"]["sky"], json!("night"));
         assert_eq!(std::fs::read(w.store()).unwrap(), b"keep\tn\t1\n");
@@ -319,13 +321,13 @@ mod tests {
     #[test]
     fn nothing_is_done_while_the_game_runs() {
         let w = world();
-        assert_eq!(take(&w.data, &w.saves, || panic!("no file, so no need to ask")).unwrap(), Taken::default());
+        assert_eq!(take(&w.data, &w.game, || panic!("no file, so no need to ask")).unwrap(), Taken::default());
         put_store(&w, STORE, b"other\ts\tx\n");
-        assert_eq!(take(&w.data, &w.saves, || panic!("no option values, so no need to ask")).unwrap(), Taken::default());
+        assert_eq!(take(&w.data, &w.game, || panic!("no option values, so no need to ask")).unwrap(), Taken::default());
 
         let text: &[u8] = b"other\ts\tx\noption/a.opt/fast\tb\t1\n";
         put_store(&w, STORE, text);
-        assert_eq!(take(&w.data, &w.saves, || true).unwrap(), Taken::default());
+        assert_eq!(take(&w.data, &w.game, || true).unwrap(), Taken::default());
         assert_eq!(std::fs::read(w.store()).unwrap(), text);
         assert!(w.profile().options.is_empty());
         assert_eq!(w.settings(), None);

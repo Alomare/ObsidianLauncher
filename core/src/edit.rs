@@ -1,8 +1,6 @@
 //! Changing a mod's option values and keys in a profile, as the CLI and the app both do, and
 //! writing them to the settings file the loader reads at launch.
 
-use std::path::Path;
-
 use serde_json::Value;
 
 use crate::library::{Library, Profile};
@@ -106,9 +104,9 @@ pub fn set_pad(lib: &Library, profile: &mut Profile, id: &str, keybind: &str, co
 
 /// Writes the profile's consent, guardrails, option values and keys where the loader reads them, and
 /// notes them in the deploy record: they are in the game now, so they leave no change waiting.
-pub fn write_settings(lib: &Library, profile: &Profile, saves_dir: &Path) -> Result<()> {
+pub fn write_settings(lib: &Library, profile: &Profile, game: &crate::game::GameInstall) -> Result<()> {
     let settings = crate::loader::settings_for(lib, profile)?;
-    crate::settings::write(&crate::settings::game_side_dir(saves_dir), &settings)?;
+    crate::settings::write(&crate::settings::game_side_dir(game), &settings)?;
     crate::deploy::note_settings(lib.data_dir(), &settings)
 }
 
