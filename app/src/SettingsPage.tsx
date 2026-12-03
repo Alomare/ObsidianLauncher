@@ -236,7 +236,7 @@ function SystemTab({ snap }: { snap: Snapshot }) {
   );
 }
 
-type SteamShortcut = { available: boolean; added: boolean; steamRunning: boolean };
+type SteamShortcut = { available: boolean; added: boolean; steamRunning: boolean; canRestart: boolean };
 
 /** Obsidian in the Steam library, as a non-Steam game. Steam rewrites the shortcut file when it closes,
  *  so an open Steam is closed and started again, after a confirmation. */
@@ -257,12 +257,14 @@ function SteamGroup() {
   const ask = async (add: boolean) => {
     const now = await call<SteamShortcut>("steam_shortcut").catch(() => state);
     setState(now);
-    if (now.steamRunning) setAsking(add); else void apply(add);
+    if (now.steamRunning && !now.canRestart) notify("error", t("app.error.SteamOpen"));
+    else if (now.steamRunning) setAsking(add);
+    else void apply(add);
   };
   return (
     <Group title={t("app.settings.steam")}>
       <Rows label={t("app.settings.steam")}>
-        <Row title={t("app.settings.steamShortcut")} note={t(state.added ? "app.settings.steamShortcutOn" : "app.settings.steamShortcutHint")}>
+        <Row title={t("app.settings.steamShortcut")} note={state.steamRunning && !state.canRestart ? t("app.settings.steamCloseFirst") : t(state.added ? "app.settings.steamShortcutOn" : "app.settings.steamShortcutHint")}>
           <button className="btn small" onClick={() => ask(!state.added)}>
             {t(state.added ? "app.settings.steamRemove" : "app.settings.steamAdd")}
           </button>

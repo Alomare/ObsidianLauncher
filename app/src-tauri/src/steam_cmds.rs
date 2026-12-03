@@ -18,6 +18,21 @@ pub struct SteamShortcut {
     pub available: bool,
     pub added: bool,
     pub steam_running: bool,
+    /// Steam can be closed and started again here. Not where closing Steam ends the session with
+    /// Obsidian in it (DroidDeck, gamescope as in SteamOS Game Mode): there it has to be closed first.
+    pub can_restart: bool,
+}
+
+fn can_restart() -> bool {
+    #[cfg(target_os = "linux")]
+    {
+        let gamescope = std::env::var_os("GAMESCOPE_WAYLAND_DISPLAY").is_some()
+            || std::env::var("XDG_CURRENT_DESKTOP").is_ok_and(|d| d.eq_ignore_ascii_case("gamescope"));
+        if wrapper().is_some() || gamescope {
+            return false;
+        }
+    }
+    true
 }
 
 /// The file Steam runs: the AppImage itself rather than the folder it unpacks to.
@@ -51,7 +66,7 @@ fn state(ctx: &Ctx) -> SteamShortcut {
     let added = found.as_ref().is_some_and(|(root, acc)| {
         std::fs::read(sc::shortcuts_file(root, acc)).ok().and_then(|d| sc::parse(&d).ok()).is_some_and(|f| sc::has(&f, &target(ctx)))
     });
-    SteamShortcut { available: found.is_some(), added, steam_running: sc::steam_running() }
+    SteamShortcut { available: found.is_some(), added, steam_running: sc::steam_running(), can_restart: can_restart() }
 }
 
 #[tauri::command]
@@ -66,6 +81,9 @@ pub async fn set_steam_shortcut(ctx: State<'_, Ctx>, add: bool) -> CmdResult<Ste
         .ok_or_else(|| CmdError { code: "SteamNotFound".into(), message: "No Steam account found".into() })?;
     let t = target(&ctx);
     let was_running = sc::steam_running();
+    if was_running && !can_restart() {
+        return Err(CmdError { code: "SteamOpen".into(), message: "Steam is open".into() });
+    }
     let r2 = root.clone();
     let t2 = t.clone();
     tauri::async_runtime::spawn_blocking(move || -> CmdResult<()> {

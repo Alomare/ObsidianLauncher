@@ -1180,11 +1180,13 @@
   "app.settings.steamShortcutOn": "In the Steam library.",
   "app.settings.steamAdd": "Add to Steam",
   "app.settings.steamRemove": "Remove from Steam",
+  "app.settings.steamCloseFirst": "Close Steam first, then start Obsidian outside Steam.",
   "app.settings.steamRestart": "Steam closes and starts again to read the change.",
   "app.settings.steamRestartConfirm": "Restart Steam",
   "app.settings.steamAdded": "Added to Steam.",
   "app.settings.steamRemoved": "Removed from Steam.",
   "app.task.steamShortcut": "Updating the Steam library",
   "app.error.SteamNotFound": "No Steam account found.",
+  "app.error.SteamOpen": "Close Steam first, then start Obsidian outside Steam.",
   "app.error.SteamStillRunning": "Steam did not close. Close Steam and try again."
 }
