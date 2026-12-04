@@ -4,9 +4,16 @@ group: Primeiros passos
 summary: Saves Oficiais e Sandbox, Steam Cloud e o grupo de matchmaking Sandbox.
 ---
 
-A aba [Saves](app:saves) guarda todos os saves da conta Steam conectada no PC. Há dois tipos: saves **Oficiais** são os arquivos normais do jogo, e saves **Sandbox** são saves extras que o Obsidian guarda separados deles. O save marcado **Ativo** é o que o jogo abre na próxima vez, e nada aqui muda enquanto o jogo está aberto.
+A aba [Saves](app:saves) guarda todos os saves da conta Steam conectada no PC, em dois grupos:
 
-A aba segue o layout da aba Mods: uma tabela dos saves à esquerda, com patente, amostras e tempo jogado, e o painel do save selecionado à direita. Arrastar a linha entre eles redimensiona o painel, e um clique duplo na linha o restaura. Os botões no topo do painel são o que o save selecionado pode fazer, cada um com uma dica, e o menu do botão direito numa linha tem as mesmas ações. Um clique duplo num Sandbox abre o editor. **Novo**, no topo, cria um save Sandbox ou Oficial em branco, ou importa um Sandbox de um zip.
+- Saves **Oficiais**, marcados com uma estrela, são os arquivos normais do jogo, os que a Guerra Galáctica e a Steam conhecem.
+- Saves **Sandbox**, marcados com um cubo, são saves extras que o Obsidian guarda à parte, para jogar com mods, guerras personalizadas e o editor. Eles nunca chegam à Guerra Galáctica.
+
+O save marcado **Ativo** é o que o jogo abre na próxima vez. Nada aqui muda enquanto o jogo está aberto.
+
+A aba segue o layout da aba Mods: os saves à esquerda, com patente, amostras e tempo jogado, e os detalhes do save selecionado à direita, com botões para o que ele pode fazer. O menu do botão direito numa linha tem as mesmas ações, e um clique duplo num Sandbox abre o editor. **Novo**, no topo, cria um save Sandbox ou Oficial em branco, ou importa um Sandbox de um zip.
+
+Saves Sandbox têm uma caixa de seleção, e **Ctrl+A** marca todos os mostrados. A barra no rodapé então exporta os marcados, um zip cada numa pasta, ou os apaga; o save ativo fica.
 
 ## Saves Oficiais {#official-saves}
 
@@ -32,7 +39,7 @@ Um Sandbox existe só neste PC, então nunca toca a Steam Cloud nem os arquivos 
 
 Todo Sandbox novo, em branco, duplicado ou importado, começa com todos os tutoriais feitos: o treinamento básico, os tutoriais da guerra galáctica, a introdução e as dicas do almirante na nave, e as setas do hellpod.
 
-Um Sandbox precisa do carregador do Obsidian no jogo, então os mods precisam estar aplicados. Apertar Jogar com um Sandbox selecionado e nada aplicado pede para [Aplicar](wiki:deploy-and-purge) antes. Sem o carregador, o jogo abre o save Oficial, intacto.
+Um Sandbox precisa do Obsidian Loader no jogo. Apertar Jogar com um Sandbox selecionado e nada aplicado pede para [aplicar](wiki:deploy-and-purge) antes, e **Aplicar o carregador**, na aba Saves, põe o carregador no jogo sem nenhum mod. Sem o carregador, o jogo abre o save Oficial, intacto.
 
 ### O grupo de matchmaking Sandbox {#the-sandbox-matchmaking-pool}
 

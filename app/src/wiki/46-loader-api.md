@@ -395,7 +395,7 @@ end
 
 ## When a mod fails
 
-- An error at startup switches the mod off for this session and writes the error to `loader.log`.
+- An error at startup switches the mod off for this session and writes the error to `loader.log`. Mods that require it don't start either.
 - Errors in hooks and callbacks are logged at most three times per place, so a broken frame function can't flood the log.
 - A mod that keeps failing is switched off for the rest of the session.
 - If the game crashes while a mod starts, the app names that mod at the next launch.

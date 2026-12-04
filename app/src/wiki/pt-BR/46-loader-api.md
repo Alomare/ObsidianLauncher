@@ -131,7 +131,7 @@ Faz o jogo mostrar `words` para uma das chaves de texto do jogo, ou para uma cha
 
 ### obsidian.log(...)
 
-Escreve uma linha no log deste mod, em `%APPDATA%\Arrowhead\Helldivers\ObsidianLauncher\logs`.
+Escreve uma linha no log deste mod, em `ObsidianLauncher\logs` na pasta do jogo.
 
 ### obsidian.profiler.start(), stop(), running() and read()
 
@@ -395,7 +395,7 @@ end
 
 ## Quando um mod falha {#when-a-mod-fails}
 
-- Um erro na inicialização desliga o mod por esta sessão e escreve o erro em `loader.log`.
+- Um erro na inicialização desliga o mod por esta sessão e escreve o erro em `loader.log`. Os mods que precisam dele também não iniciam.
 - Erros em ganchos e callbacks são registrados no máximo três vezes por lugar, então uma função de quadro quebrada não inunda o log.
 - Um mod que falha repetidamente é desligado pelo resto da sessão.
 - Se o jogo trava enquanto um mod começa, o app cita esse mod no próximo início.

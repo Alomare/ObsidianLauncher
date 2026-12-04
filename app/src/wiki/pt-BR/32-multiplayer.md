@@ -6,9 +6,9 @@ summary: Matchmaking, lobbies públicos e quando os mods de sessão rodam num lo
 
 ## Lobbies públicos {#the-multiplayer-switch}
 
-O Obsidian só segura mods de sessão em lobbies públicos, onde estranhos podem entrar. Num lobby só para amigos ou privado, todos escolheram com quem jogar, então mods de sessão rodam ali com qualquer pessoa, inclusive jogadores vanilla.
+Mods de cliente rodam em qualquer lobby. Mods de sessão só ficam retidos em lobbies públicos, onde estranhos podem entrar, e só enquanto um jogador ali não os permite. Num lobby só para amigos ou privado, todos escolheram com quem jogar, então mods de sessão rodam ali com qualquer pessoa, inclusive jogadores vanilla.
 
-**Bloquear mods de sessão de outros jogadores em lobbies públicos** é um dos interruptores das [Proteções](wiki:guardrails), no topo da janela. O interruptor começa desligado, pertence ao perfil ativo e vale a partir do próximo início do jogo. Ligado, os mods de sessão de outros jogadores desligam enquanto se está num lobby público com eles. Ele não decide se os mods de sessão do jogador que o ligou rodam.
+Um jogador permite os mods de sessão dos outros ao rodar o Obsidian com **Bloquear mods de sessão de outros jogadores em lobbies públicos** desligado, como vem por padrão ([Proteções](wiki:guardrails)).
 
 ## Matchmaking {#matchmaking}
 

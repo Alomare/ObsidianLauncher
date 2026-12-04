@@ -18,6 +18,7 @@ When the game stops later, Obsidian only says that the game didn't close normall
 ## A mod does nothing
 
 - Check that the mod is on and that a deploy ran after turning it on. A green **Deploy** button means changes are waiting.
+- An orange broken chain beside the name means a mod it requires is missing or off. Click it, then install or switch on what the Dependencies tab lists ([Requirements](wiki:adding-mods#dependencies)).
 - For a session mod, check the lobby: in a public lobby with vanilla players, or with players who block session mods, session mods switch off ([Playing online](wiki:multiplayer)).
 - Read the logs below. A mod that failed at startup leaves an error line there.
 

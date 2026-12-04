@@ -10,7 +10,7 @@ Obsidian API 是其他模组所依赖的模组。它按名称查找游戏中的�
 
 ## 使用方法 {#using-it}
 
-把它列在 `requires` 中，Obsidian 就会随模组一起启用它，并让它先启动：
+把它列在 `requires` 中，它就会先启动，玩家也能在模组的依赖标签页中看到它：
 
 ```json
 "scope": "session",

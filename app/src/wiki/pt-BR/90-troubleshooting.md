@@ -17,6 +17,7 @@ Quando o jogo para mais tarde, o Obsidian só diz que o jogo não fechou normalm
 ## Um mod não faz nada {#a-mod-does-nothing}
 
 - Confira se o mod está ligado e se uma aplicação rodou depois de ligá-lo. Um botão **Aplicar** verde quer dizer que há mudanças pendentes.
+- Uma corrente partida laranja ao lado do nome quer dizer que falta um mod que ele exige, ou que esse mod está desligado. Clique nela e instale ou ligue o que a aba Dependências lista ([Requisitos](wiki:adding-mods#dependencies)).
 - Para um mod de sessão, confira o lobby: num lobby público com jogadores vanilla, ou com jogadores que bloqueiam mods de sessão, os mods de sessão desligam ([Jogar online](wiki:multiplayer)).
 - Leia os logs abaixo. Um mod que falhou na inicialização deixa uma linha de erro ali.
 
@@ -26,7 +27,7 @@ Alguns arquivos do jogo não batem com a versão que o Obsidian conhece. Isso ac
 
 ## Logs {#logs}
 
-Os logs ficam em `%APPDATA%\Arrowhead\Helldivers\ObsidianLauncher\logs` no Windows ([Onde ficam os arquivos](wiki:how-obsidian-works#where-your-files-are) tem a pasta no Linux). **Abrir logs**, na aba Sistema das [Configurações](app:settings), abre a pasta.
+Os logs ficam em `ObsidianLauncher\logs` na pasta do jogo ([Onde ficam os arquivos](wiki:how-obsidian-works#where-your-files-are) tem as exceções). **Abrir logs**, na aba Sistema das [Configurações](app:settings), abre a pasta.
 
 | Arquivo | O que guarda |
 |---|---|

@@ -8,7 +8,7 @@ O Obsidian Trainer é um menu dentro do jogo para o personagem, armas, estratage
 
 ## Ligar {#turning-it-on}
 
-Ligue o **Obsidian Trainer** na lista de Mods e aplique. O Obsidian API, o mod em que o Trainer se baseia, liga junto. No jogo, **F6** abre o menu, e as páginas do Trainer ficam na pasta **Obsidian Trainer** à esquerda. A janela e a tecla vêm do Obsidian API, então páginas de outros mods também aparecem ali, cada mod numa pasta, e a aba Teclas do Obsidian API muda a tecla.
+Ligue o **Obsidian Trainer** na lista de Mods e aplique. O Trainer se baseia no Obsidian API, que já começa ligado: mantenha-o ligado, ou o Trainer fica sem menu. No jogo, **F6** abre o menu, e as páginas do Trainer ficam na pasta **Obsidian Trainer** à esquerda. A janela e a tecla vêm do Obsidian API, então páginas de outros mods também aparecem ali, cada mod numa pasta, e a aba Teclas do Obsidian API muda a tecla.
 
 | Tecla | O que faz |
 |---|---|

@@ -30,6 +30,10 @@ HELLDIVERS 没有反作弊系统，Obsidian 也从不覆盖游戏文件。会话
 
 部分游戏文件与 Obsidian 认识的版本不同，通常是因为有模组被直接复制到了游戏的 `contents` 文件夹中。部署和开始游戏仍然可用。点击警告会显示哪些文件不同，以及如何恢复原始文件（[故障排除](wiki:troubleshooting#build-unknown)）。
 
+### Obsidian 能在 Linux 或 Steam Deck 上运行吗？ {#does-obsidian-run-on-linux}
+
+可以，处于测试阶段，提供 AppImage 和 `.deb`，功能与 Windows 版相同。**添加到 Steam** 会把它放进 Steam 库，供游戏模式使用（[Linux 与掌机](wiki:linux-and-handhelds)）。
+
 ### Commander 是什么？ {#what-is-commander}
 
 [战争](app:commander)标签页中的 Obsidian Commander 用于托管由主机设定规则的自定义银河战争，可以在一台电脑上进行，也可以通过网络或互联网与朋友分享。本百科的 Commander 子标签页对其有完整介绍（[Commander 是什么](wiki:commander)）。
@@ -50,7 +54,7 @@ HELLDIVERS 没有反作弊系统，Obsidian 也从不覆盖游戏文件。会话
 
 ### Obsidian Patches 是什么？ {#what-is-obsidian-patches}
 
-随 Obsidian 提供的客户端模组，由一些小修复组成，每个修复都是一个选项。默认开启：跳过开场和星球扫描，去除宽屏黑边，去除无边框全屏下的白色边框，任务后更快的结算界面，单人游戏中会冻结游戏的暂停，两项动画修复（投掷战略配备后的武器后坐，以及扑倒后的冲刺姿势），以及去除 Rumbler 连射后的回声。可以手动开启：跳过登录界面和战争简报、始终可见的瞄准光标，以及保持打开的小地图。Obsidian Patches 位于列表顶部的 Obsidian Kit 文件夹中。
+随 Obsidian 提供的客户端模组，由一些小修复组成，每个修复都是一个选项。它需要 Obsidian API，两者默认都已启用。默认开启的修复：跳过开场和星球扫描，去除宽屏黑边，去除无边框全屏下的白色边框，任务后更快的结算界面，单人游戏中会冻结游戏的暂停，两项动画修复（投掷战略配备后的武器后坐，以及扑倒后的冲刺姿势），以及去除 Rumbler 连射后的回声。可以手动开启：跳过登录界面和战争简报、始终可见的瞄准光标，以及保持打开的小地图。Obsidian Patches 位于列表顶部的 Obsidian Kit 文件夹中。
 
 ## 制作模组 {#making-mods}
 

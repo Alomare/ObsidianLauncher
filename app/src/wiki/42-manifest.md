@@ -48,7 +48,7 @@ summary: Every field of the file that describes a mod.
 | `secondary_scopes` | no | Code, options and files that run with a scope other than `scope` ([Hybrid Scopes](#hybrid-scopes)). Not for libraries. |
 | `entry` | no | The Lua script the loader starts. Mods that only replace game files leave it out. |
 | `modules` | no | More `.lua` files beside `entry`, which the mod loads with `obsidian.module`. Paths inside the mod folder. |
-| `requires` | no | Ids of mods this one needs. Switching the mod on switches them on, and they start first. Players see them in the Dependencies tab of the mod. A deploy stops with a message if one is missing. |
+| `requires` | no | Ids of mods this one needs. They start first. A mod whose requirement is missing or off still deploys and starts, `obsidian.import` of that mod gives `nil`, and the Mods tab marks the mod with a broken chain that opens the Dependencies tab. |
 | `load` | no | Where the mod asks to sit in the load order: `"first"`, `"last"`, or an object with more requests ([Load order requests](#load-order-requests)). |
 | `load_after` | no | Ids of mods this one asks to load after. The same as `after` inside `load`, kept for mods written before it. |
 | `loader_api` | no | The version of the [Loader API](wiki:loader-api) the mod needs. `1` when left out. |

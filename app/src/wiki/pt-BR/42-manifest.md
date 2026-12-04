@@ -48,7 +48,7 @@ summary: Cada campo do arquivo que descreve um mod.
 | `secondary_scopes` | não | Código, opções e arquivos que rodam com um escopo diferente de `scope` ([Escopos Híbridos](#hybrid-scopes)). Não serve para bibliotecas. |
 | `entry` | não | O script Lua que o carregador inicia. Mods que só substituem arquivos do jogo o deixam de fora. |
 | `modules` | não | Mais arquivos `.lua` além de `entry`, que o mod carrega com `obsidian.module`. Caminhos dentro da pasta do mod. |
-| `requires` | não | Ids de mods de que este precisa. Ligar o mod os liga, e eles começam antes. Os jogadores os veem na aba Dependências do mod. Uma aplicação para com uma mensagem se faltar algum. |
+| `requires` | não | Ids de mods de que este precisa. Eles começam antes. Um mod com um requisito faltando ou desligado ainda é aplicado e inicia, `obsidian.import` desse mod dá `nil`, e a aba Mods marca o mod com uma corrente partida que abre a aba Dependências. |
 | `load` | não | Onde o mod pede para ficar na ordem de carregamento: `"first"`, `"last"`, ou um objeto com mais pedidos ([Pedidos de ordem de carregamento](#load-order-requests)). |
 | `load_after` | não | Ids de mods depois dos quais este pede para carregar. O mesmo que `after` dentro de `load`, mantido para mods escritos antes dele. |
 | `loader_api` | não | A versão da [Loader API](wiki:loader-api) de que o mod precisa. `1` quando omitido. |

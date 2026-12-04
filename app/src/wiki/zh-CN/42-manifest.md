@@ -48,7 +48,7 @@ summary: 描述模组的文件中的每个字段。
 | `secondary_scopes` | 否 | 以不同于 `scope` 的作用范围运行的代码、选项和文件（[混合作用范围](#hybrid-scopes)）。不适用于库。 |
 | `entry` | 否 | 加载器启动的 Lua 脚本。只替换游戏文件的模组省略此项。 |
 | `modules` | 否 | `entry` 之外的其他 `.lua` 文件，模组通过 `obsidian.module` 加载。路径位于模组文件夹内。 |
-| `requires` | 否 | 此模组需要的模组 id。启用此模组会同时启用它们，并且它们先启动。玩家可以在模组的依赖标签页中看到它们。缺少任何一个时，部署会停止并给出提示。 |
+| `requires` | 否 | 此模组需要的模组 id。它们先启动。依赖缺失或停用的模组仍会部署并启动，对该依赖调用 `obsidian.import` 会得到 `nil`，模组标签页会用一条断开的链条标记此模组，点击即打开依赖标签页。 |
 | `load` | 否 | 模组请求在加载顺序中的位置：`"first"`、`"last"`，或包含更多请求的对象（[加载顺序请求](#load-order-requests)）。 |
 | `load_after` | 否 | 此模组请求在其之后加载的模组 id。等同于 `load` 中的 `after`，为旧模组保留。 |
 | `loader_api` | 否 | 模组需要的 [Loader API](wiki:loader-api) 版本。省略时为 `1`。 |

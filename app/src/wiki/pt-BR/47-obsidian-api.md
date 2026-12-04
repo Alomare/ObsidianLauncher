@@ -10,7 +10,7 @@ Esta página é a visão geral. Cada chamada, com argumentos, respostas e exempl
 
 ## Usar {#using-it}
 
-Liste-o em `requires`, e o Obsidian o liga junto com o mod e o inicia antes:
+Liste-o em `requires`, para que ele inicie antes e os jogadores o vejam na aba Dependências do mod:
 
 ```json
 "scope": "session",

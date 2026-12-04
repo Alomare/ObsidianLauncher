@@ -308,8 +308,8 @@ impl Profile {
                 self.mods.insert(at, ProfileEntry { id: m.id.clone(), enabled: false, folder: None });
             }
         }
-        // Requirements are not switched here: a mod whose requirement is off stays out of a deploy and the
-        // Mods tab shows why (compose.rs unmet). Until 2.2 every sync switched them back on.
+        // Requirements are not switched here: a mod whose requirement is off still deploys and starts without
+        // it, and the Mods tab shows what it lacks (compose.rs unmet). Until 2.2 every sync switched them back on.
         self.tidy_folders();
         Ok(())
     }
@@ -483,7 +483,7 @@ mod tests {
         // The update: top now needs base, as Obsidian Patches (then Obsidian QoL) 1.4.0 began to need Obsidian API.
         lib.install(&needing(t.path(), "top", "base")).unwrap();
         p.sync(&lib).unwrap();
-        assert!(!on(&p, "base"), "base stays off: top shows the missing requirement and stays out of a deploy");
+        assert!(!on(&p, "base"), "base stays off: top shows the missing requirement and still deploys");
         assert!(on(&p, "top"));
     }
 

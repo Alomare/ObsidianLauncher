@@ -8,7 +8,7 @@ Obsidian Trainer is an in-game menu for the character, weapons, stratagems, enem
 
 ## Turning it on
 
-Switch on **Obsidian Trainer** in the Mods list and deploy. Obsidian API, the mod the Trainer is built on, turns on with it. In the game, **F6** opens the menu, and the Trainer pages are in the **Obsidian Trainer** folder on the left. The window and the key come from Obsidian API, so pages of other mods show there too, each mod in a separate folder, and the Keys tab of Obsidian API changes the key.
+Switch on **Obsidian Trainer** in the Mods list and deploy. The Trainer is built on Obsidian API, which is on from the start: keep it on, or the Trainer has no menu. In the game, **F6** opens the menu, and the Trainer pages are in the **Obsidian Trainer** folder on the left. The window and the key come from Obsidian API, so pages of other mods show there too, each mod in a separate folder, and the Keys tab of Obsidian API changes the key.
 
 | Key | What it does |
 |---|---|

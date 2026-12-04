@@ -6,9 +6,9 @@ summary: Matchmaking, public lobbies, and when session mods run in a lobby.
 
 ## Public lobbies {#the-multiplayer-switch}
 
-Obsidian holds session mods back only in public lobbies, where strangers can join. In a lobby set to friends only or private, everyone chose who to play with, so session mods run there with anyone, vanilla players included.
+Client mods run in every lobby. Session mods are held back only in public lobbies, where strangers can join, and only while a player there doesn't allow them. In a lobby set to friends only or private, everyone chose who to play with, so session mods run there with anyone, vanilla players included.
 
-**Block session mods from other players in public lobbies** is one of the switches in [Guardrails](wiki:guardrails), at the top of the window. The switch is off by default, belongs to the active profile and applies from the next launch. With it on, the session mods of other players switch off while in a public lobby with them. It doesn't decide whether the session mods of the player who set it run.
+A player allows the session mods of others by running Obsidian with **Block session mods from other players in public lobbies** off, as it is by default ([Guardrails](wiki:guardrails)).
 
 ## Matchmaking
 

@@ -31,6 +31,10 @@ Before a deploy, Obsidian backs up the save folder when it changed since the las
 
 Some game files differ from the build Obsidian knows, usually because a mod was copied straight into the `contents` folder of the game. Deploy and Play still work. Clicking the warning shows which files differ and how to get the originals back ([Troubleshooting](wiki:troubleshooting#build-unknown)).
 
+### Does Obsidian run on Linux or a Steam Deck? {#does-obsidian-run-on-linux}
+
+Yes, in beta, as an AppImage or a `.deb`, with every feature of the Windows version. **Add to Steam** puts it in the Steam library for Game Mode ([Linux and handhelds](wiki:linux-and-handhelds)).
+
 ### What is Commander? {#what-is-commander}
 
 Obsidian Commander, on the [Wars](app:commander) tab, hosts custom Galactic Wars with rules set by the host, on one PC or shared with friends over the network or the internet. The Commander subtab of this Wiki covers it ([What Commander is](wiki:commander)).
@@ -51,7 +55,7 @@ No. Obsidian Patches removes the black bars on wide screens, and that option sta
 
 ### What is Obsidian Patches? {#what-is-obsidian-patches}
 
-A client mod that comes with Obsidian, made of small fixes that are each an option. Starting on: no intro or planet scanning, no black bars on wide screens, no white frame in borderless fullscreen, faster results screens after a mission, a pause that freezes a solo game, two animation fixes (the weapon recoil after a stratagem throw and the sprint pose after a dive), and no echo after a Rumbler burst. Ready to switch on: skipping the login screen and war briefs, an aim cursor that stays visible, and a minimap that stays open. Obsidian Patches sits in the Obsidian Kit folder at the top of the list.
+A client mod that comes with Obsidian, made of small fixes that are each an option. It requires Obsidian API, and both start on. Fixes on from the start: no intro or planet scanning, no black bars on wide screens, no white frame in borderless fullscreen, faster results screens after a mission, a pause that freezes a solo game, two animation fixes (the weapon recoil after a stratagem throw and the sprint pose after a dive), and no echo after a Rumbler burst. Ready to switch on: skipping the login screen and war briefs, an aim cursor that stays visible, and a minimap that stays open. Obsidian Patches sits in the Obsidian Kit folder at the top of the list.
 
 ## Making mods
 

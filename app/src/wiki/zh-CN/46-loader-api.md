@@ -131,7 +131,7 @@ obsidian.on_session(function(on) if not on then undo_range() end end, { secondar
 
 ### obsidian.log(...)
 
-向此模组的日志写入一行，位于 `%APPDATA%\Arrowhead\Helldivers\ObsidianLauncher\logs`。
+向此模组的日志写入一行，位于游戏文件夹中的 `ObsidianLauncher\logs`。
 
 ### obsidian.profiler.start(), stop(), running() and read()
 
@@ -395,7 +395,7 @@ end
 
 ## 模组出错时 {#when-a-mod-fails}
 
-- 启动时出错会让模组在本次会话中关闭，并把错误写入 `loader.log`。
+- 启动时出错会让模组在本次会话中关闭，并把错误写入 `loader.log`。依赖它的模组也不会启动。
 - 挂钩和回调中的错误在每个位置最多记录三次，所以出错的帧函数不会刷满日志。
 - 反复出错的模组会在本次会话剩余时间内关闭。
 - 如果游戏在某个模组启动时崩溃，应用会在下次启动时指出该模组。

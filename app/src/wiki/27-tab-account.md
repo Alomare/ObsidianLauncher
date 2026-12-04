@@ -15,7 +15,7 @@ The **Access** list shows what GitHub allows Obsidian to do, and **Allow** asks 
 | Access | What it is for |
 |---|---|
 | Public repository access | Reporting issues, replying to reports, starring mods and submitting a mod to the Store |
-| Gist access | Sync between PCs |
+| Gist access | Sync between PCs, and [war backups](wiki:commander-hosting#war-backups) |
 | Private repository access | Early access mods from private repositories the account can read. GitHub grants this as read and write access to every repository the account can reach, so Obsidian asks for it only when allowed here |
 
 **Sign out** makes Obsidian forget the account on this PC. The access stays granted on GitHub until **Revoke on GitHub** removes it there.

@@ -8,7 +8,7 @@ A [Loja](app:store) lista mods que se instalam com um clique, os mais novos prim
 
 ## Encontrar um mod {#finding-a-mod}
 
-A fileira acima dos cards filtra por [escopo](wiki:scopes), ordena a lista e mostra só os mods instalados. A caixa de busca procura em nomes e descrições.
+A fileira acima dos cards filtra por [escopo](wiki:scopes), ordena a lista e mostra só os mods instalados. Numa janela estreita, esses controles se juntam num menu **Filtros**. A caixa de busca procura em nomes e descrições.
 
 Cada card mostra a imagem, o nome, uma descrição curta e as etiquetas:
 

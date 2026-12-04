@@ -10,7 +10,7 @@ This page is the overview. Every call, with arguments, answers and examples, is 
 
 ## Using it
 
-List it in `requires`, and Obsidian switches it on with the mod and starts it first:
+List it in `requires`, so it starts first and players see it in the Dependencies tab of the mod:
 
 ```json
 "scope": "session",

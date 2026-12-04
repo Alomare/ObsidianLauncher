@@ -20,7 +20,11 @@ Para o save Sandbox em que a guerra foi jogada. Eles ficam ali entre temporadas 
 
 ### Uma guerra continua andando com o PC do anfitrião desligado? {#does-a-war-keep-running-while-the-host-pc-is-off}
 
-Não. O servidor da guerra roda dentro do Obsidian no PC do anfitrião, então o relógio da guerra congela enquanto o Obsidian está fechado ali, e a guerra continua do mesmo ponto no próximo início ([Hospedar uma guerra](wiki:commander-hosting)).
+Não. O servidor da guerra roda dentro do Obsidian no PC do anfitrião, então o relógio da guerra congela enquanto o Obsidian está fechado ali, e a guerra continua do mesmo ponto no próximo início ([Hospedar uma guerra](wiki:commander-hosting)). Um anfitrião que fica ligado, como um celular Android com DroidDeck, mantém a guerra andando ([Hospedar num celular](wiki:commander-phone-host)).
+
+### Dá para fazer backup de uma guerra? {#can-a-war-be-backed-up}
+
+Sim. **Backups**, na aba Guerras, guarda cada guerra hospedada num Gist secreto da conta do GitHub, a cada 10 minutos por padrão, e restaura qualquer uma como uma guerra nova em qualquer PC ([Backups de guerras](wiki:commander-hosting#war-backups)).
 
 ### Uma guerra pode mudar de PC? {#can-a-war-move-to-another-pc}
 

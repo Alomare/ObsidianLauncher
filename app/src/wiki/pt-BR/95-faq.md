@@ -30,6 +30,10 @@ Antes de uma aplicação, o Obsidian faz backup da pasta de saves quando ela mud
 
 Alguns arquivos do jogo diferem da versão que o Obsidian conhece, geralmente porque um mod foi copiado direto para a pasta `contents` do jogo. Aplicar e Jogar continuam funcionando. Clicar no aviso mostra quais arquivos diferem e como recuperar os originais ([Solução de problemas](wiki:troubleshooting#build-unknown)).
 
+### O Obsidian roda no Linux ou num Steam Deck? {#does-obsidian-run-on-linux}
+
+Sim, em beta, como AppImage ou `.deb`, com todos os recursos da versão para Windows. **Adicionar à Steam** o coloca na biblioteca da Steam para o Modo Jogo ([Linux e portáteis](wiki:linux-and-handhelds)).
+
 ### O que é o Commander? {#what-is-commander}
 
 O Obsidian Commander, na aba [Guerras](app:commander), hospeda Guerras Galácticas personalizadas com regras definidas pelo anfitrião, num PC ou compartilhadas com amigos pela rede ou pela internet. A subaba Commander desta Wiki cobre o assunto ([O que é o Commander](wiki:commander)).
@@ -50,7 +54,7 @@ Não. O Obsidian Patches remove as barras pretas em telas largas, e essa opção
 
 ### O que é o Obsidian Patches? {#what-is-obsidian-patches}
 
-Um mod de cliente que vem com o Obsidian, feito de pequenas correções, cada uma uma opção. Começam ligadas: sem introdução nem escaneamento de planetas, sem barras pretas em telas largas, sem moldura branca em tela cheia sem bordas, telas de resultado mais rápidas depois de uma missão, uma pausa que congela um jogo solo, duas correções de animação (o recuo da arma depois de lançar um estratagema e a pose de corrida depois de um mergulho) e sem eco depois de uma rajada do Rumbler. Prontas para ligar: pular a tela de login e os resumos da guerra, uma mira que fica visível e um minimapa que fica aberto. O Obsidian Patches fica na pasta Obsidian Kit, no topo da lista.
+Um mod de cliente que vem com o Obsidian, feito de pequenas correções, cada uma uma opção. Ele precisa do Obsidian API, e os dois começam ligados. Correções ligadas desde o início: sem introdução nem escaneamento de planetas, sem barras pretas em telas largas, sem moldura branca em tela cheia sem bordas, telas de resultado mais rápidas depois de uma missão, uma pausa que congela um jogo solo, duas correções de animação (o recuo da arma depois de lançar um estratagema e a pose de corrida depois de um mergulho) e sem eco depois de uma rajada do Rumbler. Prontas para ligar: pular a tela de login e os resumos da guerra, uma mira que fica visível e um minimapa que fica aberto. O Obsidian Patches fica na pasta Obsidian Kit, no topo da lista.
 
 ## Criar mods {#making-mods}
 

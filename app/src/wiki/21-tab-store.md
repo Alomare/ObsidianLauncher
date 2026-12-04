@@ -8,7 +8,7 @@ The [Store](app:store) lists mods that install with one click, newest first. The
 
 ## Finding a mod
 
-The row over the cards filters by [scope](wiki:scopes), sorts the list and keeps only installed mods. The search box matches names and descriptions.
+The row over the cards filters by [scope](wiki:scopes), sorts the list and keeps only installed mods. In a narrow window those controls fold into one **Filters** menu. The search box matches names and descriptions.
 
 Each card shows the picture, the name, a short description and the tags:
 

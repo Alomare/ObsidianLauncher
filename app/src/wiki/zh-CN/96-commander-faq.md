@@ -20,7 +20,11 @@ summary: 关于自定义战争的简短回答，每个都附有完整介绍该�
 
 ### 主机电脑关机时战争还会继续吗？ {#does-a-war-keep-running-while-the-host-pc-is-off}
 
-不会。战争服务器在主机电脑上的 Obsidian 中运行，所以那里的 Obsidian 关闭时，战争时钟会冻结，下次启动时战争从同一时刻继续（[托管战争](wiki:commander-hosting)）。
+不会。战争服务器在主机电脑上的 Obsidian 中运行，所以那里的 Obsidian 关闭时，战争时钟会冻结，下次启动时战争从同一时刻继续（[托管战争](wiki:commander-hosting)）。一直开着的主机，例如装有 DroidDeck 的 Android 手机，可以让战争持续进行（[在手机上托管](wiki:commander-phone-host)）。
+
+### 战争可以备份吗？ {#can-a-war-be-backed-up}
+
+可以。战争标签页中的**备份**会把每场托管的战争保存在 GitHub 账号的私密 Gist 中，默认每 10 分钟一次，并可在任意电脑上把其中任何一场恢复为新的战争（[战争备份](wiki:commander-hosting#war-backups)）。
 
 ### 战争可以移到另一台电脑吗？ {#can-a-war-move-to-another-pc}
 

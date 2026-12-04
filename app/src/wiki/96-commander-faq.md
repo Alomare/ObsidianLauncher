@@ -22,7 +22,11 @@ To the Sandbox save of that war. They stay there between seasons and don't move 
 
 ### Does a war keep running while the host PC is off?
 
-No. The war server runs inside Obsidian on the host PC, so the war clock freezes while Obsidian is closed there, and the war continues from the same moment at the next start ([Hosting a war](wiki:commander-hosting)).
+No. The war server runs inside Obsidian on the host PC, so the war clock freezes while Obsidian is closed there, and the war continues from the same moment at the next start ([Hosting a war](wiki:commander-hosting)). A host that stays on, such as an Android phone with DroidDeck, keeps the war going ([Hosting on a phone](wiki:commander-phone-host)).
+
+### Can a war be backed up?
+
+Yes. **Backups** on the Wars tab keeps every hosted war in a secret gist on the GitHub account, every 10 minutes by default, and restores any of them as a new war on any PC ([War backups](wiki:commander-hosting#war-backups)).
 
 ### Can a war move to another PC?
 
