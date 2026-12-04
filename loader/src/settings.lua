@@ -204,9 +204,27 @@ function M.keybind(id, fn, opts)
 	local pad = B.type(opts) == "table" and B.type(opts.pad) == "function" and opts.pad or nil
 	local combo = (M.pads[state.id] or {})[B.tostring(id)]
 	if combo then pad = function() return M.pads_hold(combo) end end
-	local mode = (M.modes[state.id] or {})[B.tostring(id)] or "press"
-	B.insert(M.binds, { state = state, part = part, id = B.tostring(id), key = key, fn = fn, always = always, pad = pad, mode = mode,
+	-- The player's mode, else the mode the manifest declares, else press.
+	local mode = (M.modes[state.id] or {})[B.tostring(id)]
+	if not mode and declared and M.MODES[declared.mode] then mode = declared.mode end
+	B.insert(M.binds, { state = state, part = part, id = B.tostring(id), key = key, fn = fn, always = always, pad = pad, mode = mode or "press",
 		inputs = { key = { down = false }, pad = { down = false } } })
+end
+
+-- Whether a bind `id` of the calling mod is held down now: "key", "pad", or false. Read from the last
+-- frame the loader followed the inputs, so a mod can act on the moment a held bind comes up
+-- (obsidian.capabilities.keybind_held).
+function M.held(id)
+	local state = M.core and M.core.current
+	if not state then return false end
+	id = B.tostring(id)
+	for _, b in B.ipairs(M.binds) do
+		if b.state == state and b.id == id then
+			if b.inputs.key.down then return "key" end
+			if b.inputs.pad.down then return "pad" end
+		end
+	end
+	return false
 end
 
 -- One input of a bind this frame: whether it fires by the mode. s keeps what the input did before.

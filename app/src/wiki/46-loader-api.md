@@ -51,6 +51,10 @@ The value of option `id` of this mod: the one the player chose in the app, or th
 
 Calls `fn(device)` each time the bind `id` fires, by the [input mode](wiki:options-and-keys#input-modes) the player chose (press when none). The key comes from the app, or from the default in `obsidian.json`. `device` is `"key"`, or `"pad"` when the controller input fired it: the one the player set in the app, else `opts.pad`, a function that returns whether the controller input of the bind is held this frame. The keys of a session mod wait for a cleared lobby, and those of an expansion for the content, as the hooks of the mod do. `opts.always` leaves the key alone, as `obsidian.wrap` does a hook, for a key that only acts on the screen of this player. `opts.secondary_scope` puts the key in a [secondary scope](#hybrid-scopes) of the mod.
 
+### obsidian.keybind_held(id)
+
+`"key"` or `"pad"` while the bind `id` of this mod is held down, else `false`. Only binds registered with `obsidian.keybind` count. Use it to close a menu that a long press opened when the player lets go (`obsidian.capabilities.keybind_held`).
+
 ## Multiplayer
 
 ### obsidian.session.cleared(id)
@@ -385,7 +389,7 @@ Values a player should be able to edit in the save editor go in the [`save_edito
 
 `obsidian.version` is the API version, `1` today. A mod that needs a newer API sets `loader_api` in `obsidian.json`, and older loaders refuse to start it.
 
-`obsidian.capabilities` is a read-only table of what the running loader supports, one entry per feature: `hook`, `wrap`, `on_require`, `on_frame`, `on_session`, `after_startup`, `settings`, `keybind`, `input_modes`, `pad_binds`, `session`, `guardrails`, `war`, `scope`, `text`, `log`, `profiler`, `module`, `import`, `caller`, `info`, `menu`, `toast`, `notify`, `storage`, `save_data`, `ui`, `expansion`, `language`, `game_text`, `secondary_scopes` (also `parts`, the older name). Test a feature by name before using one that came later:
+`obsidian.capabilities` is a read-only table of what the running loader supports, one entry per feature: `hook`, `wrap`, `on_require`, `on_frame`, `on_session`, `after_startup`, `settings`, `keybind`, `keybind_held`, `keybind_modes`, `input_modes`, `pad_binds`, `session`, `guardrails`, `war`, `scope`, `text`, `log`, `profiler`, `module`, `import`, `caller`, `info`, `menu`, `toast`, `notify`, `storage`, `save_data`, `ui`, `expansion`, `language`, `game_text`, `secondary_scopes` (also `parts`, the older name). Test a feature by name before using one that came later:
 
 ```lua
 if obsidian.capabilities.on_frame then

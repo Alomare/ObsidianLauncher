@@ -86,13 +86,15 @@ pub fn set_key(lib: &Library, profile: &mut Profile, id: &str, keybind: &str, ke
     set_bind(lib, &mut profile.keys, id, keybind, key, crate::options::is_key_name)
 }
 
-/// Sets how a keybind fires (`crate::options::INPUT_MODES`), or back to press when `mode` is `None`.
-/// Press is the default, so it is kept out of the profile.
+/// Sets how a keybind fires (`crate::options::INPUT_MODES`), or back to the mod's default mode when
+/// `mode` is `None`. The default (the manifest's `mode`, else press) is kept out of the profile.
 pub fn set_mode(lib: &Library, profile: &mut Profile, id: &str, keybind: &str, mode: Option<&str>) -> Result<()> {
     if mode.is_some_and(|x| !crate::options::INPUT_MODES.contains(&x)) {
         return set_bind(lib, &mut profile.modes, id, keybind, mode, |_| false);
     }
-    let mode = mode.filter(|x| *x != crate::options::INPUT_MODES[0]);
+    let declared = parse_keybinds(&manifest(lib, id)?.keybinds)?.into_iter().find(|k| k.id == keybind);
+    let default = declared.as_ref().map_or(crate::options::INPUT_MODES[0], |k| k.default_mode());
+    let mode = mode.filter(|x| *x != default);
     set_bind(lib, &mut profile.modes, id, keybind, mode, |_| true)
 }
 
@@ -120,7 +122,7 @@ mod tests {
         let d = t.path().join("stage");
         put(&d, "obsidian.json", br##"{"obsidian":1,"id":"opt","version":"1.0.0","name":{"en":"o"},"entry":"main.lua","scope":"client",
             "options":[{"id":"fast","type":"toggle","default":false},{"id":"sky","type":"choice","default":"day","choices":["day","night"]}],
-            "keybinds":[{"id":"toggle","default":"f8"}],
+            "keybinds":[{"id":"toggle","default":"f8"},{"id":"hold","default":"b","mode":"long_press"}],
             "resources":[{"type":"#0000000000000001","name":"#00000000000000f0","bundle":"00000000000000aa","data":"day.bin","when":{"sky":"day"}}]}"##);
         put(&d, "main.lua", b"return true\n");
         put(&d, "day.bin", b"day");
@@ -167,6 +169,18 @@ mod tests {
         assert!(set_mode(&lib, &mut p, "opt", "toggle", Some("mash")).is_err());
         set_mode(&lib, &mut p, "opt", "toggle", Some("press")).unwrap();
         assert!(p.modes.is_empty(), "press is the default, kept out of the profile");
+    }
+
+    #[test]
+    fn a_manifest_mode_is_the_default_the_profile_leaves_out() {
+        let (_t, lib, mut p) = world();
+        set_mode(&lib, &mut p, "opt", "hold", Some("press")).unwrap();
+        assert_eq!(p.modes["opt"]["hold"], "press", "press differs from the mod's long_press");
+        set_mode(&lib, &mut p, "opt", "hold", Some("long_press")).unwrap();
+        assert!(p.modes.is_empty(), "the mod's own default");
+        set_mode(&lib, &mut p, "opt", "hold", Some("tap")).unwrap();
+        set_mode(&lib, &mut p, "opt", "hold", None).unwrap();
+        assert!(p.modes.is_empty(), "reset");
     }
 
     #[test]

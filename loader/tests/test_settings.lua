@@ -125,9 +125,9 @@ test("keybind_default_key_and_unknown_key", function()
 end)
 
 -- The loader's clock, moved by the test: frames 0.1 s apart.
-local function timed(settings, source)
+local function timed(settings, source, over)
 	local t = 0
-	local e = engine(settings, nil, source or KEY_MOD)
+	local e = engine(settings, over, source or KEY_MOD)
 	e.loaded["obsidian/loader/settings"].now = function() return t end
 	local step = function(n) for _ = 1, n or 1 do t = t + 0.1; e:frames(1) end end
 	return e, step
@@ -173,6 +173,46 @@ test("keybind_modes_fire_as_chosen", function()
 	E.has(e:log(), "settings: skipped 1 bad lines")
 	e.held.f8 = true; step()
 	E.eq(rawget(_G, "PRESSES"), 1, "press")
+end)
+
+test("keybind_manifest_mode_is_the_default", function()
+	local hold = { keybinds = { { id = "toggle", default = "f8", mode = "long_press" } } }
+	-- no mode line: the manifest's long_press
+	local e, step = timed(nil, nil, hold)
+	e.held.f8 = true; step(4)
+	E.eq(rawget(_G, "PRESSES"), 0, "manifest mode: not yet")
+	step(2)
+	E.eq(rawget(_G, "PRESSES"), 1, "manifest mode: long press")
+	e.held.f8 = nil; step()
+	-- the player's mode wins
+	e, step = timed("mode\ta\ttoggle\tpress\n", nil, hold)
+	e.held.f8 = true; step()
+	E.eq(rawget(_G, "PRESSES"), 1, "player mode")
+	-- a mode the loader doesn't know: press
+	e, step = timed(nil, nil, { keybinds = { { id = "toggle", default = "f8", mode = "mash" } } })
+	e.held.f8 = true; step()
+	E.eq(rawget(_G, "PRESSES"), 1, "unknown manifest mode")
+end)
+
+test("keybind_held_follows_the_bind", function()
+	local e, step = timed(nil, [[
+		rawset(_G, "SEEN", {})
+		obsidian.keybind("toggle", function() end, { pad = function() return rawget(_G, "PAD_HELD") end })
+		obsidian.on_frame(function() table.insert(rawget(_G, "SEEN"), tostring(obsidian.keybind_held("toggle"))) end)
+		rawset(_G, "CAP", obsidian.capabilities.keybind_held)
+		rawset(_G, "OTHER", obsidian.keybind_held("nope"))
+	]])
+	E.eq(rawget(_G, "CAP"), true, "capability")
+	E.eq(rawget(_G, "OTHER"), false, "unknown bind")
+	step()
+	e.held.f8 = true; step(2)
+	e.held.f8 = nil; rawset(_G, "PAD_HELD", true); step(2)
+	rawset(_G, "PAD_HELD", nil); step(2)
+	local seen = table.concat(rawget(_G, "SEEN"), " ")
+	E.has(seen, "key", "key held")
+	E.has(seen, "pad", "pad held")
+	local last = rawget(_G, "SEEN")[#rawget(_G, "SEEN")]
+	E.eq(last, "false", "let go")
 end)
 
 test("keybind_controller_input_takes_the_same_mode", function()

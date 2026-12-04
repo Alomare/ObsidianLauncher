@@ -34,6 +34,7 @@ local capabilities = {
 	settings = true, keybind = true, text = true, on_frame = true, module = true, import = true, menu = true, toast = true, notify = true, storage = true, caller = true,
 	ui = true, scope = true, guardrails = true, info = true, expansion = true, save_data = true,
 	language = true, game_text = true, parts = true, secondary_scopes = true, war = true, profiler = true, input_modes = true, pad_binds = true,
+	keybind_held = true, keybind_modes = true,
 }
 local api = {
 	version = API_VERSION,
@@ -45,6 +46,7 @@ local api = {
 	expansion = expansion.api(),
 	settings = { get = settings.get },
 	keybind = settings.keybind,
+	keybind_held = settings.held,
 	text = settings.text,
 	menu = menu.api(),
 	ui = ui.api(),

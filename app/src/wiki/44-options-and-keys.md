@@ -156,6 +156,8 @@ Players also choose how each bind fires, in **Change binds** on the Keys tab:
 
 The loader applies the mode, so the mod needs no code for it.
 
+A keybind can name the mode it starts with, for an action meant to be held: `{ "id": "wheel", "default": "b", "mode": "long_press" }`. Players can still change it. To act when a held bind comes back up, read `obsidian.keybind_held(id)` each frame ([Loader API](wiki:loader-api#obsidian-keybind-held-id)). `obsidian.capabilities.keybind_modes` is `true` in a loader that reads `mode`; older ones use press.
+
 ### Controller input
 
 The Keys tab has a column for the mouse and keyboard and one for a controller. When an action also has a controller input, declare that input as a `choice` option and name the option in the `pad` of the keybind:

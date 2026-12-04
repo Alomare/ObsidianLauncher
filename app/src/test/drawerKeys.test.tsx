@@ -157,7 +157,7 @@ describe("the binds dialog", () => {
     pick(rows[0].querySelector<HTMLButtonElement>(".select-btn")!, "Double tap");
     expect(run).toHaveBeenCalledWith("set_mode", { id: "obsidian.api", keybind: "open", mode: "double_tap" });
     pick(rows[1].querySelector<HTMLButtonElement>(".select-btn")!, "Press");
-    expect(run).toHaveBeenCalledWith("set_mode", { id: "obsidian.api", keybind: "shot", mode: null });
+    expect(run).toHaveBeenCalledWith("set_mode", { id: "obsidian.api", keybind: "shot", mode: "press" });
   });
 });
 

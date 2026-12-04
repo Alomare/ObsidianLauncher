@@ -56,7 +56,7 @@ summary: Every field of the file that describes a mod.
 | `options` | no | Settings players change in the app ([Options and keys](wiki:options-and-keys)). |
 | `option_groups` | no | Headings that fold, to sort the options under ([Option groups](wiki:options-and-keys#option-groups)). |
 | `option_previews` | no | Pictures of the option values, from SVG templates ([Option previews](wiki:options-and-keys#option-previews)). |
-| `keybinds` | no | Keys players can rebind in the app. The `pad` of a keybind names the choice option with the controller input for the same action ([Controller input](wiki:options-and-keys#controller-input)). |
+| `keybinds` | no | Keys players can rebind in the app. The `pad` of a keybind names the choice option with the controller input for the same action ([Controller input](wiki:options-and-keys#controller-input)); `mode` sets the [input mode](wiki:options-and-keys#input-modes) it starts with. |
 | `resources` | no | Game files the mod replaces or adds ([Replacing game files](wiki:resources)). |
 | `save_editor` | no | What the mod shows on the Mods tab of the [save editor](wiki:saves) ([The save editor](#save-editor)). |
 

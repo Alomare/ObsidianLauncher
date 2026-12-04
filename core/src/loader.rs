@@ -358,7 +358,11 @@ fn table_with(comp: &Composition, texts: Value, mod_texts: fn(&Path) -> Result<V
             })
             .collect();
         let keybinds: Vec<Value> =
-            crate::options::parse_keybinds(&m.keybinds)?.into_iter().map(|k| json!({ "id": k.id, "default": k.default })).collect();
+            crate::options::parse_keybinds(&m.keybinds)?.into_iter().map(|k| match k.mode {
+                Some(mode) => json!({ "id": k.id, "default": k.default, "mode": mode }),
+                None => json!({ "id": k.id, "default": k.default }),
+            })
+            .collect();
         let mut entry = json!({
             "id": m.id,
             // By language, for obsidian.info: Obsidian API names each mod's folder of the in-game window with it.
