@@ -115,6 +115,18 @@ describe("StorePage", () => {
     expect(names(host)).toEqual(["HUD"]);
     await act(async () => inst.click());
 
+    // The same filters in the one menu a narrow Store shows instead; it stays open while they change.
+    const more = host.querySelector(".fbar .fbar-more") as HTMLElement;
+    await act(async () => more.click());
+    const item = (label: string) => [...document.querySelectorAll(".ctx [role=menuitemcheckbox]")].find((b) => b.textContent?.includes(label)) as HTMLElement;
+    await act(async () => item(t("app.scope.expansion")).click());
+    expect(names(host)).toEqual(["ARCADE"]);
+    expect(more.classList.contains("on")).toBe(true);
+    expect(item(t("app.scope.expansion")).getAttribute("aria-checked")).toBe("true");
+    await act(async () => item(t("app.scope.expansion")).click());
+    await act(async () => more.click());
+    expect(document.querySelector(".ctx")).toBeNull();
+
     const search = host.querySelector(".fbar input") as HTMLInputElement;
     await act(async () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(search, "cross");

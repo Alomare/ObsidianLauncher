@@ -720,6 +720,14 @@ pub fn update_gist(c: &Client, id: &str, files: &BTreeMap<String, String>) -> Re
     Ok(())
 }
 
+/// Takes `names` out of a gist.
+pub fn delete_gist_files(c: &Client, id: &str, names: &[String]) -> Result<()> {
+    c.need_token()?;
+    let files: serde_json::Map<String, Value> = names.iter().map(|n| (n.clone(), Value::Null)).collect();
+    c.call("PATCH", &format!("/gists/{id}"), Some(&json!({ "files": files })))?.ok()?;
+    Ok(())
+}
+
 /// The files of a gist, and when it last changed. None when it doesn't exist.
 pub fn read_gist(c: &Client, id: &str) -> Result<Option<(BTreeMap<String, String>, String)>> {
     let a = c.call("GET", &format!("/gists/{id}"), None)?;

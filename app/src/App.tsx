@@ -146,7 +146,7 @@ export default function App() {
         {snap && tab === "settings" && <div className="view" key="settings"><SettingsPage snap={snap} tab={settingsTab} onTab={setSettingsTab} /></div>}
         {tab === "account" && <div className="view" key="account"><AccountPage tab={accountTab} onTab={setAccountTab} /></div>}
         {/* The first read of the library can take a few seconds: the tabs that need it wait on this. */}
-        {!snap && tab !== "home" && tab !== "wiki" && tab !== "account" &&<div className="view" key="wait"><div className="store-empty app-wait"><p><span className="upd-spin" aria-hidden="true" />{t("app.loadingLibrary")}</p></div></div>}
+        {!snap && tab !== "home" && tab !== "wiki" && tab !== "account" &&<div className="view" key="wait"><div className="store-empty tab-wait"><p><span className="upd-spin" aria-hidden="true" />{t("app.loadingLibrary")}</p></div></div>}
       </main>
       <StatusBar version={snap?.version ?? null} updateFound={update === "found"} onUpdates={() => { setSettingsTab("updates"); setTab("settings"); }} />
       {dropping && (

@@ -1,6 +1,7 @@
 // Settings (spec 4.4): System (game, other patches, the question before Play, language, updates, Obsidian Kit, data), Updates
 // and Theme (colours, size, animations). One column of groups under headings, each with a "?" to the
 // Wiki, as in Audiodiver. App settings save to app.json at once. The subtab scrolls; the header stays.
+import { rangeAt } from "./range";
 import { open } from "@tauri-apps/plugin-dialog";
 import { useEffect, useState } from "react";
 import { call, errorText, run, setSnapshot, taskText } from "./api";
@@ -14,7 +15,7 @@ import { copyReport } from "./report";
 import { Select } from "./Select";
 import { Group, Row, Rows } from "./SettingRow";
 import { updateSettings, useAppSettings } from "./settings";
-import { motionOn, systemReducesMotion } from "./theme";
+import { motionOn, onHandheld, osReducesMotion, systemReducesMotion } from "./theme";
 import type { AppSettings, Snapshot } from "./types";
 import { UpdatesTab } from "./UpdatesTab";
 import { usePad } from "./pad/pad";
@@ -188,6 +189,8 @@ function SystemTab({ snap }: { snap: Snapshot }) {
         </Rows>
       </Group>
 
+      <SteamGroup />
+
       <ControllerGroup settings={settings} />
 
       <Group title={t("app.settings.data")} help="how-obsidian-works#where-your-files-are">
@@ -234,6 +237,48 @@ function SystemTab({ snap }: { snap: Snapshot }) {
   );
 }
 
+type SteamShortcut = { available: boolean; added: boolean; steamRunning: boolean; canRestart: boolean };
+
+/** Obsidian in the Steam library, as a non-Steam game. Steam rewrites the shortcut file when it closes,
+ *  so an open Steam is closed and started again, after a confirmation. */
+function SteamGroup() {
+  const [state, setState] = useState<SteamShortcut | null>(null);
+  const [asking, setAsking] = useState<boolean | null>(null);
+  useEffect(() => { call<SteamShortcut>("steam_shortcut").then(setState).catch(() => setState(null)); }, []);
+  if (!state?.available) return null;
+  const apply = async (add: boolean) => {
+    setAsking(null);
+    try {
+      setState(await withTask(t("app.task.steamShortcut"), () => call<SteamShortcut>("set_steam_shortcut", { add })));
+      notify("info", t(add ? "app.settings.steamAdded" : "app.settings.steamRemoved"));
+    } catch (e) {
+      notify("error", errorText(e));
+    }
+  };
+  const ask = async (add: boolean) => {
+    const now = await call<SteamShortcut>("steam_shortcut").catch(() => state);
+    setState(now);
+    if (now.steamRunning && !now.canRestart) notify("error", t("app.error.SteamOpen"));
+    else if (now.steamRunning) setAsking(add);
+    else void apply(add);
+  };
+  return (
+    <Group title={t("app.settings.steam")}>
+      <Rows label={t("app.settings.steam")}>
+        <Row title={t("app.settings.steamShortcut")} note={state.steamRunning && !state.canRestart ? t("app.settings.steamCloseFirst") : t(state.added ? "app.settings.steamShortcutOn" : "app.settings.steamShortcutHint")}>
+          <button className="btn small" onClick={() => ask(!state.added)}>
+            {t(state.added ? "app.settings.steamRemove" : "app.settings.steamAdd")}
+          </button>
+        </Row>
+      </Rows>
+      {asking !== null && (
+        <Confirm title={t(asking ? "app.settings.steamAdd" : "app.settings.steamRemove")} text={t("app.settings.steamRestart")}
+          confirm={t("app.settings.steamRestartConfirm")} onCancel={() => setAsking(null)} onConfirm={() => apply(asking)} />
+      )}
+    </Group>
+  );
+}
+
 /** The controller: which button pictures show, and how fast the left stick moves the cursor. */
 function ControllerGroup({ settings }: { settings: AppSettings }) {
   const pad = usePad();
@@ -254,6 +299,25 @@ function ControllerGroup({ settings }: { settings: AppSettings }) {
   );
 }
 
+/** Mod Folder Tint: the rows follow the handle while it moves, and the setting saves when it is let go. */
+function TintSlider({ value }: { value: number }) {
+  const [v, setV] = useState(value);
+  useEffect(() => setV(value), [value]);
+  const show = (n: number) => {
+    setV(n);
+    document.documentElement.style.setProperty("--ft", String(n / 100));
+  };
+  const commit = () => v !== value && updateSettings({ folderTint: v });
+  return (
+    <div className="num-ctl">
+      <input type="range" min={5} max={100} step={5} value={v} aria-label={t("app.settings.folderTint")}
+        style={{ "--pct": `${(((v - 5) / 95) * 100).toFixed(2)}%` } as React.CSSProperties}
+        onChange={(e) => show(Number(e.target.value))} onPointerDown={(e) => { const n = rangeAt(e); if (n !== null) show(n); }} onPointerUp={commit} onKeyUp={commit} onBlur={commit} />
+      <span className="num-val">{v} %</span>
+    </div>
+  );
+}
+
 function ThemeTab() {
   const s = useAppSettings()!;
   const motion = motionOn(s.motion, systemReducesMotion());
@@ -267,17 +331,20 @@ function ThemeTab() {
           </Row>
           <Row title={t("app.settings.scale")} note={t("app.settings.scaleHint")}>
             <Segmented label={t("app.settings.scale")} value={s.scale} onChange={(scale) => updateSettings({ scale })}
-              options={([90, 100, 110, 125] as const).map((v) => [v, `${v} %`])} />
+              options={([90, 100, 110, 125, 150, 175, 200] as const).map((v) => [v, `${v} %`])} />
           </Row>
           <Row title={t("app.settings.textSize")} note={t("app.settings.textSizeHint")}>
             <Segmented label={t("app.settings.textSize")} value={s.text} onChange={(text) => updateSettings({ text })}
-              options={[["small", t("app.settings.text.small")], ["normal", t("app.settings.text.normal")], ["large", t("app.settings.text.large")]]} />
+              options={[["small", t("app.settings.text.small")], ["normal", t("app.settings.text.normal")], ["large", t("app.settings.text.large")], ["larger", t("app.settings.text.larger")]]} />
+          </Row>
+          <Row title={t("app.settings.folderTint")}>
+            <TintSlider value={s.folderTint} />
           </Row>
         </Rows>
       </Group>
       <Group title={t("app.settings.motion")}>
         <Rows label={t("app.settings.motion")}>
-          <Row title={t("app.settings.animations")} note={s.motion === null && systemReducesMotion() ? t("app.settings.animationsSystem") : t("app.settings.animationsHint")}>
+          <Row title={t("app.settings.animations")} note={s.motion === null && onHandheld() ? t("app.settings.animationsHandheld") : s.motion === null && osReducesMotion() ? t("app.settings.animationsSystem") : t("app.settings.animationsHint")}>
             <button role="switch" aria-checked={motion} aria-label={t("app.settings.animations")} className={motion ? "sw on" : "sw"}
               onClick={() => updateSettings({ motion: !motion })} />
           </Row>

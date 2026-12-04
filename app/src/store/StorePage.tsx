@@ -11,7 +11,8 @@ import { ReportDialog } from "./ReportDialog";
 import { SubmitDialog } from "./SubmitDialog";
 import { useLocked } from "../busy";
 import { Confirm } from "../Confirm";
-import { CheckIcon, ChevronIcon, CloseIcon, GitHubIcon, ImportIcon, IssueIcon, SearchIcon, StarIcon, TrashIcon, UpArrowIcon, UpdateIcon } from "../Icons";
+import { CheckIcon, ChevronIcon, CloseIcon, DropIcon, GitHubIcon, ImportIcon, IssueIcon, SearchIcon, SlidersIcon, StarIcon, TrashIcon, UpArrowIcon, UpdateIcon } from "../Icons";
+import { ContextMenu, type MenuItem } from "../ContextMenu";
 import { artFor } from "../homeArt";
 import { t, tn } from "../i18n";
 import { Markdown, parse } from "../Markdown";
@@ -171,6 +172,8 @@ export function StorePage({ snap, home }: { snap: Snapshot; home: number }) {
   // Early access mods depend on the access granted: read the list again when that changes.
   const signedIn = !!useGitHub().account;
   const [starredOnly, setStarredOnly] = useState(false);
+  // In a narrow Store the filters fold into one menu, as the tools of the Mods tab do.
+  const [filterMenu, setFilterMenu] = useState<{ x: number; y: number } | null>(null);
   useEffect(() => { loadStarred(signedIn); if (!signedIn) setStarredOnly(false); }, [signedIn]);
   const access = useGitHub().account?.scopes.join(",") ?? "";
   const lastAccess = useRef(access);
@@ -223,13 +226,24 @@ export function StorePage({ snap, home }: { snap: Snapshot; home: number }) {
         <button className="btn" onClick={() => loadStore(true)}>{t("app.drawer.tryAgain")}</button>
       </div>
     ) : (
-      <div className="store-empty"><p><span className="upd-spin" aria-hidden="true" />{t("app.store.loading")}</p></div>
+      <div className="store-empty tab-wait"><p><span className="upd-spin" aria-hidden="true" />{t("app.store.loading")}</p></div>
     );
   } else if (mod) {
     body = <ModPage m={mod} all={all} snap={snap} mark={mark} onOpen={show} onInstall={doInstall} />;
   } else {
     const filtered = !!(text || scopes.length || installedOnly || starredOnly);
     const refreshing = ix.refresh === "running";
+    const pickSort = (s: Sort) => { setSort(s); if (s === "random") setOrder(shuffled(all.map((m) => m.id))); };
+    const clearFilters = () => { setText(""); setScopes([]); setInstalledOnly(false); setStarredOnly(false); };
+    const filterItems = (): MenuItem[] => [
+      ...FILTER_SCOPES.map((s): MenuItem => ({ label: t(`app.scope.${s}`), icon: <span className={`scope ${s}`}><i /></span>, checked: scopes.includes(s), keep: true,
+        run: () => setScopes(scopes.includes(s) ? scopes.filter((x) => x !== s) : [...scopes, s]) })),
+      "sep",
+      { label: `${t("app.store.sort")}: ${t(`app.store.sort_${sort}`)}`, sub: SORTS.map((s): MenuItem => ({ label: t(`app.store.sort_${s}`), checked: s === sort, run: () => pickSort(s) })) },
+      { label: t("app.store.installed"), checked: installedOnly, keep: true, run: () => setInstalledOnly(!installedOnly) },
+      ...(signedIn ? [{ label: t("app.store.starred"), checked: starredOnly, keep: true, run: () => setStarredOnly(!starredOnly) }] : []),
+      ...(filtered ? ["sep" as const, { label: t("app.store.clear"), icon: <CloseIcon />, run: clearFilters }] : []),
+    ];
     body = (
       <div className="store-in">
         {ix.refresh === "failed" ? (
@@ -267,7 +281,7 @@ export function StorePage({ snap, home }: { snap: Snapshot; home: number }) {
             <span className="sep" />
             <Select value={sort} label={t("app.store.sort")} prefix={t("app.store.sort")}
               options={SORTS.map((s) => ({ value: s, label: t(`app.store.sort_${s}`) }))}
-              onChange={(s) => { setSort(s); if (s === "random") setOrder(shuffled(all.map((m) => m.id))); }} />
+              onChange={pickSort} />
             <button role="checkbox" aria-checked={installedOnly} className="check-line" onClick={() => setInstalledOnly(!installedOnly)}>
               <span className={installedOnly ? "ck on" : "ck"}>{installedOnly && <CheckIcon />}</span>{t("app.store.installed")}
             </button>
@@ -277,9 +291,15 @@ export function StorePage({ snap, home }: { snap: Snapshot; home: number }) {
               </button>
             )}
             {filtered && (
-              <button className="chip clear" onClick={() => { setText(""); setScopes([]); setInstalledOnly(false); setStarredOnly(false); }}><CloseIcon />{t("app.store.clear")}</button>
+              <button className="chip clear" onClick={clearFilters}><CloseIcon />{t("app.store.clear")}</button>
             )}
           </div>
+          <button className={filtered ? "btn fbar-more on" : "btn fbar-more"} data-pop aria-haspopup="menu" aria-expanded={!!filterMenu}
+            aria-label={t("app.store.filters")}
+            onClick={(e) => { if (filterMenu) return setFilterMenu(null); const r = e.currentTarget.getBoundingClientRect(); setFilterMenu({ x: r.left, y: r.bottom + 4 }); }}>
+            <SlidersIcon /><span>{t("app.store.filters")}</span><DropIcon />
+          </button>
+          {filterMenu && <ContextMenu x={filterMenu.x} y={filterMenu.y} label={t("app.store.filters")} onClose={() => setFilterMenu(null)} items={filterItems()} />}
           <label className="search">
             <SearchIcon />
             <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder={t("app.store.search")} aria-label={t("app.store.search")} />

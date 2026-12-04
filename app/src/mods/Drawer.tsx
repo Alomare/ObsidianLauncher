@@ -1,6 +1,7 @@
 // The drawer beside the mod table (spec 4.2): one mod's About, Options, Keys, Files and Dependencies,
 // or the conflicts. With nothing selected it shows the conflicts, unless the X closed them; with no
 // conflicts either, the Mods page leaves it out (the user, 2026-11-04).
+import { rangeAt } from "../range";
 import { useEffect, useMemo, useState } from "react";
 import { run } from "../api";
 import { openColorPicker } from "../ColorPicker";
@@ -234,7 +235,7 @@ function NumberControl({ o, label, onSet, onDraft }: { o: OptionRow; label: stri
       {o.min !== null && o.max !== null && (
         <input type="range" min={o.min} max={o.max} step={o.step ?? "any"} value={v} aria-label={label}
           style={{ "--pct": `${o.max > o.min ? Math.min(100, Math.max(0, ((v - o.min) / (o.max - o.min)) * 100)).toFixed(2) : 0}%` } as React.CSSProperties}
-          onChange={(e) => change(Number(e.target.value))} onPointerUp={() => commit(v)} onKeyUp={() => commit(v)} />
+          onChange={(e) => change(Number(e.target.value))} onPointerDown={(e) => { const n = rangeAt(e); if (n !== null) change(n); }} onPointerUp={() => commit(v)} onKeyUp={() => commit(v)} />
       )}
       <input type="number" value={v} min={o.min ?? undefined} max={o.max ?? undefined} step={o.step ?? "any"} aria-label={label}
         onChange={(e) => change(Number(e.target.value))} onBlur={() => commit(v)} onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && commit(v)} />

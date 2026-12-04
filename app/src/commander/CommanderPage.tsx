@@ -13,10 +13,11 @@ import { isLocked, withTask } from "../busy";
 import { Confirm } from "../Confirm";
 import { ContextMenu } from "../ContextMenu";
 import { t, tn } from "../i18n";
-import { CheckIcon, CloseIcon, ImportIcon, PlusIcon, TrashIcon, UpdateIcon } from "../Icons";
+import { CheckIcon, CloseIcon, HistoryIcon, ImportIcon, PlusIcon, TrashIcon, UpdateIcon } from "../Icons";
 import { notify } from "../notices";
 import { useLayer } from "../Modal";
 import type { Snapshot } from "../types";
+import { BackupsDialog } from "./Backups";
 import { reloadChoices, useChoices } from "./choices";
 import { FirewallDialog, useFirewall } from "./firewall";
 import { PackageIcon, ThisPcIcon, WallIcon } from "./icons";
@@ -70,10 +71,11 @@ export function CommanderPage({ snap, visible, onPlay, home }: Props) {
   const [menu, setMenu] = useState<{ x: number; y: number; opener: HTMLElement } | null>(null);
   // One dialog at a time: the question to uninstall or wipe, the LAN join, or the firewall. Only the
   // join dialog opens the firewall one over itself (the Allow button), and closing that one goes back.
-  type Overlay = { kind: "remove" } | { kind: "wipe" } | { kind: "join"; firewall: boolean } | { kind: "firewall" } | null;
+  type Overlay = { kind: "remove" } | { kind: "wipe" } | { kind: "backups" } | { kind: "join"; firewall: boolean } | { kind: "firewall" } | null;
   const [overlay, setOverlay] = useState<Overlay>(null);
   const ask = overlay?.kind === "remove" || overlay?.kind === "wipe" ? overlay.kind : null;
   const joining = overlay?.kind === "join";
+  const backups = overlay?.kind === "backups";
   const askFirewall = overlay?.kind === "firewall" || (overlay?.kind === "join" && overlay.firewall);
   const setAsk = (v: "remove" | "wipe" | null) => setOverlay((o) => (v ? { kind: v } : o?.kind === "remove" || o?.kind === "wipe" ? null : o));
   const setJoining = (on: boolean) => setOverlay((o) => (on ? { kind: "join", firewall: false } : o?.kind === "join" ? null : o));
@@ -159,14 +161,27 @@ export function CommanderPage({ snap, visible, onPlay, home }: Props) {
 
   const hello = useCallback(() => {
     const theme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
-    post({ type: "obsidian:hello", theme, lang: document.documentElement.lang || "en", names: Object.fromEntries(view?.names ?? []), playing: view?.playing ?? null, game_running: running, bar_tools: true });
-  }, [post, view, running]);
+    const css = getComputedStyle(document.documentElement);
+    const num = (name: string) => Number(css.getPropertyValue(name)) || 1;
+    post({ type: "obsidian:hello", theme, scale: num("--scale"), text: num("--text"), motion: document.documentElement.dataset.motion === "off" ? "off" : "on", active: visible, lang: document.documentElement.lang || "en", names: Object.fromEntries(view?.names ?? []), playing: view?.playing ?? null, game_running: running, bar_tools: true });
+  }, [post, view, running, visible]);
 
-  // A theme or language switch while the frame is open reaches it as a new hello, which every
-  // package version reads whole.
+  // Another tab open: the frame stops its polls and animations until the WARS tab shows again.
+  useEffect(() => { post({ type: "obsidian:state", active: visible }); }, [visible, post]);
+
+  // A theme, language, scale or text size switch while the frame is open reaches it as a new hello,
+  // which every package version reads whole. Other style changes (the folder tint while dragging) don't.
   useEffect(() => {
-    const mo = new MutationObserver(() => hello());
-    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "lang"] });
+    const root = document.documentElement;
+    const key = () => [root.dataset.theme, root.dataset.motion, root.lang, root.style.getPropertyValue("--scale"), root.style.getPropertyValue("--text")].join("|");
+    let last = key();
+    const mo = new MutationObserver(() => {
+      const k = key();
+      if (k === last) return;
+      last = k;
+      hello();
+    });
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-motion", "lang", "style"] });
     return () => mo.disconnect();
   }, [hello]);
 
@@ -324,6 +339,7 @@ export function CommanderPage({ snap, visible, onPlay, home }: Props) {
 
   if (!view) return <div className="commander" />;
 
+  const showTools = installed && tools && source?.kind === "local" && !!frameUrl;
   const dialogs = (
     <>
       {menu && (
@@ -344,6 +360,11 @@ export function CommanderPage({ snap, visible, onPlay, home }: Props) {
       )}
       {askFirewall && fw?.backend && <FirewallDialog backend={fw.backend} onClose={() => setAskFirewall(false)} onDone={() => void refreshFirewall()} />}
       {ask === "wipe" && <WipeDialog linux={!!fw?.linux} running={running} onClose={() => setAsk(null)} onDone={wiped} />}
+      {backups && <BackupsDialog canRestore={showTools} onClose={() => setOverlay(null)} onRestore={(text, name) => {
+        setOverlay(null);
+        post({ type: "obsidian:import", text });
+        notify("info", t("app.commander.restored", name));
+      }} />}
       {joining && <JoinDialog blocked={blocked} onAllow={() => setAskFirewall(true)} onClose={() => setJoining(false)} onJoin={(f) => {
         setJoining(false);
         const war: WarRef = { id: f.war, name: f.name, host: "lan", base: f.base, computer: f.computer, key: f.key };
@@ -365,7 +386,6 @@ export function CommanderPage({ snap, visible, onPlay, home }: Props) {
   // package that doesn't report the screen it shows keeps it always; without the package there is no war
   // list, so it stays too. Import and New War show for a package that said it takes them (`tools: 1`).
   const showBar = !installed || (source?.kind === "local" && (page === null || page === "list"));
-  const showTools = installed && tools && source?.kind === "local" && !!frameUrl;
 
   return (
     <div className="commander shell">
@@ -390,6 +410,7 @@ export function CommanderPage({ snap, visible, onPlay, home }: Props) {
             );
           })}
           <button className="btn cmd-join" onClick={() => setJoining(true)}>{t("app.commander.joinLan")}</button>
+          {installed && <button className="btn cmd-tool" onClick={() => setOverlay({ kind: "backups" })} data-tip={t("app.commander.backupsHint")}><HistoryIcon /><span>{t("app.commander.backups")}</span></button>}
           {showTools && (
             <>
               <button className="btn cmd-tool" onClick={importWar} data-tip={t("app.commander.importWarHint")}><ImportIcon /><span>{t("app.commander.importWar")}</span></button>

@@ -15,6 +15,7 @@
 //! then only the Sandbox made for it does. A war gets that save on first use when the player picks
 //! none.
 
+pub mod backup;
 pub mod client;
 pub mod firewall;
 pub mod lan;

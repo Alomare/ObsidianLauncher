@@ -38,7 +38,8 @@ function show(s: Snapshot) {
   document.body.append(host);
   root = createRoot(host);
   act(() => root!.render(<ModsPage snap={s} busy={false} onPurge={() => {}} onDeploy={() => {}} />));
-  return [...host.querySelectorAll<HTMLButtonElement>(".mods .head > button")];
+  // The Tools menu stands in for the others only in a very narrow window, so it has a test of its own.
+  return [...host.querySelectorAll<HTMLButtonElement>(".mods .head > button:not(.head-more)")];
 }
 
 describe("the head of the Mods page", () => {
@@ -135,6 +136,19 @@ describe("the head of the Mods page", () => {
     expect(tools.map((b) => b.classList.contains("go"))).toEqual([false, false, true]);
     // The word a reader sees is part of the name a screen reader says.
     expect(tools[2].getAttribute("aria-label")).toContain(t("app.mods.addButton"));
+  });
+
+  it("folds every tool into the Tools menu, Add with its choices as a submenu", () => {
+    show(snap(["a.one", "b.two"]));
+    const more = document.querySelector<HTMLButtonElement>(".mods .head > .head-more")!;
+    expect(more.getAttribute("aria-label")).toBe(t("app.mods.tools"));
+    expect(document.querySelectorAll(".mods .head .head-fold")).toHaveLength(3);
+    act(() => more.click());
+    const labels = [...document.querySelectorAll(".ctx > button")].map((b) => b.textContent);
+    expect(labels[0]).toContain(t("app.mods.add"));
+    expect(labels.some((l) => l?.includes(t("app.sort.title")))).toBe(true);
+    expect(labels.some((l) => l?.includes(t("app.mods.createFolder")))).toBe(true);
+    expect(more.getAttribute("aria-expanded")).toBe("true");
   });
 
   it("leaves Sort out while there is one mod to order", () => {
