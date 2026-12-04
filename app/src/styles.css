@@ -1162,8 +1162,10 @@ button.bare.image-view-x:hover { color: #fff; background: rgba(255, 255, 255, 0.
 .md blockquote { padding: 0.1rem 0 0.1rem 0.9rem; border-left: 3px solid var(--ln); color: var(--mu); }
 .md hr { margin: 1.5rem 0; border: 0; border-top: 1px solid var(--ln); }
 .md .table-wrap { overflow: auto; }
-.md table { border-collapse: collapse; font-size: 0.94em; }
+.md table { width: 100%; border-collapse: collapse; font-size: 0.94em; }
 .md th, .md td { padding: 0.4rem 0.8rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--ln); }
+.md td:first-child { min-width: 9rem; }
+.md td code { overflow-wrap: anywhere; }
 .md th { color: var(--tx); border-bottom-color: color-mix(in srgb, var(--gold) 50%, transparent); }
 .md a.md-link { color: var(--goldtx); text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
 .md a.md-link:hover { filter: brightness(1.2); }
