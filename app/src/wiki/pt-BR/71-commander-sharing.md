@@ -49,7 +49,7 @@ Os amigos digitam esse endereço e o código em **Em outra rede**, dentro de **E
 
 ## O código de convite {#the-invite-code}
 
-Uma guerra aberta para a internet só responde a quem vem de fora da rede com o código, que tem a forma `K7M2P-9XQ4T`. Sem ele, ou com um errado, a guerra parece não existir. A guerra recebe um código na primeira vez que abre para a internet e o mantém entre reinícios. **Copy Code**, em Share, copia o código, e **New Code** o substitui, o que tranca para fora todos que têm o antigo até eles entrarem de novo com o novo código.
+Uma guerra aberta para a internet só responde a quem vem de fora da rede com o código, que tem a forma `K7M2P-9XQ4T`. Sem ele, ou com um errado, a guerra parece não existir. Na primeira vez que uma guerra abre para a internet, ela recebe um código, e o mantém entre reinícios. **Copy Code**, em Share, copia o código, e **New Code** o substitui, o que tranca para fora todos que têm o antigo até eles entrarem de novo com o novo código.
 
 ## O que é possível hoje {#what-is-possible-today}
 

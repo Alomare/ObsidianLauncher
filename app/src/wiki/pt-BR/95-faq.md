@@ -8,11 +8,11 @@ summary: Respostas curtas, cada uma com um link para a página que trata do assu
 
 ### Um mod pode fazer um jogador ser banido? {#will-a-mod-get-me-banned}
 
-HELLDIVERS não tem anticheat, e o Obsidian nunca escreve por cima de um arquivo do jogo. Mods de sessão ficam fora da Guerra Galáctica, e num lobby público eles desligam enquanto um jogador ali não os permite ([Escopos](wiki:scopes)).
+HELLDIVERS não tem anticheat, e o Obsidian nunca escreve por cima de um arquivo do jogo. Mods de sessão ficam fora da Guerra Galáctica, e em lobbies públicos, enquanto um jogador ali não os permite, eles desligam ([Escopos](wiki:scopes)).
 
 ### Jogar com amigos que não usam o Obsidian funciona? {#can-i-play-with-friends-who-don-t-use-obsidian}
 
-Sim. Mods de sessão não mudam quem um jogador encontra nem quem pode entrar. Num lobby só para amigos ou privado eles rodam com qualquer pessoa, e num lobby público desligam enquanto um jogador vanilla está ali. Arquivos do jogo substituídos por um mod de sessão não podem desligar, então um lobby público hospedado com um mod assim fica fechado para jogadores vanilla. O primeiro carregamento na nave mostra uma mensagem que diz qual caso vale ([Jogar online](wiki:multiplayer#matchmaking)).
+Sim. Mods de sessão não mudam quem os jogadores encontram nem quem pode entrar. Em lobbies só para amigos e privados eles rodam com qualquer pessoa. Em lobbies públicos, enquanto há jogadores vanilla ali, eles desligam. Arquivos do jogo substituídos por mods de sessão não podem desligar, então lobbies públicos hospedados com esses mods ficam fechados para jogadores vanilla. O primeiro carregamento na nave mostra uma mensagem que diz qual caso vale ([Jogar online](wiki:multiplayer#matchmaking)).
 
 ### Dois amigos usam o Obsidian. Por que os mods de sessão estão desligados? {#my-friend-and-i-both-use-obsidian-why-are-my-session-mods-off}
 
@@ -24,7 +24,7 @@ Não enquanto houver conteúdo de sessão aplicado, nem quando o conteúdo de um
 
 ### O save está seguro? {#is-my-save-safe}
 
-Antes de uma aplicação, o Obsidian faz backup da pasta de saves quando ela mudou desde o último backup. O primeiro backup e os 9 mais novos são guardados, então o save de antes de qualquer mod fica ([Aplicar e limpar](wiki:deploy-and-purge#saves)).
+Antes de cada aplicação, se a pasta de saves mudou desde o último backup, o Obsidian faz backup dela. O primeiro backup e os 9 mais novos são guardados, então o save de antes de qualquer mod fica ([Aplicar e limpar](wiki:deploy-and-purge#saves)).
 
 ### A barra diz Arquivos do jogo alterados. E agora? {#the-bar-says-game-files-changed-what-now}
 

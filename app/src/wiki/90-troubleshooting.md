@@ -7,20 +7,20 @@ pin: help
 
 ## Back to vanilla first
 
-When the game misbehaves, **Purge** takes every Obsidian file out of the game. A problem that stays after a purge doesn't come from Obsidian, and verifying the game files in Steam is the next step.
+When the game misbehaves, **Purge** takes every Obsidian file out of the game. If a problem stays after a purge, it doesn't come from Obsidian, and verifying the game files in Steam is the next step.
 
 ## The game crashed
 
-The loader writes a line just before it starts each mod. When the game stops at that moment, a banner on the Mods tab names the mod that was starting, the next time Obsidian opens. **Turn off** on the banner switches that mod off: deploy, and tell the author.
+The loader writes a line just before it starts each mod. When the game stops at that moment, the next time Obsidian opens, a banner on the Mods tab names the mod that was starting. **Turn off** on the banner switches that mod off: deploy, and tell the author.
 
-When the game stops later, Obsidian only says that the game didn't close normally. A crash inside the engine usually leaves no error in the log, so turn off the mods added last, one at a time, until the crash goes away.
+When the game stops later, Obsidian only says that the game didn't close normally. Crashes inside the engine usually leave no error in the log, so turn off the mods added last, one at a time, until the crash goes away.
 
 ## A mod does nothing
 
 - Check that the mod is on and that a deploy ran after turning it on. A green **Deploy** button means changes are waiting.
-- An orange broken chain beside the name means a mod it requires is missing or off. Click it, then install or switch on what the Dependencies tab lists ([Requirements](wiki:adding-mods#dependencies)).
-- For a session mod, check the lobby: in a public lobby with vanilla players, or with players who block session mods, session mods switch off ([Playing online](wiki:multiplayer)).
-- Read the logs below. A mod that failed at startup leaves an error line there.
+- When a required mod is missing or off, an orange broken chain shows beside the name. Click it, then install or switch on what the Dependencies tab lists ([Requirements](wiki:adding-mods#dependencies)).
+- For session mods, check the lobby: in a public lobby with vanilla players, or with players who block session mods, session mods switch off ([Playing online](wiki:multiplayer)).
+- Read the logs below. Mods that failed at startup leave an error line there.
 
 ## "Game files changed" {#build-unknown}
 

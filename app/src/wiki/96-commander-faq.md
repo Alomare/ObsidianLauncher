@@ -8,11 +8,11 @@ pin: faq
 
 ## Wars
 
-### Does a custom war change the official war or the Official save?
+### Do custom wars change the official war or the Official save?
 
-No. A custom war plays on a Sandbox save, in a separate matchmaking pool, and the mission results only reach the war server ([What Commander is](wiki:commander#kept-apart-from-the-official-war)).
+No. Custom wars play on a Sandbox save, in a separate matchmaking pool, and the mission results only reach the war server ([What Commander is](wiki:commander#kept-apart-from-the-official-war)).
 
-### Do mods work in a custom war?
+### Do mods work in custom wars?
 
 Yes, and missions played with session mods count there, since the results never reach the official war. In a lobby, session mods follow the usual multiplayer rules ([Playing online](wiki:multiplayer)).
 
@@ -22,7 +22,7 @@ To the Sandbox save of that war. They stay there between seasons and don't move 
 
 ### Does a war keep running while the host PC is off?
 
-No. The war server runs inside Obsidian on the host PC, so the war clock freezes while Obsidian is closed there, and the war continues from the same moment at the next start ([Hosting a war](wiki:commander-hosting)). A host that stays on, such as an Android phone with DroidDeck, keeps the war going ([Hosting on a phone](wiki:commander-phone-host)).
+No. The war server runs inside Obsidian on the host PC, so the war clock freezes while Obsidian is closed there, and the war continues from the same moment at the next start ([Hosting a war](wiki:commander-hosting)). Hosts that stay on, such as Android phones with DroidDeck, keep the war going ([Hosting on a phone](wiki:commander-phone-host)).
 
 ### Can a war be backed up?
 
@@ -40,15 +40,15 @@ No. Obsidian is enough: **Join War** on the Wars tab works without the package (
 
 ### Can friends over the internet join?
 
-Yes. **Share**, then **Internet**, and a TCP port forwarded on the router or a tunnel such as playit.gg. Friends type the address and the invite code under **On another network** in **Join War**. A VPN such as Tailscale works without either and without the code ([Sharing a war](wiki:commander-sharing#internet)).
+Yes. **Share**, then **Internet**, and a TCP port forwarded on the router or a tunnel such as playit.gg. Friends type the address and the invite code under **On another network** in **Join War**. VPNs such as Tailscale work without either and without the code ([Sharing a war](wiki:commander-sharing#internet)).
 
 ### Is opening a war to the internet safe?
 
-For friends, yes. Only war data goes over the connection, never game files or the Steam login ticket, and a caller without the invite code gets no answer. The war server trusts the player ID each game reports, though, so share the code only with people trusted not to pass it on, and use **New Code** if it leaks ([The invite code](wiki:commander-sharing#the-invite-code)).
+For friends, yes. Only war data goes over the connection, never game files or the Steam login ticket, and callers without the invite code get no answer. The war server trusts the player ID each game reports, though, so share the code only with people trusted not to pass it on, and if the code leaks, use **New Code** ([The invite code](wiki:commander-sharing#the-invite-code)).
 
 ### Can a war be open to anyone, with the address posted in public?
 
-Not yet. A public code protects nothing, and the war server has no player sign-in, no kick or ban, and no encryption ([What is possible today](wiki:commander-sharing#what-is-possible-today)).
+Not yet. Public codes protect nothing, and the war server has no player sign-in, no kick or ban, and no encryption ([What is possible today](wiki:commander-sharing#what-is-possible-today)).
 
 ### How many players can a war have?
 

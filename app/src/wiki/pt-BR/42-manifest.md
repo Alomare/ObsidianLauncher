@@ -4,7 +4,7 @@ group: Criar mods
 summary: Cada campo do arquivo que descreve um mod.
 ---
 
-`obsidian.json` fica no topo da pasta do mod, ou no topo do `.zip`. O Obsidian o confere na importação e diz qual campo está errado quando algo não se encaixa.
+`obsidian.json` fica no topo da pasta do mod, ou no topo do `.zip`. O Obsidian o confere na importação. Quando algo não se encaixa, diz qual campo está errado.
 
 ## Um exemplo completo {#a-full-example}
 
@@ -37,7 +37,7 @@ summary: Cada campo do arquivo que descreve um mod.
 |---|---|---|
 | `obsidian` | sim | A versão do formato. Sempre `1` por enquanto. |
 | `id` | sim | Id permanente: de 1 a 64 caracteres entre `a-z`, `0-9`, `.`, `_` e `-`, começando com letra ou dígito. Use `seunome.nome-do-mod`. |
-| `version` | sim | Um número de versão como `1.2.0` (versionamento semântico). Uma versão maior substitui uma menor na importação. |
+| `version` | sim | Um número de versão como `1.2.0` (versionamento semântico). Na importação, versões maiores substituem as menores. |
 | `name` | sim | O nome do mod por idioma. Inglês (`en`) é obrigatório. |
 | `description` | não | Uma ou duas frases por idioma, mostradas abaixo do nome. |
 | `authors` | não | Uma lista de nomes. |
@@ -48,7 +48,7 @@ summary: Cada campo do arquivo que descreve um mod.
 | `secondary_scopes` | não | Código, opções e arquivos que rodam com um escopo diferente de `scope` ([Escopos Híbridos](#hybrid-scopes)). Não serve para bibliotecas. |
 | `entry` | não | O script Lua que o carregador inicia. Mods que só substituem arquivos do jogo o deixam de fora. |
 | `modules` | não | Mais arquivos `.lua` além de `entry`, que o mod carrega com `obsidian.module`. Caminhos dentro da pasta do mod. |
-| `requires` | não | Ids de mods de que este precisa. Eles começam antes. Um mod com um requisito faltando ou desligado ainda é aplicado e inicia, `obsidian.import` desse mod dá `nil`, e a aba Mods marca o mod com uma corrente partida que abre a aba Dependências. |
+| `requires` | não | Ids de mods de que este precisa. Eles começam antes. Quando um requisito falta ou está desligado, o mod ainda é aplicado e inicia, `obsidian.import` desse requisito dá `nil`, e a aba Mods marca o mod com uma corrente partida que abre a aba Dependências. |
 | `load` | não | Onde o mod pede para ficar na ordem de carregamento: `"first"`, `"last"`, ou um objeto com mais pedidos ([Pedidos de ordem de carregamento](#load-order-requests)). |
 | `load_after` | não | Ids de mods depois dos quais este pede para carregar. O mesmo que `after` dentro de `load`, mantido para mods escritos antes dele. |
 | `loader_api` | não | A versão da [Loader API](wiki:loader-api) de que o mod precisa. `1` quando omitido. |
@@ -81,7 +81,7 @@ summary: Cada campo do arquivo que descreve um mod.
 | `before_patches` | `true` para carregar antes de todos os mods que substituem arquivos do jogo (têm `resources`). |
 | `after_patches` | `true` para carregar depois de todos os mods que substituem arquivos do jogo. |
 
-Um mod novo ocupa o lugar que pede quando entra num perfil. Depois disso, a ordem que o jogador definiu vale até ele clicar em **Ordenar mods** na aba Mods ([Ordenar mods](wiki:load-order#sort-mods)), que move só os mods que precisam. Ids de mods que o jogador não tem são ignorados, e Ordenar mods avisa.
+Quando mods novos entram num perfil, ocupam o lugar que pedem. Depois disso, a ordem que o jogador definiu vale até ele clicar em **Ordenar mods** na aba Mods ([Ordenar mods](wiki:load-order#sort-mods)), que move só os mods que precisam. Ids de mods que o jogador não tem são ignorados, e Ordenar mods avisa.
 
 Peça só o que o mod precisa. Dois mods que pedem para carregar por último, ou que pedem para carregar um depois do outro, não podem ser atendidos: Ordenar mods os deixa onde estão e diz ao jogador para ordená-los à mão.
 

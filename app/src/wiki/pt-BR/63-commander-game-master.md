@@ -35,7 +35,7 @@ A Super Terra aceita uma ordem: uma defesa contra a frente escolhida no painel. 
 
 ## Temporadas {#seasons}
 
-Uma temporada é vencida quando todas as frentes são derrotadas e perdida quando a Super Terra cai. Nos dois casos a guerra para até **New Season**, e o jogo mostra as telas de resumo e de fim de temporada quando os jogadores carregarem de novo. **End Season**, na aba **Command**, encerra a temporada em andamento com uma vitória ou uma derrota. **New Season** começa a próxima a partir dos pontos iniciais: as estatísticas recomeçam, enquanto os jogadores e o histórico ficam.
+Quando todas as frentes são derrotadas, a temporada é vencida. Quando a Super Terra cai, ela é perdida. Nos dois casos a guerra para até **New Season**, e o jogo mostra as telas de resumo e de fim de temporada quando os jogadores carregarem de novo. **End Season**, na aba **Command**, encerra a temporada em andamento com uma vitória ou uma derrota. **New Season** começa a próxima a partir dos pontos iniciais: as estatísticas recomeçam, enquanto os jogadores e o histórico ficam.
 
 ## Feed, Players e Statistics {#feed-players-and-statistics}
 

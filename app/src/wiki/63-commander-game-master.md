@@ -36,7 +36,7 @@ Super Earth takes one order: a defense against the front picked in the panel. Se
 
 ## Seasons
 
-A season is won when every front is defeated and lost when Super Earth falls. Either way the war stops until **New Season**, and the game plays the recap and season-end screens when players next load in. **End Season** in the **Command** tab ends the running season with a win or a loss. **New Season** starts the next one from the start points: the statistics start over, while the players and the history stay.
+When every front is defeated, the season is won. When Super Earth falls, it is lost. Either way the war stops until **New Season**, and the game plays the recap and season-end screens when players next load in. **End Season** in the **Command** tab ends the running season with a win or a loss. **New Season** starts the next one from the start points: the statistics start over, while the players and the history stay.
 
 ## Feed, Players and Statistics
 

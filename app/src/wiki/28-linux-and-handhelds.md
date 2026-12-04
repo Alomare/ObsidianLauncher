@@ -11,7 +11,7 @@ Obsidian runs on Linux in beta, with every feature of the Windows version: deplo
 | Download | For |
 |---|---|
 | `Obsidian.Launcher_<version>_amd64.AppImage` | Any distribution, SteamOS and DroidDeck. Allow it to run as a program (`chmod +x`, or the Permissions tab of the file properties) and start it. On Ubuntu 24.04 and later, install FUSE 2 first: `sudo apt install libfuse2t64` |
-| `Obsidian.Launcher_<version>_amd64.deb` | Ubuntu, Linux Mint, Pop!_OS and Debian: `sudo apt install ./Obsidian.Launcher_<version>_amd64.deb`. An update may ask for the system password |
+| `Obsidian.Launcher_<version>_amd64.deb` | Ubuntu, Linux Mint, Pop!_OS and Debian: `sudo apt install ./Obsidian.Launcher_<version>_amd64.deb`. Updates may ask for the system password |
 
 Both update from inside the app, as on Windows. The files Obsidian keeps on Linux are listed in [Where the files are](wiki:how-obsidian-works#where-your-files-are).
 
@@ -27,10 +27,10 @@ Under gamescope Obsidian opens full screen. Since there is no window frame, the 
 
 ## Touch screens and handhelds
 
-On a handheld or a touch screen, the status bar buttons and the close buttons are larger, and sliders jump to the point that is tapped. **Animations** start off there; switch them on in the Theme tab to override.
+On handhelds and touch screens, the status bar buttons and the close buttons are larger, and sliders jump to the point that is tapped. **Animations** start off there; switch them on in the Theme tab to override.
 
-A controller works everywhere in the app ([Controller](wiki:tab-settings#controller)). On devices where the window can't see the controller, as under DroidDeck, Obsidian reads it from the system instead, with no setup.
+Controllers work everywhere in the app ([Controller](wiki:tab-settings#controller)). On devices where the window can't see controllers, as under DroidDeck, Obsidian reads them from the system instead, with no setup.
 
 ## Commander on Linux
 
-Hosting and joining wars works on Linux. When firewalld or ufw keeps the ports shut, Obsidian offers **Allow LAN Wars**, which opens them after the system password ([Hosting a war](wiki:commander-hosting#share)). A DroidDeck phone can host a war that friends join from their PCs ([Hosting on a phone](wiki:commander-phone-host)).
+Hosting and joining wars works on Linux. When firewalld or ufw keeps the ports shut, Obsidian offers **Allow LAN Wars**, which opens them after the system password ([Hosting a war](wiki:commander-hosting#share)). DroidDeck phones can host wars that friends join from their PCs ([Hosting on a phone](wiki:commander-phone-host)).

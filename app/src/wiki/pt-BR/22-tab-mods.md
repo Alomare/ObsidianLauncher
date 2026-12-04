@@ -27,9 +27,9 @@ Numa janela estreita o nome do perfil some, e depois Ordenar mods, Procurar atua
 Cada linha tem uma caixa de marcar, o lugar na ordem de carregamento, um interruptor, o mod, o tamanho, o que a última aplicação pôs no jogo, a versão e o [escopo](wiki:scopes). Um clique com o botão direito no cabeçalho mostra ou esconde as colunas **#**, **Tamanho**, **Aplicado** e **Versão**.
 
 - O interruptor liga ou desliga um mod no perfil ativo. O interruptor do cabeçalho liga ou desliga todos os mods listados, menos os de pastas trancadas, e segue a busca.
-- Uma corrente partida laranja ao lado de um nome quer dizer que falta um mod que ele exige, ou que esse mod está desligado; um clique abre a aba Dependências ([Requisitos](wiki:adding-mods#dependencies)).
-- Um sinal de alerta ao lado de um nome quer dizer que o mod muda os mesmos arquivos que outro mod; um clique mostra qual ([Conflitos](wiki:load-order#conflicts)).
-- Uma versão dourada quer dizer que uma mais nova foi encontrada; um clique a instala.
+- Quando falta um mod exigido, ou ele está desligado, uma corrente partida laranja aparece ao lado do nome; um clique abre a aba Dependências ([Requisitos](wiki:adding-mods#dependencies)).
+- Quando um mod muda os mesmos arquivos que outros mods, um sinal de alerta aparece ao lado do nome; um clique mostra qual ([Conflitos](wiki:load-order#conflicts)).
+- Quando uma versão mais nova é encontrada, a versão aparece em dourado; um clique a instala.
 - As linhas podem ser arrastadas para outro lugar na [ordem de carregamento](wiki:load-order), e pastas as agrupam.
 - Mods marcados ganham uma barra no rodapé para ligar ou desligar, procurar atualizações ou remover. Shift+clique marca um intervalo, e o interruptor de um mod marcado liga ou desliga todos os mods marcados.
 
@@ -53,7 +53,7 @@ Um clique num mod abre os detalhes à direita:
 |---|---|
 | Sobre | A descrição, os autores e os links |
 | Versões | As releases no GitHub, por canal, e a troca para qualquer uma delas |
-| Opções | As configurações do mod, salvas no perfil. Alguns mods também mostram configurações no jogo, em **Mods** no menu de pausa, e um valor mudado ali volta para esta aba depois que o jogo fecha |
+| Opções | As configurações do mod, salvas no perfil. Alguns mods também mostram configurações no jogo, em **Mods** no menu de pausa, e depois que o jogo fecha, valores mudados ali voltam para esta aba |
 | Teclas | As teclas e entradas de controle do mod. **Mudar atalhos** define uma nova tecla ou botão do mouse, uma entrada de controle (de um a quatro botões segurados juntos) e um modo de entrada para cada uma |
 | Arquivos | Os arquivos do mod e os conflitos com outros mods |
 | Dependências | Os mods que este exige, com o estado de cada um, e os mods que exigem este |

@@ -4,7 +4,7 @@ group: 了解各标签页
 summary: GitHub 登录、Obsidian 拥有的权限、问题报告以及多台电脑之间的同步。
 ---
 
-[账户](app:account)标签页（顶部栏右端的人像图标）把 Obsidian 与 GitHub 账号关联起来。Obsidian 的其他所有功能无需账号也能使用。图标上的对勾表示已登录账号。
+[账户](app:account)标签页（顶部栏右端的人像图标）把 Obsidian 与 GitHub 账号关联起来。Obsidian 的其他所有功能无需账号也能使用。登录账号后，图标上会出现对勾。
 
 ## GitHub {#github}
 

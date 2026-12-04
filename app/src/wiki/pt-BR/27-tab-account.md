@@ -4,7 +4,7 @@ group: Conheça as abas
 summary: O login do GitHub, os acessos que o Obsidian tem, relatos de problemas e sincronização entre PCs.
 ---
 
-A aba [Conta](app:account), o ícone de pessoa na ponta direita da barra de cima, liga o Obsidian a uma conta do GitHub. Todo o resto do Obsidian funciona sem uma. Uma marca de confirmação no ícone quer dizer que há uma conta conectada.
+A aba [Conta](app:account), o ícone de pessoa na ponta direita da barra de cima, liga o Obsidian a uma conta do GitHub. Todo o resto do Obsidian funciona sem uma. Quando há uma conta conectada, uma marca de confirmação aparece no ícone.
 
 ## GitHub {#github}
 

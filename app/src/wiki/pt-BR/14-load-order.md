@@ -10,7 +10,7 @@ Quando dois mods ligados mudam o mesmo recurso do jogo, vence o que está mais a
 
 ## Conflitos {#conflicts}
 
-Um sinal de alerta numa linha quer dizer que o mod divide recursos com outro mod ligado. Um sinal amarelo quer dizer que este mod sobrescreve arquivos de outro, e um sinal cinza quer dizer que outro mod sobrescreve alguns arquivos deste. Passe o mouse sobre o sinal para ver quais mods e quantos arquivos, ou clique nele para a lista completa nos detalhes.
+Quando um mod divide recursos com outros mods ligados, um sinal de alerta aparece na linha. Um sinal amarelo quer dizer que este mod sobrescreve arquivos de outros, e um sinal cinza quer dizer que outros mods sobrescrevem alguns arquivos deste. Passe o mouse sobre o sinal para ver quais mods e quantos arquivos, ou clique nele para a lista completa nos detalhes.
 
 Um conflito muitas vezes não é problema. Dois mods podem mudar o mesmo script de propósito, e a ordem decide qual versão chega ao jogo. Quando o resultado parece errado no jogo, tente primeiro a outra ordem.
 
@@ -18,7 +18,7 @@ Os conflitos contam só os recursos que um mod aplicaria com as opções escolhi
 
 ## Ordenar mods {#sort-mods}
 
-Um mod pode pedir um lugar na ordem de carregamento: primeiro, último, antes ou depois de outros mods, ou antes ou depois de todo mod que substitui arquivos do jogo. Um mod novo toma o lugar que pede quando entra num perfil. Depois disso a ordem é do jogador, até que **Ordenar mods**, o botão logo depois do perfil no topo da aba Mods, ponha a lista toda de acordo com os pedidos.
+Mods podem pedir um lugar na ordem de carregamento: primeiro, último, antes ou depois de outros mods, ou antes ou depois de todo mod que substitui arquivos do jogo. Quando mods novos entram num perfil, eles tomam o lugar que pedem. Depois disso a ordem é do jogador, até que **Ordenar mods**, o botão logo depois do perfil no topo da aba Mods, ponha a lista toda de acordo com os pedidos.
 
 Nada se move antes de **Aplicar**. A janela lista a nova ordem com cada mod movido marcado, o lugar antigo e o novo, e o motivo; passar o mouse sobre um motivo que cita arquivos os mostra. Depois de Aplicar, **Desfazer**, na barra no rodapé da lista, devolve a ordem antiga.
 

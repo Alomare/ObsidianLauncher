@@ -18,7 +18,7 @@ Obsidian 是 HELLDIVERS（2015）的启动器和模组管理器。模组放在�
 
 ## 窗口 {#the-window}
 
-顶部栏依次是**主页**、**商店**、**模组**、**存档**和**战争**标签页，然后是[防护](wiki:guardrails)盾牌、**开始游戏**，以及三个图标：百科（一本书）、账号（一个人）和设置（一个齿轮）。**开始游戏**会通过 Steam 启动游戏，使用上次部署的模组。有战争或存档可选时，**开始游戏**旁的菜单按钮决定它启动哪一个。齿轮上有圆点表示 Obsidian 有新版本。
+顶部栏依次是**主页**、**商店**、**模组**、**存档**和**战争**标签页，然后是[防护](wiki:guardrails)盾牌、**开始游戏**，以及三个图标：百科（一本书）、账号（一个人）和设置（一个齿轮）。**开始游戏**会通过 Steam 启动游戏，使用上次部署的模组。有战争或存档可选时，**开始游戏**旁的菜单按钮决定它启动哪一个。Obsidian 有新版本时，齿轮上会出现圆点。
 
 | 标签页 | 用途 |
 |---|---|
@@ -43,8 +43,8 @@ Obsidian 是 HELLDIVERS（2015）的启动器和模组管理器。模组放在�
 
 | 内容 | Windows | Linux |
 |---|---|---|
-| 模组库、配置、应用设置 | `%LOCALAPPDATA%\ObsidianLauncher`，便携版则是应用旁边的 `data` 文件夹 | `~/.local/share/ObsidianLauncher` |
-| 游戏读取的选项和按键、日志、模组存储 | 游戏文件夹中的 `ObsidianLauncher`，无法写入游戏文件夹时为 `%APPDATA%\Arrowhead\Helldivers\ObsidianLauncher` | 游戏文件夹中的 `ObsidianLauncher` |
+| 模组库、配置、应用设置 | `%LOCALAPPDATA%\ObsidianLauncher`。便携版为应用旁边的 `data` 文件夹 | `~/.local/share/ObsidianLauncher` |
+| 游戏读取的选项和按键、日志、模组存储 | 游戏文件夹中的 `ObsidianLauncher`。无法写入游戏文件夹时，为 `%APPDATA%\Arrowhead\Helldivers\ObsidianLauncher` | 游戏文件夹中的 `ObsidianLauncher` |
 | 存档，以及模组保存在存档中的数值 | `%APPDATA%\Arrowhead\Helldivers\saves` | 游戏 Proton 前缀中的 `drive_c/users/steamuser/AppData/Roaming/Arrowhead/Helldivers/saves` |
 | 存档备份 | 应用数据文件夹中的 `backups` | 相同 |
 

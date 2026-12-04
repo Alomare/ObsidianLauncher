@@ -18,14 +18,14 @@ Um mod feito para o Obsidian tem um arquivo `obsidian.json` no topo da pasta ou 
 
 A maioria dos mods de HD1 compartilhados hoje substitui bundles inteiros do jogo, com arquivos de nomes como `9e13b2414b41b842`. O Obsidian compara cada bundle desse mod com o do jogo e guarda só os recursos que o mod muda de fato, então dois mods antigos que mexem em coisas diferentes podem rodar juntos. Mods que trazem arquivos `.patch_0` ou `.patch_1` também são importados, sem renomear nada à mão.
 
-Mods antigos entram com o escopo **não especificado**, porque o Obsidian não sabe o que eles mudam num jogo compartilhado. Eles rodam como mods de cliente: nunca deixam um jogador fora de um lobby e não podem desligar no meio de uma missão ([Escopos](wiki:scopes)). Um mod antigo que muda só bancos de som entra como mod de **cliente**, já que uma mudança de som fica num PC só.
+Mods antigos entram com o escopo **não especificado**, porque o Obsidian não sabe o que eles mudam num jogo compartilhado. Eles rodam como mods de cliente: nunca deixam um jogador fora de um lobby e não podem desligar no meio de uma missão ([Escopos](wiki:scopes)). Se mods antigos mudam só bancos de som, eles entram como mods de **cliente**, já que mudanças de som ficam num PC só.
 
 Um patch para outro mod não traz esse mod junto. Importe os dois e ponha o patch mais abaixo na lista. Confira para qual versão o patch foi feito: os arquivos que os dois compartilham vêm do patch, então um patch para uma versão antiga leva esses arquivos de volta àquela versão.
 
 Um mod que é só um preset do ReShade (um `ReShadePreset.ini`) não é um mod do jogo. Ele precisa do ReShade na pasta do jogo, e a importação avisa.
 
 > [!NOTE]
-> Comparar bundles precisa dos arquivos originais do jogo, então a importação para quando eles diferem. Um mod copiado à mão para a pasta do jogo causa isso: verifique os arquivos do jogo na Steam e importe de novo.
+> Quando os arquivos do jogo diferem dos originais, a importação para, já que comparar bundles precisa dos arquivos originais. Mods copiados à mão para a pasta do jogo causam isso: verifique os arquivos do jogo na Steam e importe de novo.
 
 ## O Obsidian Kit {#the-obsidian-kit}
 
@@ -41,20 +41,20 @@ São mods como os outros: ligam e desligam, se atualizam pelo GitHub e podem ser
 
 Alguns mods precisam de outros para funcionar, como o Obsidian API. Ligar e desligar mods nunca muda outros mods: um mod sem um requisito ainda é aplicado e inicia, sem ele. Uma corrente partida laranja ao lado do nome marca esse mod, e a dica diz o que falta ou está desligado.
 
-Um clique na corrente abre a aba **Dependências** nos detalhes do mod. Ela lista cada mod que este exige, com o estado à direita (**Ligado**, **Desligado** ou **Não instalado**), e os mods que exigem este. Um mod ausente que a Loja lista tem um link **Loja** ao lado.
+Um clique na corrente abre a aba **Dependências** nos detalhes do mod. Ela lista cada mod que este exige, com o estado à direita (**Ligado**, **Desligado** ou **Não instalado**), e os mods que exigem este. Se a Loja lista um mod ausente, um link **Loja** aparece ao lado dele.
 
 ## Atualizar {#updating}
 
-Importe a nova versão do mesmo jeito. Um mod com o mesmo id substitui o da biblioteca, e a notificação mostra os números da versão antiga e da nova. Valores das opções e teclas ficam, exceto em opções cujo tipo o autor mudou.
+Importe a nova versão do mesmo jeito. Se a biblioteca tem um mod com o mesmo id, a nova versão o substitui, e a notificação mostra os números da versão antiga e da nova. Valores das opções e teclas ficam, exceto em opções cujo tipo o autor mudou.
 
 ### Pelo GitHub {#from-github}
 
-Um mod pode indicar um repositório do GitHub. O Obsidian pergunta ao GitHub por novas versões desses mods ao iniciar, a menos que tenha perguntado nas últimas seis horas, e quando pedido:
+Mods podem indicar um repositório do GitHub. Para esses mods, o Obsidian pergunta ao GitHub por novas versões quando pedido, e ao iniciar, a menos que tenha perguntado nas últimas seis horas:
 
 - **Procurar atualizações de todos**, um ícone no topo da aba Mods, pergunta sobre cada um desses mods.
 - **Procurar atualizações**, na barra no rodapé da lista, pergunta sobre os mods marcados.
 
-Um mod com uma nova versão a mostra em dourado na coluna Versão, e **Atualizar para** nos detalhes. Um clique em qualquer um mostra a nova versão e um link para o changelog, depois pede confirmação. O botão dourado com um número, no topo da aba Mods, instala de uma vez todas as atualizações pendentes. Só releases estáveis com versão maior são oferecidas, e nada instala sem um clique. Aplique depois para pôr as novas versões no jogo.
+Quando um mod tem uma nova versão, a coluna Versão a mostra em dourado, e os detalhes mostram **Atualizar para**. Um clique em qualquer um mostra a nova versão e um link para o changelog, depois pede confirmação. O botão dourado com um número, no topo da aba Mods, instala de uma vez todas as atualizações pendentes. Só releases estáveis com versão maior são oferecidas, e nada instala sem um clique. Aplique depois para pôr as novas versões no jogo.
 
 A aba Versões nos detalhes lista cada release, por canal, com o que cada uma mudou, e instala qualquer uma, inclusive as mais antigas ([Canais](wiki:sharing#channels)).
 

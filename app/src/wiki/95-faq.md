@@ -7,13 +7,13 @@ pin: faq
 
 ## Playing
 
-### Can a mod get a player banned? {#will-a-mod-get-me-banned}
+### Can mods get players banned? {#will-a-mod-get-me-banned}
 
-HELLDIVERS has no anti-cheat, and Obsidian never writes over a game file. Session mods stay out of the Galactic War, and in a public lobby they switch off while a player there doesn't allow them ([Scopes](wiki:scopes)).
+HELLDIVERS has no anti-cheat, and Obsidian never writes over a game file. Session mods stay out of the Galactic War, and in public lobbies, while a player there doesn't allow them, they switch off ([Scopes](wiki:scopes)).
 
 ### Does playing with friends who don't use Obsidian work? {#can-i-play-with-friends-who-don-t-use-obsidian}
 
-Yes. Session mods don't change who a player finds or who can join. In a friends-only or private lobby they run with anyone, and in a public lobby they switch off while a vanilla player is there. Game files replaced by a session mod can't switch off, so a public lobby hosted with such a mod stays closed to vanilla players. The first load into the ship shows a message that says which case applies ([Playing online](wiki:multiplayer#matchmaking)).
+Yes. Session mods don't change who players find or who can join. In friends-only and private lobbies they run with anyone. In public lobbies, while vanilla players are there, they switch off. Game files replaced by session mods can't switch off, so public lobbies hosted with such mods stay closed to vanilla players. The first load into the ship shows a message that says which case applies ([Playing online](wiki:multiplayer#matchmaking)).
 
 ### Two friends both use Obsidian. Why are the session mods off? {#my-friend-and-i-both-use-obsidian-why-are-my-session-mods-off}
 
@@ -25,7 +25,7 @@ Not while session content is deployed, and not when the content of an expansion 
 
 ### Is the save safe? {#is-my-save-safe}
 
-Before a deploy, Obsidian backs up the save folder when it changed since the last backup. The first backup and the 9 newest are kept, so the save from before any mod stays ([Deploy and purge](wiki:deploy-and-purge#saves)).
+Before each deploy, if the save folder changed since the last backup, Obsidian backs it up. The first backup and the 9 newest are kept, so the save from before any mod stays ([Deploy and purge](wiki:deploy-and-purge#saves)).
 
 ### The bar says Game files changed. What now? {#the-bar-says-game-files-changed-what-now}
 
@@ -51,7 +51,7 @@ The one lower in the list wins. Dragging a mod up or down changes the order ([Lo
 
 ### Is an ultrawide mod needed? {#do-i-need-an-ultrawide-mod}
 
-No. Obsidian Patches removes the black bars on wide screens, and that option starts on. An imported ultrawide patch does the same job.
+No. Obsidian Patches removes the black bars on wide screens, and that option starts on. Imported ultrawide patches do the same job.
 
 ### What is Obsidian Patches? {#what-is-obsidian-patches}
 
@@ -59,7 +59,7 @@ A client mod that comes with Obsidian, made of small fixes that are each an opti
 
 ## Making mods
 
-### Which tools does making a mod take? {#do-i-need-any-tools}
+### Which tools does making mods take? {#do-i-need-any-tools}
 
 A text editor. Obsidian compiles Lua when it deploys ([A first mod](wiki:first-mod)).
 

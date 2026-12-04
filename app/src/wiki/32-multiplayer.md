@@ -8,16 +8,16 @@ summary: Matchmaking, public lobbies, and when session mods run in a lobby.
 
 Client mods run in every lobby. Session mods are held back only in public lobbies, where strangers can join, and only while a player there doesn't allow them. In a lobby set to friends only or private, everyone chose who to play with, so session mods run there with anyone, vanilla players included.
 
-A player allows the session mods of others by running Obsidian with **Block session mods from other players in public lobbies** off, as it is by default ([Guardrails](wiki:guardrails)).
+Players allow the session mods of others by running Obsidian with **Block session mods from other players in public lobbies** off, as it is by default ([Guardrails](wiki:guardrails)).
 
 ## Matchmaking
 
-Session mods don't change who a player finds or who can join. Vanilla players see a modded lobby and can join it, and the other way round. In a public lobby, session mods switch off while a vanilla player is there (see below).
+Session mods don't change who players find or who can join. Vanilla players see modded lobbies and can join them, and the other way round. In public lobbies, while vanilla players are there, session mods switch off (see below).
 
 | Setup | Who matchmaking finds |
 |---|---|
 | No session mods, or session mods that switch off live | Everyone. The lobby shows for everyone, and expansions don't change this |
-| Session mods that can't switch off live | Everyone. While the lobby is public, only Obsidian players can join it, and joining another public lobby works only when the host there runs such content too |
+| Session mods that can't switch off live | Everyone. While the lobby is public, only Obsidian players can join it, and joining other public lobbies works only when the host there runs such content too |
 | Hosting the content of an expansion | The lobby shows only for players who run that expansion, at the same version |
 
 With an expansion deployed, the lobbies of players running the content of that same expansion show too, wherever matchmaking puts the player otherwise.
@@ -42,41 +42,41 @@ Client mods always run. A few examples, from the point of view of player A with 
 | B has vanilla HELLDIVERS | Off |
 | B not blocking, C blocking with a different set | Off: everyone has to allow them |
 
-In a friends-only or private lobby, every row is On. The check runs again whenever someone joins, leaves or changes setup, and when the host changes who can join. Mods switch on and off live, and a session mod can undo what it changed when that happens.
+In friends-only and private lobbies, every row is On. The check runs again whenever someone joins, leaves or changes setup, and when the host changes who can join. Mods switch on and off live, and when that happens, session mods can undo what they changed.
 
 ## Hybrid Scopes
 
-A mod with [Hybrid Scopes](wiki:scopes#hybrid-scopes) follows the same rules, one secondary scope at a time. The session secondary scopes run where session mods run, and the client ones run in any lobby. When the session secondary scopes switch off in a public lobby, the game names them and says the rest keeps working.
+Mods with [Hybrid Scopes](wiki:scopes#hybrid-scopes) follow the same rules, one secondary scope at a time. The session secondary scopes run where session mods run, and the client ones run in any lobby. When the session secondary scopes switch off in public lobbies, the game names them and says the rest keeps working.
 
 | Other players | Camera of A (client secondary scope) | Weapon range of A (session secondary scope) |
 |---|---|---|
 | B runs the same set | On | On |
 | B has vanilla HELLDIVERS | On | Off |
 
-The options of client secondary scopes don't count when Obsidian compares sets, and a secondary scope switched off in the options of the mod counts for nothing.
+The options of client secondary scopes don't count when Obsidian compares sets, and secondary scopes switched off in the mod options count for nothing.
 
 ## Mods every player needs
 
-Some mods only work when everyone has them, such as one that lets more players into a lobby. The author marks those, and they follow a stricter rule: such a mod runs only when every other player runs it too, at the same version and with the same option values, in any lobby, friends only included. Not blocking doesn't count for them. While a player without it is in the lobby, that one mod switches off and the game says so, and the other session mods follow the usual rules.
+Some mods only work when everyone has them, such as mods that let more players into a lobby. The authors mark those, and they follow a stricter rule: these mods run only when every other player runs them too, at the same version and with the same option values, in any lobby, friends only included. Not blocking doesn't count for them. While a player without one of them is in the lobby, that mod switches off and the game says so, and the other session mods follow the usual rules.
 
 > [!TIP]
-> Option values the author marks as personal, such as a camera distance, don't count when Obsidian compares sets. A friend with a different camera distance still matches.
+> Option values the author marks as personal, such as a camera distance, don't count when Obsidian compares sets. Friends with a different camera distance still match.
 
 ## Expansions
 
-An [expansion](wiki:scopes#expansions) runs as a client mod until the host starts the content. The start checks every player in the lobby: each has to run the same expansion, at the same version and with the same option values. If someone doesn't, nothing starts and the host learns who. The Guardrails switch doesn't count here.
+[Expansions](wiki:scopes#expansions) run as client mods until the host starts the content. The start checks every player in the lobby: each has to run the same expansion, at the same version and with the same option values. If someone doesn't, nothing starts and the host learns who. The Guardrails switch doesn't count here.
 
-Once the content starts, every game in the lobby follows the host. A player who tries to join without the expansion is turned away, and the host sees the name. Nobody joining or leaving switches the content off for the players already in it. When the host stops the content, or a player leaves the lobby, the expansion is a client mod again for that player.
+Once the content starts, every game in the lobby follows the host. Players who try to join without the expansion are turned away, and the host sees their names. Nobody joining or leaving switches the content off for the players already in it. When the host stops the content, or a player leaves the lobby, the expansion is a client mod again for that player.
 
 ## Mods that can't switch off live
 
-Game files a session mod replaces, listed under `resources` in the manifest of the mod, can't switch off in the middle of a game. While a player with such a mod hosts a public lobby, vanilla players can't join it, and the game tells them the version doesn't match. That player also can't take the content into a public lobby whose host doesn't run such content. Friends-only and private lobbies are open to everyone.
+Game files that session mods replace, listed under `resources` in the manifest, can't switch off in the middle of a game. While a player with such mods hosts a public lobby, vanilla players can't join it, and the game tells them the version doesn't match. That player also can't take the content into a public lobby whose host doesn't run such content. Friends-only and private lobbies are open to everyone.
 
 When a player who blocks session mods ends up in such a public lobby, the loader records a warning in `loader.log`, and the session mods that can switch off stay off. Leave the lobby, or play in a friends-only lobby.
 
 ## The Modded tab {#the-modded-tab}
 
-The multiplayer terminal on the ship has three tabs with Obsidian: **Public**, **Modded** and **Friends**. A host running Obsidian publishes a list of mods with the lobby: the name and version of each session mod and expansion that runs, and of each client mod unless the host hides them with the [Guardrails](wiki:guardrails#the-lobby-list). **Modded** lists only the public lobbies with such a list, and the other tabs mark those lobbies **MODDED**. Selecting one shows the list under **Mods in this lobby**. The list is only information: which mods run once a player is in the lobby follows the rules above.
+The multiplayer terminal on the ship has three tabs with Obsidian: **Public**, **Modded** and **Friends**. Hosts running Obsidian publish a list of mods with the lobby: the name and version of each session mod and expansion that runs, and of each client mod unless the host hides them with the [Guardrails](wiki:guardrails#the-lobby-list). **Modded** lists only the public lobbies with such a list, and the other tabs mark those lobbies **MODDED**. Selecting one shows the list under **Mods in this lobby**. The list is only information: which mods run once a player is in the lobby follows the rules above.
 
 On a Sandbox save the **Public** tab reads **Sandbox Public**, and lists only lobbies of other Sandbox players ([Saves](wiki:saves#the-sandbox-matchmaking-pool)).
 

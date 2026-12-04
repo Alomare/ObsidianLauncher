@@ -19,7 +19,7 @@ As **Proteções**, o botão de escudo na barra no topo da janela, têm quatro i
 **Congelar a progressão da conta** mantém XP e patente, amostras, desbloqueios, melhorias e estatísticas como estavam quando o jogo abriu. Missões, o Arsenal e mods ainda podem mudá-los durante o jogo, mas nada disso é salvo, e o próximo início do jogo parte da mesma conta. Configurações e aparência, como teclas ou o capacete, continuam sendo salvas. O interruptor serve para testar mods, o Trainer ou um novo modo de jogo sem que nada conte.
 
 > [!NOTE]
-> Comprar algo no Arsenal com isto ligado parece funcionar, e é desfeito no próximo salvamento.
+> Com isto ligado, compras no Arsenal parecem funcionar, e são desfeitas no próximo salvamento.
 
 ## A lista de lobbies {#the-lobby-list}
 
@@ -29,7 +29,7 @@ Um lobby hospedado com o Obsidian lista os mods que roda no terminal de multijog
 
 O escudo fica preenchido enquanto **Bloquear mods de sessão de outros jogadores em lobbies públicos**, **Impedir que conquistas sejam desbloqueadas** ou **Congelar a progressão da conta** está ligado, e passar o mouse sobre ele mostra o estado desses três. Na lista de perfis, um escudo marca um perfil com conquistas ou progressão protegidas, e o ícone de jogadores marca um que bloqueia mods de sessão de outros jogadores.
 
-Um perfil compartilhado ou importado mantém os interruptores de conquistas e de progressão, e o Obsidian avisa quando um perfil importado os tem ligados. **Bloquear mods de sessão de outros jogadores em lobbies públicos** fica desligado num perfil importado, para cada jogador escolher.
+Perfis compartilhados e importados mantêm os interruptores de conquistas e de progressão. Quando perfis importados os têm ligados, o Obsidian avisa. **Bloquear mods de sessão de outros jogadores em lobbies públicos** fica desligado em perfis importados, para cada jogador escolher.
 
 ## Sempre ligado {#always-on}
 

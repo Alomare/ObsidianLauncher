@@ -59,7 +59,7 @@ O carregador dá a cada mod uma tabela global chamada `obsidian` com as funçõe
 3. Abra o jogo e depois feche.
 4. Abra os logs com **Abrir logs** na aba Sistema das [Configurações](app:settings) (`ObsidianLauncher\logs` na pasta do jogo). `authorhello-helldiver.log` tem as duas linhas, e `loader.log` mostra o mod começando. O log de um mod tem o nome do id do mod, mantendo só letras, dígitos, `_` e `-`.
 
-Para mudar o mod, edite os arquivos e importe a pasta de novo: um mod com o mesmo id substitui a cópia antiga. Aumente `version` a cada nova release compartilhada.
+Para mudar o mod, edite os arquivos e importe a pasta de novo. Como o id é o mesmo, a nova cópia substitui a antiga. Aumente `version` a cada nova release compartilhada.
 
 > [!TIP]
 > Os mods que vêm com o Obsidian também são mods normais. O Obsidian Patches é um bom exemplo de mod de cliente com opções, e os arquivos estão no [repositório ObsidianPatches](https://github.com/Alomare/ObsidianPatches).

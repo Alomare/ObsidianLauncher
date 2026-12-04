@@ -109,7 +109,7 @@ end
 
 ## 暂停菜单中的选项 {#options-in-the-pause-menu}
 
-需要 Obsidian API 的模组还可以通过 `api.mod_settings` 在游戏中显示设置，位于暂停菜单 **Mods** 下的一个页面中。用 `option = true` 创建的行就是 `obsidian.json` 中同一 id 的选项：它以应用中设置的值开始，在游戏中更改的值会在游戏关闭期间回到当前配置中。[Obsidian API 参考](https://github.com/Alomare/ObsidianAPI/blob/main/REFERENCE.md#your-settings-in-the-pause-menu-apimod_settings)列出了可用的行。
+需要 Obsidian API 的模组还可以通过 `api.mod_settings` 在游戏中显示设置，位于暂停菜单 **Mods** 下的一个页面中。用 `option = true` 创建的行就是 `obsidian.json` 中同一 id 的选项：它以应用中设置的值开始，游戏关闭后，在游戏中更改的值会回到当前配置中。[Obsidian API 参考](https://github.com/Alomare/ObsidianAPI/blob/main/REFERENCE.md#your-settings-in-the-pause-menu-apimod_settings)列出了可用的行。
 
 ## 选择文件的选项 {#options-that-pick-files}
 

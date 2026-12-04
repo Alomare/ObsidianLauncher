@@ -19,6 +19,6 @@ A cor de um perfil aparece no botão **Perfil** e nos interruptores ligados enqu
 
 **Exportar** salva o perfil ativo como um `.zip`. O arquivo guarda as configurações do perfil e uma cópia de cada mod ligado.
 
-**Importar** lê um arquivo desses. Cada mod do arquivo é instalado quando falta na biblioteca ou quando a cópia do arquivo é mais nova. O perfil é adicionado com um nome que não colide com um existente. As proteções da conta vêm junto, e o Obsidian avisa. Bloquear mods de sessão de outros jogadores em lobbies públicos fica desligado, para cada jogador escolher.
+**Importar** lê um arquivo desses. Quando mods do arquivo faltam na biblioteca, ou as cópias do arquivo são mais novas, eles são instalados. O perfil é adicionado com um nome que não colide com um existente. As proteções da conta vêm junto, e o Obsidian avisa. Bloquear mods de sessão de outros jogadores em lobbies públicos fica desligado, para cada jogador escolher.
 
 Um perfil compartilhado é o jeito mais fácil de dar aos amigos o mesmo conjunto de mods de sessão, para que os mods rodem quando o grupo joga junto ([Jogar online](wiki:multiplayer)).

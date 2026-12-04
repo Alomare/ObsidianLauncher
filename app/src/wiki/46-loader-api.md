@@ -27,7 +27,7 @@ In a session mod, the hook calls only the original while the lobby isn't cleared
 
 ### obsidian.wrap(target, method, fn)
 
-The same as `obsidian.hook`, with the same safety if `fn` fails, except that it keeps running while the lobby isn't cleared, and outside the content of an expansion. It's for the way into an expansion, and for a mod whose replaced files can't be switched off either, where a hook going off would leave one game half modded. Anything else should use `obsidian.hook`. Check `obsidian.capabilities.wrap` on an older loader.
+The same as `obsidian.hook`, with the same safety if `fn` fails, except that it keeps running while the lobby isn't cleared, and outside the content of an expansion. Use it for the way into an expansion, and for mods whose replaced files can't be switched off either, where hooks going off would leave one game half modded. Anything else should use `obsidian.hook`. On older loaders, check `obsidian.capabilities.wrap` first.
 
 ### obsidian.on_require(name, fn)
 
@@ -35,7 +35,7 @@ Calls `fn(module)` when the game loads the script `name`, such as `"lua/settings
 
 ### obsidian.on_frame(fn, opts)
 
-Calls `fn` once per frame. Return `true` to stop the calls. The frame functions of a session mod only run in a cleared lobby, and those of an expansion only while the content runs. `opts.secondary_scope` puts the function in a [secondary scope](#hybrid-scopes) of the mod. `opts.always` runs it in any lobby, as `obsidian.wrap` does a hook, for work only this player sees; check `obsidian.capabilities.secondary_scopes` first, since an older loader gates it as before.
+Calls `fn` once per frame. Return `true` to stop the calls. The frame functions of session mods only run in cleared lobbies, and those of expansions only while the content runs. `opts.secondary_scope` puts the function in a [secondary scope](#hybrid-scopes) of the mod. `opts.always` runs it in any lobby, as `obsidian.wrap` does a hook, for work only this player sees; check `obsidian.capabilities.secondary_scopes` first, since an older loader gates it as before.
 
 ### obsidian.after_startup(fn)
 
@@ -77,19 +77,19 @@ These do nothing. The save belongs to the player, so Obsidian holds back none of
 
 ### obsidian.guardrails()
 
-What the player chose in **Guardrails** for this launch, as `{ consent, block_achievements, freeze_progress }`, where `consent` is false while the player blocks other players' session mods in a public lobby. A mod can read them, for example to tell the player their account is frozen. Only the player can change them, and the loader enforces them under every mod ([Guardrails](wiki:guardrails)).
+What the player chose in **Guardrails** for this launch, as `{ consent, block_achievements, freeze_progress }`, where `consent` is false while the player blocks other players' session mods in a public lobby. Mods can read them, for example to tell the player their account is frozen. Only the player can change them, and the loader enforces them under every mod ([Guardrails](wiki:guardrails)).
 
 ### obsidian.war()
 
-The custom war from [Commander](wiki:commander) this launch plays, as `{ id, model }`, where `model` is `"vanilla"` or `"enhanced"`; `nil` on the official war. The companion mod of an Enhanced war reads it to know when to act. Check `obsidian.capabilities.war` first: an older loader has no such call.
+The custom war from [Commander](wiki:commander) this launch plays, as `{ id, model }`, where `model` is `"vanilla"` or `"enhanced"`; `nil` on the official war. The companion mod of an Enhanced war reads it to know when to act. Check `obsidian.capabilities.war` first: older loaders have no such call.
 
 ### obsidian.on_session(fn, opts)
 
-Calls `fn(on)` whenever the loader switches this mod on or off, so the mod can undo what other players would see. A mod marked `every_player` also hears when a player who doesn't run it comes or goes. An expansion hears `true` when the content starts and `false` when it ends, in every game in the lobby, and so does a library that only expansions require. With `opts.secondary_scope`, `fn` hears only the switch of that [secondary scope](#hybrid-scopes): a client one never switches off.
+Calls `fn(on)` whenever the loader switches this mod on or off, so the mod can undo what other players would see. Mods marked `every_player` also hear when players who don't run them come or go. An expansion hears `true` when the content starts and `false` when it ends, in every game in the lobby, and so does a library that only expansions require. With `opts.secondary_scope`, `fn` hears only the switch of that [secondary scope](#hybrid-scopes): a client one never switches off.
 
 ### Hybrid Scopes {#hybrid-scopes}
 
-A mod with [`secondary_scopes`](wiki:manifest#hybrid-scopes) tags each registration with the secondary scope it belongs to, as the last argument of `obsidian.hook`, `obsidian.on_frame`, `obsidian.keybind` and `obsidian.on_session`:
+Mods with [`secondary_scopes`](wiki:manifest#hybrid-scopes) tag each registration with the secondary scope it belongs to, as the last argument of `obsidian.hook`, `obsidian.on_frame`, `obsidian.keybind` and `obsidian.on_session`:
 
 ```lua
 local view = { secondary_scope = "view" }
@@ -105,7 +105,7 @@ The code of a client secondary scope runs in any lobby, the code of a session on
 
 ## Expansions {#expansions}
 
-For a mod with `"scope": "expansion"` ([Writing an expansion](wiki:session-mods#expansions)). Check `obsidian.capabilities.expansion` first: an older loader doesn't have these.
+For mods with `"scope": "expansion"` ([Writing an expansion](wiki:session-mods#expansions)). Check `obsidian.capabilities.expansion` first: older loaders don't have these.
 
 ### obsidian.expansion.start()
 
@@ -127,7 +127,7 @@ The text `key` from the `locales` folder of the mod, in the language of the game
 
 ### obsidian.language()
 
-The language the game runs in, by those same names, such as `"ru"`. `"en"` for a language Obsidian doesn't know. Check `obsidian.capabilities.language` on an older loader.
+The language the game runs in, by those same names, such as `"ru"`. `"en"` for languages Obsidian doesn't know. On older loaders, check `obsidian.capabilities.language` first.
 
 ### obsidian.game_text(key, words)
 
@@ -153,7 +153,7 @@ What the `entry` script of another mod returned, or `nil` when that mod isn't ru
 
 ### obsidian.scope()
 
-How the calling mod runs in this deploy: `"client"`, `"session"`, `"hybrid"` (a session mod with a client and a session secondary scope on, [Hybrid Scopes](#hybrid-scopes)) or `"expansion"`. A library gets `"client"` or `"session"`, and `"session"` when an expansion requires it, so the library sets up what the expansion may use ([Writing a library](wiki:session-mods#libraries)).
+How the calling mod runs in this deploy: `"client"`, `"session"`, `"hybrid"` (a session mod with a client and a session secondary scope on, [Hybrid Scopes](#hybrid-scopes)) or `"expansion"`. Libraries get `"client"` or `"session"`, and `"session"` when an expansion requires them, so the library sets up what the expansion may use ([Writing a library](wiki:session-mods#libraries)).
 
 ### obsidian.caller()
 
@@ -349,7 +349,7 @@ obsidian.ui.font("title", { path = "mymod/fonts/title", size = 32 })
 kit:text("HELLDIVERS", 100, 200, { font = "title" })
 ```
 
-`size` is the size a text gets when it doesn't ask for one. The answer is `false` for a font the deploy doesn't have, and a text naming it gets the debug font. It has to be in the boot bundle, because a gui that lists a material that isn't loaded can stop the game. Text stays sharp up to the size you baked, 48 by default, and a letter the font lacks comes from `"chat"`. Check the font license: a bake is a modified version, so a font with a reserved name can't keep that name.
+`size` is the size a text gets when it doesn't ask for one. The answer is `false` for fonts the deploy doesn't have, and texts naming them get the debug font. It has to be in the boot bundle, because a gui that lists a material that isn't loaded can stop the game. Text stays sharp up to the size you baked, 48 by default, and a letter the font lacks comes from `"chat"`. Check the font license: a bake is a modified version, so a font with a reserved name can't keep that name.
 
 ### obsidian.ui.art(name, opts)
 
@@ -387,7 +387,7 @@ Values a player should be able to edit in the save editor go in the [`save_edito
 
 ## Version and features
 
-`obsidian.version` is the API version, `1` today. A mod that needs a newer API sets `loader_api` in `obsidian.json`, and older loaders refuse to start it.
+`obsidian.version` is the API version, `1` today. Mods that need a newer API set `loader_api` in `obsidian.json`, and older loaders refuse to start them.
 
 `obsidian.capabilities` is a read-only table of what the running loader supports, one entry per feature: `hook`, `wrap`, `on_require`, `on_frame`, `on_session`, `after_startup`, `settings`, `keybind`, `keybind_held`, `keybind_modes`, `input_modes`, `pad_binds`, `session`, `guardrails`, `war`, `scope`, `text`, `log`, `profiler`, `module`, `import`, `caller`, `info`, `menu`, `toast`, `notify`, `storage`, `save_data`, `ui`, `expansion`, `language`, `game_text`, `secondary_scopes` (also `parts`, the older name). Test a feature by name before using one that came later:
 
@@ -401,5 +401,5 @@ end
 
 - An error at startup switches the mod off for this session and writes the error to `loader.log`. Mods that require it don't start either.
 - Errors in hooks and callbacks are logged at most three times per place, so a broken frame function can't flood the log.
-- A mod that keeps failing is switched off for the rest of the session.
+- Mods that keep failing are switched off for the rest of the session.
 - If the game crashes while a mod starts, the app names that mod at the next launch.

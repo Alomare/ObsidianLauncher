@@ -18,7 +18,7 @@ As proteções impedem que mods bem-comportados prejudiquem outros jogadores por
 
 Tudo roda no PC do jogador, então uma pessoa que quer trapacear pode escrever um script que ignora o carregador por completo. Nenhum gerenciador de mods impede isso. Um mod também pode quebrar as regras por engano ou de propósito, dizendo-se mod de cliente enquanto muda o jogo compartilhado, ou mudando o código do jogo diretamente, sem os ganchos do carregador, de modo que o carregador não consegue desligar a mudança.
 
-Quando um mod começa, o carregador compara o jogo antes e depois e escreve uma linha por mod no log do carregador, listando o que o mod adicionou ou substituiu fora do carregador. Essa linha é onde olhar quando um mod se comporta mal.
+Quando mods começam, o carregador compara o jogo antes e depois e escreve uma linha por mod no log do carregador, listando o que cada mod adicionou ou substituiu fora do carregador. Quando um mod se comporta mal, essa linha é onde olhar.
 
 Um mod que escrevesse os arquivos de save por conta própria, de fora do código do jogo, poderia contornar **Congelar a progressão da conta**. O Obsidian faz backup do save antes de cada aplicação ([Aplicar e limpar](wiki:deploy-and-purge#saves)).
 

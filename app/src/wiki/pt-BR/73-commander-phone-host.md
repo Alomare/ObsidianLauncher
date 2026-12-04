@@ -28,11 +28,11 @@ Deixe o Obsidian aberto com o servidor da guerra rodando. Mantenha o celular no 
 
 Os dados móveis quase sempre põem o celular atrás de um endereço dividido com outros clientes (CGNAT), onde nenhum redirecionamento de porta chega. O Tailscale funciona nos dados móveis e no Wi-Fi, e acompanha o celular entre redes, então o endereço que os jogadores digitaram continua valendo.
 
-**Internet** com redirecionamento de porta ou túnel também funciona num celular no Wi-Fi de casa, do mesmo jeito que num PC ([Compartilhar uma guerra](wiki:commander-sharing)).
+Quando o celular está no Wi-Fi de casa, **Internet** com redirecionamento de porta ou túnel também funciona, do mesmo jeito que num PC ([Compartilhar uma guerra](wiki:commander-sharing)).
 
 ## Jogar no celular {#playing-on-the-phone}
 
-O celular também pode jogar a guerra, como qualquer anfitrião. Escolha a guerra no menu ao lado de **Jogar** e abra o jogo pelo Obsidian. Uma conta Steam roda o jogo num aparelho por vez, então um celular conectado à mesma conta de um PC joga no modo offline da Steam, ou não joga enquanto esse PC joga.
+O celular também pode jogar a guerra, como qualquer anfitrião. Escolha a guerra no menu ao lado de **Jogar** e abra o jogo pelo Obsidian. Contas Steam rodam o jogo num aparelho por vez. Então, quando o celular está conectado à mesma conta de um PC, ele joga no modo offline da Steam, ou não joga enquanto esse PC joga.
 
 ## Levar a guerra de volta {#moving-the-war-back}
 

@@ -33,6 +33,6 @@ O Obsidian funciona com controle além do mouse. Mover o analógico esquerdo mos
 | Gatilhos | A aba principal anterior e a próxima |
 | Botões de ombro | A aba anterior e a próxima da página ou janela |
 
-**Imagens dos botões** escolhe **Automático**, **Xbox**, **PlayStation** ou **Nintendo**. **Automático** mostra as do controle em uso, inclusive os botões do Steam Deck. Um controle pode chegar ao Obsidian como outro tipo, como um controle PlayStation pelo Steam Input, e então mostra imagens de Xbox: escolha o conjunto certo à mão. **Velocidade do cursor** define a rapidez com que o analógico esquerdo move o cursor.
+**Imagens dos botões** escolhe **Automático**, **Xbox**, **PlayStation** ou **Nintendo**. **Automático** mostra as do controle em uso, inclusive os botões do Steam Deck. Controles podem chegar ao Obsidian como outro tipo, como controles PlayStation pelo Steam Input. Então aparecem imagens de Xbox: escolha o conjunto certo à mão. **Velocidade do cursor** define a rapidez com que o analógico esquerdo move o cursor.
 
 O Obsidian só vê um controle enquanto a janela está em primeiro plano, e só depois do primeiro botão apertado. As imagens dos botões são do pacote Input Prompts, de Kenney (kenney.nl).

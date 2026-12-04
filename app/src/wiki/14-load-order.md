@@ -10,22 +10,22 @@ When two enabled mods change the same game resource, the one lower in the list w
 
 ## Conflicts
 
-A warning sign on a row means the mod shares resources with another enabled mod. A yellow sign means this mod overrides files of another, and a grey sign means another mod overrides some files of this one. Hover over the sign to see which mods and how many files, or click it for the full list in the details.
+When a mod shares resources with other enabled mods, a warning sign shows on the row. A yellow sign means this mod overrides files of others, and a grey sign means other mods override some files of this one. Hover over the sign to see which mods and how many files, or click it for the full list in the details.
 
-A conflict is often fine. Two mods may change the same script on purpose, and the order decides which version reaches the game. When the result looks wrong in game, try the other order first.
+Conflicts are often fine. Two mods may change the same script on purpose, and the order decides which version reaches the game. When the result looks wrong in game, try the other order first.
 
-Conflicts count only the resources a mod would deploy with the options chosen, so an option that is off never causes one. The lists that tell the game which units exist are an exception: mods that add a new weapon or unit each change them, and Obsidian merges those lists, so such mods work together in any order.
+Conflicts count only the resources a mod would deploy with the options chosen, so options that are off never cause one. The lists that tell the game which units exist are an exception: mods that add new weapons or units each change them, and Obsidian merges those lists, so such mods work together in any order.
 
 ## Sort Mods
 
-A mod can ask for a place in the load order: first, last, before or after other mods, or before or after every mod that replaces game files. A new mod takes the place it asks for when it joins a profile. After that the order belongs to the player, until **Sort Mods**, the button right after the profile at the top of the Mods tab, puts the whole list back in line with the requests.
+Mods can ask for a place in the load order: first, last, before or after other mods, or before or after every mod that replaces game files. When new mods join a profile, they take the place they ask for. After that the order belongs to the player, until **Sort Mods**, the button right after the profile at the top of the Mods tab, puts the whole list back in line with the requests.
 
 Nothing moves before **Apply**. The window lists the new order with each moved mod marked, the old and new place, and the reason; hovering over a reason that mentions files shows them. After Apply, **Undo** in the bar at the foot of the list puts the old order back.
 
 - Mods that ask for nothing keep their order, and as few mods move as possible.
 - When two orders move as many mods, the one that loses fewer files wins. The later mod takes a shared file whole, so the mod with fewer files goes later and overwrites a smaller part of the other.
 - Requests that can't all hold, such as two mods that both ask to load last, aren't guessed at. Those mods stay in place, listed under **Not moved** for ordering by hand.
-- Mods in a locked folder don't move, and no mod goes inside a locked folder. A mod that lands inside another folder joins it.
+- Mods in a locked folder don't move, and no mod goes inside a locked folder. Mods that land inside another folder join it.
 
 ## Folders
 

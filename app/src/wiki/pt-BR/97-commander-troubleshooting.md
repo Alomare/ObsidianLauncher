@@ -10,13 +10,13 @@ Confira estes pontos primeiro no PC do anfitrião. **Share**, na tela da guerra,
 
 Quando tudo isso está certo e a lista continua vazia, a rede pode estar impedindo os dispositivos de se verem. Digite o endereço local do anfitrião em **Em outra rede**, dentro de **Entrar em guerra**, como `192.168.1.20:17494`, usando o endereço IPv4 que `ipconfig` mostra no PC do anfitrião e a porta que Share mostra ([LAN](wiki:commander-sharing#lan)).
 
-Um aviso do firewall respondido com Cancelar bloqueia o servidor da guerra até a regra mudar: na Segurança do Windows, abra **Firewall e proteção de rede**, depois **Permitir um aplicativo pelo firewall**, e marque **Privada** para `commander-server.exe`.
+Quando o aviso do firewall foi respondido com Cancelar, o servidor da guerra fica bloqueado até a regra mudar: na Segurança do Windows, abra **Firewall e proteção de rede**, depois **Permitir um aplicativo pelo firewall**, e marque **Privada** para `commander-server.exe`.
 
 ## "Nenhuma guerra respondeu nesse endereço" {#no-war-answered-at-that-address}
 
 **Encontrar guerras**, em **Em outra rede** dentro de **Entrar em guerra**, não trouxe nenhuma guerra. No lado do anfitrião, confira se **Internet** está ligado em Share (ele também desliga quando o Obsidian fecha), se o roteador redireciona para o PC do anfitrião a porta TCP que Share mostra, e se o endereço é o público atual. No lado do jogador, confira a porta depois dos dois-pontos e o código de convite: depois de **New Code**, só o código novo funciona.
 
-O redirecionamento de porta falha sem erro quando o provedor divide um endereço público entre muitas casas (CGNAT). O endereço público na página de status do roteador então difere do que um site de "qual é meu IP" mostra. Um [túnel](wiki:commander-sharing#tunnel) ou uma [VPN](wiki:commander-sharing#vpn) funciona nessas conexões. Por um túnel, confira se o programa de túnel está rodando no PC do anfitrião, aponta para `127.0.0.1` e a porta que Share mostra, e ainda tem o endereço que os amigos digitaram.
+Quando o provedor divide um endereço público entre muitas casas (CGNAT), o redirecionamento de porta falha sem erro. O endereço público na página de status do roteador então difere do que um site de "qual é meu IP" mostra. Um [túnel](wiki:commander-sharing#tunnel) ou uma [VPN](wiki:commander-sharing#vpn) funciona nessas conexões. Por um túnel, confira se o programa de túnel está rodando no PC do anfitrião, aponta para `127.0.0.1` e a porta que Share mostra, e ainda tem o endereço que os amigos digitaram.
 
 ## O jogo mostra a guerra como offline {#the-game-shows-the-war-as-offline}
 

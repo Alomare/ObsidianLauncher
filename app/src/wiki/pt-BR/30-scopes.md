@@ -55,11 +55,11 @@ Um mod que pede para rodar só enquanto todos os jogadores o rodam (`every_playe
 
 ## No app {#in-the-app}
 
-Cada linha da lista de mods tem um losango para o escopo: preto para não especificado, verde para cliente, vermelho para sessão, branco para biblioteca (cinza no tema claro) e amarelo para expansão. Um mod híbrido tem um losango dividido em dois, verde à esquerda e vermelho à direita. Passar o mouse sobre ele mostra o nome do escopo e o que ele significa, com uma etiqueta WIKI: um clique abre esta página naquele escopo. Os detalhes de cada mod também citam o escopo, e a aba Sobre termina com a lista de escopos de um mod que tem mais de um, marcando o que estiver desligado.
+Cada linha da lista de mods tem um losango para o escopo: preto para não especificado, verde para cliente, vermelho para sessão, branco para biblioteca (cinza no tema claro) e amarelo para expansão. Um mod híbrido tem um losango dividido em dois, verde à esquerda e vermelho à direita. Passar o mouse sobre ele mostra o nome do escopo e o que ele significa, com uma etiqueta WIKI: um clique abre esta página naquele escopo. Os detalhes de cada mod também citam o escopo, e, para mods com mais de um escopo, a aba Sobre termina com a lista de escopos, marcando os que estiverem desligados.
 
 ## Quem decide o escopo {#who-decides-the-scope}
 
-O autor do mod o declara no arquivo `obsidian.json`, e o Obsidian o impõe. Os ganchos de um mod de sessão desligam sozinhos quando o lobby não está liberado, e os ganchos de uma expansão ficam desligados até o conteúdo começar, então o autor não escreve nada disso ([Escrever mods de sessão](wiki:session-mods)).
+O autor do mod o declara no arquivo `obsidian.json`, e o Obsidian o impõe. Quando o lobby não está liberado, os ganchos de mods de sessão desligam sozinhos, e os ganchos de uma expansão ficam desligados até o conteúdo começar, então o autor não escreve nada disso ([Escrever mods de sessão](wiki:session-mods)).
 
 > [!WARNING]
 > Um escopo é uma promessa do autor. Um mod que se diz de cliente mas muda o jogo compartilhado quebra as regras, e o Obsidian nem sempre consegue perceber. [O que as proteções não fazem](wiki:honest-limits) trata disso.

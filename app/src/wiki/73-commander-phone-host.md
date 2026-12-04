@@ -5,7 +5,7 @@ summary: A war server that stays on, from an Android phone with DroidDeck, reach
 wiki: commander
 ---
 
-A war only moves while the host runs Obsidian, so a war hosted on a gaming PC stops whenever that PC is off. An Android phone with DroidDeck can be the host instead: it runs the Linux version of Obsidian and the Commander package, draws little power on a charger, and keeps the war open while every player PC is off. Players join it from Obsidian as they would join any other host.
+Wars only move while the host runs Obsidian, so wars hosted on a gaming PC stop whenever that PC is off. Android phones with DroidDeck can be the host instead: they run the Linux version of Obsidian and the Commander package, draw little power on a charger, and keep the war open while every player PC is off. Players join it from Obsidian as they would join any other host.
 
 > [!NOTE]
 > DroidDeck runs Linux x86 apps on Android through translation. Obsidian and the war server run there, more slowly than on a PC, so expect the war screens to respond slowly. The war server itself does little work between missions.
@@ -29,11 +29,11 @@ Leave Obsidian open with the war server running. Keep the phone on a charger, an
 
 Mobile data almost always puts the phone behind an address shared with other customers (CGNAT), where no port forward reaches it. Tailscale works on mobile data and on Wi-Fi alike, and it follows the phone between networks, so the address players typed keeps working.
 
-**Internet** with a port forward or a tunnel also works on a phone on home Wi-Fi, the same way as on a PC ([Sharing a war](wiki:commander-sharing)).
+When the phone is on home Wi-Fi, **Internet** with a port forward or a tunnel also works, the same way as on a PC ([Sharing a war](wiki:commander-sharing)).
 
 ## Playing on the phone
 
-The phone can also play the war, like any host. Pick the war with the menu beside **Play** and start the game from Obsidian. A Steam account can run the game on one device at a time, so a phone signed in to the same account as a PC plays in Steam offline mode, or not while that PC plays.
+The phone can also play the war, like any host. Pick the war with the menu beside **Play** and start the game from Obsidian. Steam accounts can run the game on one device at a time. So when the phone is signed in to the same account as a PC, it plays in Steam offline mode, or not while that PC plays.
 
 ## Moving the war back
 

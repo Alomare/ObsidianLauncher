@@ -4,7 +4,7 @@ group: Making mods
 summary: Every field of the file that describes a mod.
 ---
 
-`obsidian.json` sits at the top of the mod folder, or at the top of the `.zip`. Obsidian checks it on import and says which field is wrong when something doesn't fit.
+`obsidian.json` sits at the top of the mod folder, or at the top of the `.zip`. Obsidian checks it on import. When something doesn't fit, it says which field is wrong.
 
 ## A full example
 
@@ -37,22 +37,22 @@ summary: Every field of the file that describes a mod.
 |---|---|---|
 | `obsidian` | yes | The format version. Always `1` for now. |
 | `id` | yes | Permanent id: 1 to 64 of `a-z`, `0-9`, `.`, `_` and `-`, starting with a letter or digit. Use `yourname.mod-name`. |
-| `version` | yes | A version number such as `1.2.0` (semantic versioning). A higher version replaces a lower one on import. |
+| `version` | yes | A version number such as `1.2.0` (semantic versioning). On import, higher versions replace lower ones. |
 | `name` | yes | The mod name by language. English (`en`) is required. |
 | `description` | no | One or two sentences by language, shown under the name. |
 | `authors` | no | A list of names. |
 | `image` | no | A square PNG, JPG or WebP inside the mod folder, up to 4 MB. |
 | `source` | no | The web address of the mod, shown in the details. A GitHub repository such as `https://github.com/author/mod` also lets players update the mod from the app ([Sharing a mod](wiki:sharing#updates)). |
 | `scope` | no | `client`, `session`, `expansion` or `library` ([Scopes](wiki:scopes)). Missing or unknown makes the mod unspecified, which runs as a client mod, or as a session mod with `every_player`. |
-| `every_player` | no | `true` for a mod that only works when every player in the lobby runs it ([Mods every player needs](wiki:session-mods#every-player)). Not for client mods or expansions. |
+| `every_player` | no | `true` for mods that only work when every player in the lobby runs them ([Mods every player needs](wiki:session-mods#every-player)). Not for client mods or expansions. |
 | `secondary_scopes` | no | Code, options and files that run with a scope other than `scope` ([Hybrid Scopes](#hybrid-scopes)). Not for libraries. |
 | `entry` | no | The Lua script the loader starts. Mods that only replace game files leave it out. |
 | `modules` | no | More `.lua` files beside `entry`, which the mod loads with `obsidian.module`. Paths inside the mod folder. |
-| `requires` | no | Ids of mods this one needs. They start first. A mod whose requirement is missing or off still deploys and starts, `obsidian.import` of that mod gives `nil`, and the Mods tab marks the mod with a broken chain that opens the Dependencies tab. |
+| `requires` | no | Ids of mods this one needs. They start first. When a requirement is missing or off, the mod still deploys and starts, `obsidian.import` of that requirement gives `nil`, and the Mods tab marks the mod with a broken chain that opens the Dependencies tab. |
 | `load` | no | Where the mod asks to sit in the load order: `"first"`, `"last"`, or an object with more requests ([Load order requests](#load-order-requests)). |
 | `load_after` | no | Ids of mods this one asks to load after. The same as `after` inside `load`, kept for mods written before it. |
 | `loader_api` | no | The version of the [Loader API](wiki:loader-api) the mod needs. `1` when left out. |
-| `min_obsidian` | no | The oldest Obsidian the mod works with, such as `"1.1.0"`. An older one refuses the mod and asks the player to update. Obsidian before 1.1 doesn't read it. |
+| `min_obsidian` | no | The oldest Obsidian the mod works with, such as `"1.1.0"`. Older versions refuse the mod and ask the player to update. Obsidian before 1.1 doesn't read it. |
 | `options` | no | Settings players change in the app ([Options and keys](wiki:options-and-keys)). |
 | `option_groups` | no | Headings that fold, to sort the options under ([Option groups](wiki:options-and-keys#option-groups)). |
 | `option_previews` | no | Pictures of the option values, from SVG templates ([Option previews](wiki:options-and-keys#option-previews)). |
@@ -81,15 +81,15 @@ summary: Every field of the file that describes a mod.
 | `before_patches` | `true` to load before every mod that replaces game files (has `resources`). |
 | `after_patches` | `true` to load after every mod that replaces game files. |
 
-A new mod takes the place it asks for when it joins a profile. After that the order the player set stands until the player clicks **Sort Mods** on the Mods tab ([Sort Mods](wiki:load-order#sort-mods)), which moves only the mods that need it. Ids of mods the player doesn't have are skipped, and Sort Mods says so.
+When new mods join a profile, they take the place they ask for. After that the order the player set stands until the player clicks **Sort Mods** on the Mods tab ([Sort Mods](wiki:load-order#sort-mods)), which moves only the mods that need it. Ids of mods the player doesn't have are skipped, and Sort Mods says so.
 
 Ask only for what the mod needs. Two mods that both ask to load last, or that ask to load after each other, can't both have their way: Sort Mods leaves them where they are and tells the player to order them by hand.
 
-Obsidian checks `load` on import: a position other than `first` or `last`, an unknown field, the id of the mod itself, or the same id in `before` and `after` is refused. Obsidian 1.3.1 and earlier read only `"last"`, and list a mod with any other `load` as one that can't be read.
+Obsidian checks `load` on import: a position other than `first` or `last`, an unknown field, the id of the mod itself, or the same id in `before` and `after` is refused. Obsidian 1.3.1 and earlier read only `"last"`, and list mods with any other `load` as unreadable.
 
 ## Hybrid Scopes
 
-`scope` is the primary scope of the mod. `secondary_scopes` lists the scopes that some of the code, options and files run with instead, each `client` or `session` ([Hybrid Scopes](wiki:scopes#hybrid-scopes)). A session mod uses them to keep personal code running in a lobby that isn't cleared; an expansion uses a session secondary scope for code that also runs outside the content, in a cleared lobby.
+`scope` is the primary scope of the mod. `secondary_scopes` lists the scopes that some of the code, options and files run with instead, each `client` or `session` ([Hybrid Scopes](wiki:scopes#hybrid-scopes)). Session mods use them to keep personal code running in lobbies that aren't cleared; expansions use a session secondary scope for code that also runs outside the content, in cleared lobbies.
 
 ```json
 "scope": "session",
@@ -108,9 +108,9 @@ Obsidian checks `load` on import: a position other than `first` or `last`, an un
 | `name`, `description` | Text by language, shown in the details of the mod and in the in-game notice. |
 | `option` | A toggle option of the mod. The secondary scope is on only while that option is on, and changing it needs a deploy. |
 
-Code, options and files name their secondary scope: `opts.secondary_scope` in the [Loader API](wiki:loader-api#hybrid-scopes), `secondary_scope` on an [option](wiki:options-and-keys#options-in-a-secondary-scope) and on a [resource](wiki:resources#hybrid-scopes). In a session mod, anything untagged follows the strictest secondary scope that is on; in an expansion, it stays with the expansion. A secondary scope that is off runs no code, deploys no file and doesn't count for what players compare.
+Code, options and files name their secondary scope: `opts.secondary_scope` in the [Loader API](wiki:loader-api#hybrid-scopes), `secondary_scope` on an [option](wiki:options-and-keys#options-in-a-secondary-scope) and on a [resource](wiki:resources#hybrid-scopes). In a session mod, anything untagged follows the strictest secondary scope that is on; in an expansion, it stays with the expansion. Secondary scopes that are off run no code, deploy no files and don't count for what players compare.
 
-The primary scope is the one an older Obsidian reads, and it runs the whole mod with it, so declare the strictest one there: `session` for a session mod with a session secondary scope, `expansion` for an expansion. Obsidian refuses an id that isn't unique, a scope other than `client` or `session`, a session secondary scope under a primary scope other than `session` or `expansion`, an `option` that isn't a toggle, and a `secondary_scope` tag that names none of them. Obsidian 2.0.0-beta.1 and earlier read the same list under the name `parts`, with `part` as the tag; Obsidian still reads those names.
+Older versions of Obsidian read only the primary scope and run the whole mod with it, so declare the strictest one there: `session` for a session mod with a session secondary scope, `expansion` for an expansion. Obsidian refuses ids that aren't unique, scopes other than `client` or `session`, session secondary scopes under a primary scope other than `session` or `expansion`, `option` values that aren't toggles, and `secondary_scope` tags that name none of them. Obsidian 2.0.0-beta.1 and earlier read the same list under the name `parts`, with `part` as the tag; Obsidian still reads those names.
 
 ## Text in several languages
 
@@ -144,4 +144,4 @@ While the mod is off, the section greys out and the data stays in the save. If t
 
 ## Fields Obsidian doesn't know
 
-Unknown fields are kept and ignored, so a mod written for a later version of Obsidian still imports.
+Unknown fields are kept and ignored, so mods written for later versions of Obsidian still import.

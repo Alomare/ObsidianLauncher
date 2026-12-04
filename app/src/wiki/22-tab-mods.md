@@ -20,18 +20,18 @@ The [Mods](app:mods) tab is the library: every mod Obsidian knows, in load order
 | **Purge** | Takes every Obsidian file out of the game ([Purge](wiki:deploy-and-purge#purge)) |
 | **Deploy** | Puts the enabled mods into the game, and turns green while changes wait ([Deploy](wiki:deploy-and-purge#deploy)) |
 
-In a narrow window the profile name hides, and then Sort Mods, Check All for Updates and Create Folder fold into one **Tools** menu.
+In narrow windows, the profile name hides first, and then Sort Mods, Check All for Updates and Create Folder fold into one **Tools** menu.
 
 ## The list
 
 Each row has a check box, the place in the load order, a switch, the mod, the size, what the last deploy put in the game, the version and the [scope](wiki:scopes). A right click on the header shows or hides the **#**, **Size**, **Deployed** and **Version** columns.
 
 - The switch turns a mod on or off in the active profile. The switch in the header turns every listed mod on or off, except mods in locked folders, and follows the search.
-- An orange broken chain beside a name means a mod it requires is missing or off; a click opens the Dependencies tab ([Requirements](wiki:adding-mods#dependencies)).
-- A warning sign beside a name means the mod changes the same files as another mod; a click shows which ([Conflicts](wiki:load-order#conflicts)).
-- A gold version means a newer one was found; a click installs it.
+- When a required mod is missing or off, an orange broken chain shows beside the name; a click opens the Dependencies tab ([Requirements](wiki:adding-mods#dependencies)).
+- When a mod changes the same files as other mods, a warning sign shows beside the name; a click shows which ([Conflicts](wiki:load-order#conflicts)).
+- When a newer version is found, the version shows in gold; a click installs it.
 - Rows drag to a new place in the [load order](wiki:load-order), and folders group them.
-- Checked mods get a bar at the foot to turn them on or off, check them for updates or remove them. Shift-click checks a range, and the switch of a checked mod turns every checked mod on or off.
+- Checked mods get a bar at the foot to turn them on or off, check them for updates or remove them. Shift-click checks a range. When mods are checked, the switch of any checked mod turns all of them on or off.
 
 A right click on a row or a folder opens a menu with everything else. Mods can also be dropped on the list ([Adding mods](wiki:adding-mods)).
 
@@ -53,7 +53,7 @@ A click on a mod opens the details at the right:
 |---|---|
 | About | The description, the authors and the links |
 | Versions | The releases on GitHub, by channel, and a switch to any of them |
-| Options | The settings of the mod, saved in the profile. Some mods also show settings in the game, under **Mods** in the pause menu, and a value changed there comes back to this tab once the game is closed |
+| Options | The settings of the mod, saved in the profile. Some mods also show settings in the game, under **Mods** in the pause menu, and once the game is closed, values changed there come back to this tab |
 | Keys | The keys and controller inputs of the mod. **Change binds** sets a new key or mouse button, a controller input (one to four buttons held together) and an input mode for each |
 | Files | The files of the mod, and the conflicts with other mods |
 | Dependencies | The mods this one requires, with the state of each, and the mods that require it |

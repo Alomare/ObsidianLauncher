@@ -4,9 +4,9 @@ group: Making mods
 summary: How to change the shared game so the guardrails keep working for you.
 ---
 
-A session mod changes something other players notice: damage, enemies, spawns, missions. The loader decides when such a mod may run ([Playing online](wiki:multiplayer)), and switches it on and off as players come and go. The job of the mod is to make every change through the loader, so the loader can switch it off.
+Session mods change something other players notice: damage, enemies, spawns, missions. The loader decides when such mods may run ([Playing online](wiki:multiplayer)), and switches them on and off as players come and go. The job of each mod is to make every change through the loader, so the loader can switch it off.
 
-A mod whose changes all happen inside content of a separate kind, such as a game mode with a separate mission screen, can be an [expansion](#expansions) instead, and leave every other mission alone.
+Mods whose changes all happen inside content of a separate kind, such as a game mode with a separate mission screen, can be [expansions](#expansions) instead, and leave every other mission alone.
 
 ## Set the scope
 
@@ -18,7 +18,7 @@ Leaving the field out makes the mod unspecified, which runs as a client mod. Onl
 
 ## Change the game through hooks
 
-Hooks of a session mod call the original game code by themselves while the lobby isn't cleared. A mod built only from hooks needs no extra code to be safe:
+While the lobby isn't cleared, hooks of session mods call the original game code by themselves. Mods built only from hooks need no extra code to be safe:
 
 ```lua
 -- Double the damage of every shot, in cleared lobbies only.
@@ -27,7 +27,7 @@ obsidian.hook("Damage", "apply", function(original, target, amount, ...)
 end)
 ```
 
-The same goes for `on_frame` functions and keys: in a lobby that isn't cleared, they don't run.
+The same goes for `on_frame` functions and keys: in lobbies that aren't cleared, they don't run.
 
 ## Undo what stays behind
 
@@ -50,7 +50,7 @@ end)
 
 ## Hybrid Scopes {#hybrid-scopes}
 
-A session mod often has code only this player sees, such as a camera, next to code that changes the shared game. Keep `session` as the primary scope, declare [`secondary_scopes`](wiki:manifest#hybrid-scopes) and tag the code of each, and the personal code keeps running when the lobby stops being cleared:
+Session mods often have code only this player sees, such as a camera, next to code that changes the shared game. Keep `session` as the primary scope, declare [`secondary_scopes`](wiki:manifest#hybrid-scopes) and tag the code of each, and the personal code keeps running when the lobby stops being cleared:
 
 ```json
 "scope": "session",
@@ -68,18 +68,18 @@ obsidian.hook("WeaponSettings", "range", longer_range, { secondary_scope = "weap
 obsidian.on_session(function(on) restore_range(on) end, { secondary_scope = "weapon_range" })
 ```
 
-- A client secondary scope follows the rules of a client mod: only what this player sees, hears or presses. A camera is personal; time scale and gravity are not, even though they run on one machine.
+- Client secondary scopes follow the rules of client mods: only what this player sees, hears or presses. A camera is personal; time scale and gravity are not, even though they run on one machine.
 - When the session secondary scopes switch off, the game tells the player which ones, and that the rest keeps working.
-- A secondary scope with `option` is on only while that toggle is on. With every session secondary scope off, the mod deploys as a client mod, so the player gets Galactic War results back.
-- A library the mod requires runs as a session mod while a session secondary scope is on, and treats the whole mod as a session mod in the calls it guards.
+- Secondary scopes with `option` are on only while that toggle is on. With every session secondary scope off, the mod deploys as a client mod, so the player gets Galactic War results back.
+- Libraries the mod requires run as session mods while a session secondary scope is on, and treat the whole mod as a session mod in the calls they guard.
 - One Lua state holds every secondary scope. Code in a client one can still reach session code directly, so read what session code changed each time instead of keeping a copy.
-- An expansion can declare a session secondary scope too, for code that also runs outside the content in a cleared lobby. Untagged code of an expansion stays with the content.
+- Expansions can declare a session secondary scope too, for code that also runs outside the content in cleared lobbies. Untagged code of expansions stays with the content.
 - [Loader API: Hybrid Scopes](wiki:loader-api#hybrid-scopes) lists the arguments.
 
 ## Things to avoid
 
 - **Replacing globals directly.** `SomeTable.func = mine` keeps running in every lobby, because the loader can't switch it off. The loader log lists such changes for every mod at startup.
-- **Replacing game scripts with resources for gameplay changes.** A replaced script can't be switched off live either. Obsidian accepts it, but in a public lobby with a player who blocks session mods, the change stays in the game while the other session mods switch off.
+- **Replacing game scripts with resources for gameplay changes.** Replaced scripts can't be switched off live either. Obsidian accepts them, but in a public lobby with a player who blocks session mods, the change stays in the game while the other session mods switch off.
 - **Sending custom network messages** to other players outside the game code.
 
 > [!NOTE]
@@ -87,13 +87,13 @@ obsidian.on_session(function(on) restore_range(on) end, { secondary_scope = "wea
 
 ## Writing a library {#libraries}
 
-A mod that exists for other mods to build on can declare itself a library:
+Mods that exist for other mods to build on can declare themselves libraries:
 
 ```json
 "scope": "library"
 ```
 
-On each deploy, Obsidian makes it a session mod if an enabled session mod requires it, directly or through another library. Otherwise it is a client mod. Anything it does as a session mod goes through the usual rules, and it joins the set players compare. A library that replaces game files with `resources` keeps them in both cases, so keep gameplay changes out of those.
+On each deploy, Obsidian makes it a session mod if an enabled session mod requires it, directly or through another library. Otherwise it is a client mod. Anything it does as a session mod goes through the usual rules, and it joins the set players compare. Libraries that replace game files with `resources` keep them in both cases, so keep gameplay changes out of those.
 
 The library code has to work both ways. `obsidian.scope()` says which one this deploy gave, and `obsidian.session.guard` sorts the functions the library hands to other mods. Name the ones that are safe for anyone: reading, undoing, and changes only this player sees or hears. Every other function answers `false, "needs_session"` when the library runs as a client mod, and `false, "not_cleared"` in a lobby that isn't cleared. A function left off the list is refused.
 
@@ -114,14 +114,14 @@ The library itself keeps the real table, so it can still undo what it changed af
 
 ## Mods every player needs {#every-player}
 
-The `consent` of a player tells the mod that the player allows it, not that the player runs it. That is enough for most mods, since the game of the host decides what happens. A mod that only works when every game in the lobby has it, such as one that changes how many players fit in a lobby, can ask for more:
+The `consent` of a player tells the mod that the player allows it, not that the player runs it. That is enough for most mods, since the game of the host decides what happens. Mods that only work when every game in the lobby has them, such as mods that change how many players fit in a lobby, can ask for more:
 
 ```json
 "scope": "session",
 "every_player": true
 ```
 
-Such a mod runs only when every other player runs it too, at the same version and with the same shared option values. Players who only allow it don't count. Obsidian switches it off, and back on, like any session mod, and tells the player why.
+These mods run only when every other player runs them too, at the same version and with the same shared option values. Players who only allow them don't count. Obsidian switches them off, and back on, like any session mod, and tells the player why.
 
 `obsidian.session.cleared()` answers for the mod that asks, and `obsidian.on_session` calls the mod when the switch of that mod changes.
 
@@ -129,7 +129,7 @@ The check runs once a player is in the lobby, and anyone can join first, so leav
 
 ## Writing an expansion {#expansions}
 
-An expansion is content that stands apart from the normal game, such as an arcade mode. Outside the content it counts as a client mod: players keep normal matchmaking, the Galactic War and Proving Grounds. Only the missions the content runs in leave the shared war ([Scopes](wiki:scopes#expansions)).
+Expansions are content that stands apart from the normal game, such as an arcade mode. Outside the content they count as client mods: players keep normal matchmaking, the Galactic War and Proving Grounds. Only the missions the content runs in leave the shared war ([Scopes](wiki:scopes#expansions)).
 
 ```json
 "scope": "expansion",
@@ -194,19 +194,19 @@ The answer is `true`, or `false` and a reason:
 
 ### Players who join
 
-While the content runs, the lobby of the host shows in matchmaking only to players who run the same expansion at the same version. A player who tries to join without it, through an invite or a friend, is turned away before loading in, and the host sees the name. Someone who reaches the mission without it anyway is removed with the kick built into the game, and can come back once the content ends. Players joining or leaving never turn the content off for the players already in it.
+While the content runs, the lobby of the host shows in matchmaking only to players who run the same expansion at the same version. Players who try to join without it, through an invite or a friend, are turned away before loading in, and the host sees their names. Players who reach the mission without it anyway are removed with the kick built into the game, and can come back once the content ends. Players joining or leaving never turn the content off for the players already in it.
 
 ### Libraries an expansion requires
 
-A library that an expansion requires counts as a client mod at deploy, unless a session mod requires it too. `obsidian.scope()` answers `"session"` in it, so the library sets up everything an expansion may use, and the rest of the time it runs as a client library would. While the content runs, the guarded functions of the library work for the expansion, and `obsidian.on_session` tells the library when the content starts and ends, so it can undo what changed. Client mods using the same library still get `"needs_session"` from those functions.
+Libraries that an expansion requires count as client mods at deploy, unless a session mod requires them too. `obsidian.scope()` answers `"session"` in them, so the library sets up everything an expansion may use, and the rest of the time it runs as a client library would. While the content runs, the guarded functions of the library work for the expansion, and `obsidian.on_session` tells the library when the content starts and ends, so it can undo what changed. Client mods using the same library still get `"needs_session"` from those functions.
 
 ### Things to know
 
-- Files replaced with `resources` are in the game all the time, content or not. Keep them to what a client mod could change, such as fonts and images.
-- Shared option values count, as in a session mod. Mark the personal ones `"scope": "client"`.
-- The results of a mission the content ran in never reach the Galactic War, even when the content stops before the results screens. The next mission without the content counts again.
+- Files replaced with `resources` are in the game all the time, content or not. Keep them to what client mods could change, such as fonts and images.
+- Shared option values count, as in session mods. Mark the personal ones `"scope": "client"`.
+- The results of missions the content ran in never reach the Galactic War, even when the content stops before the results screens. The next mission without the content counts again.
 - `min_obsidian` keeps Obsidian 1.1 from deploying the mod, and asks the player to update. Obsidian 1.0 doesn't read it and runs the mod as an unspecified one, so the capability check at the top of the entry script keeps the mod out of the game there.
 
 ## Options in session mods
 
-Every option value counts when Obsidian compares players' sets, unless you mark it `"scope": "client"` or put it in a client secondary scope. The same goes for an expansion. Mark the options that only change what this player sees ([Options and keys](wiki:options-and-keys#personal-options-in-session-mods)).
+Every option value counts when Obsidian compares players' sets, unless you mark it `"scope": "client"` or put it in a client secondary scope. The same goes for expansions. Mark the options that only change what this player sees ([Options and keys](wiki:options-and-keys#personal-options-in-session-mods)).

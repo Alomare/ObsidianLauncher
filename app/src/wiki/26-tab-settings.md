@@ -33,6 +33,6 @@ Obsidian works with a controller as well as a mouse. Moving the left stick shows
 | Triggers | The previous and next main tab |
 | Bumpers | The previous and next tab of the page or dialog |
 
-**Button pictures** picks **Auto**, **Xbox**, **PlayStation** or **Nintendo**. **Auto** shows those of the controller in use, Steam Deck buttons included. A controller can reach Obsidian as another kind, such as a PlayStation controller through Steam Input, and then shows Xbox pictures: pick the right set by hand. **Cursor speed** sets how fast the left stick moves the cursor.
+**Button pictures** picks **Auto**, **Xbox**, **PlayStation** or **Nintendo**. **Auto** shows those of the controller in use, Steam Deck buttons included. Controllers can reach Obsidian as another kind, such as PlayStation controllers through Steam Input. Xbox pictures then show: pick the right set by hand. **Cursor speed** sets how fast the left stick moves the cursor.
 
-Obsidian sees a controller only while the window is in front, and only after the first button press. The button pictures are from the Input Prompts pack by Kenney (kenney.nl).
+Obsidian sees controllers only while the window is in front, and only after the first button press. The button pictures are from the Input Prompts pack by Kenney (kenney.nl).
