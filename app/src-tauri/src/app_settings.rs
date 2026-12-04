@@ -112,15 +112,50 @@ impl AppSettings {
         s
     }
 
+    /// Under gamescope the window fills the screen. Before that, gamescope stretched a 1280x800 window to
+    /// the screen's height, so on a small sharp screen everything at 100 % looks much smaller than it
+    /// did. With no scale chosen yet, this saves the step nearest to that old look: the screen's height
+    /// over 800, from 100 to 200 %. A scale already saved stays.
+    pub fn fit_screen(data: &Path, height: u32) -> std::io::Result<()> {
+        let saved: Option<serde_json::Value> = obsidian_core::paths::json_file::load(&data.join(FILE));
+        if saved.as_ref().is_some_and(|v| v.get("scale").is_some()) {
+            return Ok(());
+        }
+        let mut s = AppSettings::load(data);
+        s.scale = screen_scale(height);
+        s.save(data)
+    }
+
     pub fn save(&self, data: &Path) -> std::io::Result<()> {
         std::fs::create_dir_all(data)?;
         obsidian_core::paths::write_atomic(&data.join(FILE), (serde_json::to_string_pretty(self)? + "\n").as_bytes())
     }
 }
 
+/// The step of `SCALES` nearest to the screen's height over 800, from 100 to 200 %.
+pub fn screen_scale(height: u32) -> u32 {
+    let want = (height as f64 / 800.0 * 100.0).clamp(100.0, 200.0);
+    *SCALES.iter().filter(|&&s| s >= 100).min_by(|a, b| (**a as f64 - want).abs().total_cmp(&(**b as f64 - want).abs())).unwrap()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_screen_takes_the_scale_of_the_old_window_once() {
+        assert_eq!([800, 1080, 1200, 1440, 2160].map(screen_scale), [100, 125, 150, 175, 200]);
+        let t = tempfile::tempdir().unwrap();
+        AppSettings::fit_screen(t.path(), 1200).unwrap();
+        assert_eq!(AppSettings::load(t.path()).scale, 150, "no file: the screen decides");
+        AppSettings::fit_screen(t.path(), 800).unwrap();
+        assert_eq!(AppSettings::load(t.path()).scale, 150, "a saved scale stays");
+        let u = tempfile::tempdir().unwrap();
+        std::fs::write(u.path().join(FILE), r#"{"theme":"light"}"#).unwrap();
+        AppSettings::fit_screen(u.path(), 1440).unwrap();
+        let s = AppSettings::load(u.path());
+        assert_eq!((s.scale, s.theme), (175, Theme::Light), "other settings stay");
+    }
 
     #[test]
     fn defaults_when_missing_or_damaged() {

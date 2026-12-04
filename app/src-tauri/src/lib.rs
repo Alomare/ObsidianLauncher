@@ -94,6 +94,7 @@ pub fn run() {
             if gamescope {
                 if let Ok(Some(monitor)) = window.current_monitor().or_else(|_| window.primary_monitor()) {
                     let _ = window.set_size(*monitor.size());
+                    let _ = app_settings::AppSettings::fit_screen(&data, monitor.size().height);
                 }
                 let _ = window.set_fullscreen(true);
             }
