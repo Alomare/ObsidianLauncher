@@ -6,7 +6,7 @@ summary: 日志、启动时崩溃、无法加载的模组，以及恢复原版�
 
 ## 先恢复原版 {#back-to-vanilla-first}
 
-游戏出现异常时，**清除**会从游戏中移除所有 Obsidian 文件。清除后仍存在的问题不是 Obsidian 造成的，下一步是在 Steam 中验证游戏文件完整性。
+游戏出现异常时，**清除**会从游戏中移除所有 Obsidian 文件。如果问题在清除后仍然存在，就不是 Obsidian 造成的，下一步是在 Steam 中验证游戏文件完整性。
 
 ## 游戏崩溃了 {#the-game-crashed}
 
@@ -17,6 +17,7 @@ summary: 日志、启动时崩溃、无法加载的模组，以及恢复原版�
 ## 模组没有效果 {#a-mod-does-nothing}
 
 - 检查模组是否已启用，以及启用后是否进行过部署。**部署**按钮为绿色表示有待处理的更改。
+- 需要的模组缺失或已停用时，名称旁会出现橙色断链。点击断链，然后安装或启用依赖标签页列出的模组（[依赖](wiki:adding-mods#dependencies)）。
 - 对于会话模组，检查所在的房间：在有原版玩家或有阻止会话模组的玩家的公开房间中，会话模组会关闭（[联机游戏](wiki:multiplayer)）。
 - 查看下面的日志。启动时出错的模组会在那里留下一行错误信息。
 
@@ -26,7 +27,7 @@ summary: 日志、启动时崩溃、无法加载的模组，以及恢复原版�
 
 ## 日志 {#logs}
 
-在 Windows 上，日志位于 `%APPDATA%\Arrowhead\Helldivers\ObsidianLauncher\logs`（Linux 上的文件夹见[文件位置](wiki:how-obsidian-works#where-your-files-are)）。[设置](app:settings)系统标签页中的**打开日志**会打开该文件夹。
+日志位于游戏文件夹中的 `ObsidianLauncher\logs`（例外情况见[文件位置](wiki:how-obsidian-works#where-your-files-are)）。[设置](app:settings)系统标签页中的**打开日志**会打开该文件夹。
 
 | 文件 | 内容 |
 |---|---|

@@ -157,9 +157,31 @@ describe("the Mods list shortcuts", () => {
     invoke.mockResolvedValue(snap([mod("a.alpha", "Alpha"), mod("b.beta", "Beta"), mod("c.alpine", "Alpine")]));
     show();
     clip("paste", "Alpha\nAlpine");
-    const sw = [...document.querySelectorAll<HTMLButtonElement>("button[role='switch']")];
+    const sw = [...document.querySelectorAll<HTMLButtonElement>(".tr button[role='switch']")];
     await act(async () => sw[0].click());
     expect(invoke).toHaveBeenCalledWith("set_enabled", { ids: ["a.alpha", "c.alpine"], on: false });
+  });
+
+  it("the header switch switches every listed mod outside a locked folder", async () => {
+    const mods = [mod("a.alpha", "Alpha"), { ...mod("b.beta", "Beta"), folder: "f" }, { ...mod("c.alpine", "Alpine"), on: false }];
+    const s = { ...snap(mods), folders: [{ id: "f", name: "Kept", color: "#888888", collapsed: false, locked: true }] };
+    invoke.mockResolvedValue(s);
+    mount(<ModsPage snap={s} busy={false} onPurge={() => {}} onDeploy={() => {}} />);
+    const head = document.querySelector<HTMLButtonElement>(".th button[role='switch']")!;
+    expect(head.getAttribute("aria-checked")).toBe("false");
+    await act(async () => head.click());
+    expect(invoke).toHaveBeenCalledWith("set_enabled", { ids: ["a.alpha", "c.alpine"], on: true });
+  });
+
+  it("a mod that lacks a requirement shows a broken chain that opens the Dependencies tab", () => {
+    const s = snap([{ ...mod("a.alpha", "Alpha"), requires: ["z.gone"] }, mod("b.beta", "Beta")]);
+    mount(<ModsPage snap={s} busy={false} onPurge={() => {}} onDeploy={() => {}} />);
+    const icons = document.querySelectorAll<HTMLButtonElement>(".req-ico");
+    expect(icons).toHaveLength(1);
+    expect(icons[0].dataset.tip).toBe(t("app.mods.lacksMissing", "z.gone"));
+    act(() => icons[0].click());
+    expect(document.querySelector(".drawer [role='tab'][aria-selected='true']")?.getAttribute("aria-label")).toBe(t("app.drawer.deps"));
+    expect(document.querySelector(".dep-state.missing")?.textContent).toBe(t("app.drawer.dep.missing"));
   });
 });
 

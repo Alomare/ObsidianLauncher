@@ -335,6 +335,19 @@ pub struct Composition {
     pub unplaced: Vec<String>,
     /// A Sandbox save is selected, so the loader has to be in the game.
     pub sandbox: bool,
+    /// Enabled mods that go in although a mod they require is missing or off: (mod, requirement). They
+    /// start in the game without it (loader core.lua), and the Mods tab shows what they lack.
+    pub unmet: Vec<(String, String)>,
+}
+
+/// The enabled mods of `profile` with a requirement that is not installed and on, each with the first
+/// such requirement. `requires` gives the requirements of an installed, readable mod, None otherwise.
+pub fn unmet_requirements(profile: &Profile, requires: &dyn Fn(&str) -> Option<Vec<String>>) -> Vec<(String, String)> {
+    let on = |id: &str| profile.mods.iter().any(|e| e.enabled && e.id == id) && requires(id).is_some();
+    profile.mods.iter().filter(|e| e.enabled).filter_map(|e| {
+        let needs = requires(&e.id)?;
+        needs.into_iter().find(|r| !on(r)).map(|r| (e.id.clone(), r))
+    }).collect()
 }
 
 /// Everything the game would get, with the data, for a deploy. `contents` is the game's folder of
@@ -408,6 +421,25 @@ fn read_payload(dir: &Path, mod_id: &str, payload: &Payload) -> Result<Read> {
             wrap_resource(&compile(&bytes, &chunk)?)
         }
     }))
+}
+
+/// Refuses a model whose meshes name a geometry or a skin it doesn't have: the game would crash when it
+/// spawns. `planned` is what the game gets, so a broken model under another mod's is left alone.
+fn check_model(planned: &Planned, mods: &[ComposedMod]) -> Result<()> {
+    let read = if planned.load.is_some() { Some(loaded(planned.clone())?) } else { None };
+    let p = read.as_ref().unwrap_or(planned);
+    let bad = std::iter::once(&p.data).chain(p.pieces.iter().map(|x| &x.data)).find_map(|d| match crate::unit_check::check(d) {
+        crate::unit_check::Checked::Bad(b) => Some(b),
+        _ => None,
+    });
+    let Some(bad) = bad else { return Ok(()) };
+    // The file of the resource, or the hash of the model if no resource of the mod that is on has it.
+    let file = mods.iter().find(|m| m.manifest.id == p.owner).and_then(|m| {
+        let on = |r: &&crate::manifest::ResourceSpec| when_matches(&r.when, &m.values) && m.manifest.tag_scope(r.part.as_deref(), &m.values).is_some();
+        m.manifest.resources.iter().filter(on).rfind(|r| (r.type_hash, r.name_hash) == (p.type_hash, p.name_hash))
+    });
+    let file = file.map_or_else(|| format!("#{:016x}", p.name_hash), |r| r.data_path().to_string_lossy().replace('\\', "/"));
+    Err(ObsidianError::BrokenModel { mod_id: p.owner.clone(), file, why: bad.to_string() })
 }
 
 /// `compose_for` with no game.
@@ -887,13 +919,14 @@ fn compose_inner(lib: &Library, profile: &Profile, with_data: bool, contents: Op
     if !with_data || contents.is_some() {
         load_digests(lib.data_dir());
     }
-    let total = profile.mods.iter().filter(|m| m.enabled).count();
-    for (index, entry) in profile.mods.iter().filter(|m| m.enabled).enumerate() {
+    // The manifests of the enabled mods, read once. `Library::broken` reports a mod that can't be read,
+    // and it stays out until it's fixed.
+    let mut read: BTreeMap<String, Manifest> = BTreeMap::new();
+    for entry in profile.mods.iter().filter(|m| m.enabled) {
         let dir = lib.mod_dir(&entry.id);
         if !dir.join(crate::manifest::FILE).is_file() {
             return Err(ObsidianError::ModMissing(entry.id.clone()));
         }
-        // `Library::broken` reports a mod that can't be read, and it stays out until it's fixed.
         let m = match known.and_then(|k| k.get(&entry.id)) {
             Some(m) => m.clone(),
             None => match load_manifest(&dir) {
@@ -901,6 +934,17 @@ fn compose_inner(lib: &Library, profile: &Profile, with_data: bool, contents: Op
                 Err(_) => continue,
             },
         };
+        read.insert(entry.id.clone(), m);
+    }
+    // A mod whose requirement is missing or off still goes in (the player chose it); the Mods tab shows
+    // what it lacks.
+    let unmet = unmet_requirements(profile, &|id| read.get(id).map(|m| m.requires.clone()));
+    let total = profile.mods.iter().filter(|m| m.enabled && read.contains_key(&m.id)).count();
+    let mut index = 0;
+    for entry in profile.mods.iter().filter(|m| m.enabled) {
+        let Some(m) = read.remove(&entry.id) else { continue };
+        let dir = lib.mod_dir(&entry.id);
+        let index = { let i = index; index += 1; i };
         if let Some(tell) = on_mod {
             tell(index, total, &m);
         }
@@ -1053,19 +1097,17 @@ fn compose_inner(lib: &Library, profile: &Profile, with_data: bool, contents: Op
         let resources = chosen.len();
         mods.push(ComposedMod { manifest: m, dir, values, resources, client_resources });
     }
-    if with_data {
-        for c in &mods {
-            if let Some(id) = c.manifest.requires.iter().find(|id| !mods.iter().any(|m| m.manifest.id == **id)) {
-                let (mod_id, requires) = (c.manifest.id.clone(), id.clone());
-                return Err(if lib.mod_dir(id).is_dir() { ObsidianError::MissingRequirement { mod_id, requires } } else { ObsidianError::RequirementNotInstalled { mod_id, requires } });
-            }
-        }
-    }
-    let mut out = Composition { mods, unplaced, sandbox: crate::saves::active_sandbox(lib.data_dir()).is_some(), ..Default::default() };
+    let mut out = Composition { mods, unplaced, unmet, sandbox: crate::saves::active_sandbox(lib.data_dir()).is_some(), ..Default::default() };
     // The game's master, which takes the clips of every recipe with Obsidian's bank beside it (overlay.rs).
     let master = if slots.values().any(|(p, _)| p.recipe.is_some()) { contents.and_then(game_master) } else { None };
     let mut overlaid = Vec::new();
+    let unit = hash_name("unit");
+    // A model is often in several bundles: each one is read once.
+    let mut checked = BTreeSet::new();
     for ((bundle, type_hash, name_hash), (mut planned, earlier)) in slots {
+        if with_data && type_hash == unit && checked.insert((planned.owner.clone(), name_hash, planned.digest)) {
+            check_model(&planned, &out.mods)?;
+        }
         if let Some((table, versions)) = table_versions.get(&(bundle.clone(), name_hash)).filter(|(_, v)| v.len() > 1 && planned.recipe.is_none()) {
             out.bundles.entry(bundle).or_default().extend(merge_table(table, versions, with_data)?);
             continue;
@@ -1230,6 +1272,20 @@ mod tests {
         Profile { mods: ids.iter().map(|(id, on)| ProfileEntry { id: id.to_string(), enabled: *on, folder: None }).collect(), ..Default::default() }
     }
 
+    #[test]
+    fn a_requirement_off_or_missing_is_named_and_the_mod_still_counts() {
+        let p = profile(&[("base", false), ("top", true), ("lone", true), ("ok", true), ("lib", true)]);
+        let requires = |id: &str| match id {
+            "top" => Some(vec!["base".to_string()]),
+            "lone" => Some(vec!["lib".to_string(), "gone".to_string()]),
+            "ok" => Some(vec!["lib".to_string()]),
+            "base" | "lib" => Some(vec![]),
+            _ => None,
+        };
+        let unmet = unmet_requirements(&p, &requires);
+        assert_eq!(unmet, vec![("top".to_string(), "base".to_string()), ("lone".to_string(), "gone".to_string())]);
+    }
+
     fn hex(s: &str) -> Vec<u8> {
         (0..s.len()).step_by(2).map(|i| u8::from_str_radix(&s[i..i + 2], 16).unwrap()).collect()
     }
@@ -1244,6 +1300,64 @@ mod tests {
         assert_eq!(c.bundles["00000000000000aa"][0].data, b"two");
         assert_eq!(c.conflicts.len(), 1);
         assert_eq!((c.conflicts[0].winner.as_str(), c.conflicts[0].losers.clone()), ("second", vec!["first".to_string()]));
+    }
+
+    /// A unit with no geometry, a graph of one node and one mesh that uses this geometry id. Id 1 is
+    /// already one too many.
+    fn broken_unit(geometry: u32) -> Vec<u8> {
+        let mut words = vec![144, 0, 0, 1];
+        words.extend([0u32; 15]);
+        words.extend((0..16).map(|i| if i % 5 == 0 { 1f32.to_bits() } else { 0 }));
+        words.extend([0, 0xABCD_EF01, 1, 0x7f84_df59, 0, geometry, 0, 3]);
+        words.iter().flat_map(|w| w.to_le_bytes()).collect()
+    }
+
+    /// Installs a mod with one model, in two bundles.
+    fn add_model_mod(t: &std::path::Path, lib: &Library, id: &str, payload: &str, bytes: &[u8]) {
+        let d = t.join(format!("stage-{id}"));
+        let json = format!(
+            r##"{{"obsidian":1,"id":"{id}","version":"1.0.0","name":{{"en":"{id}"}},"resources":[
+               {{"type":"unit","name":"test/helmet","bundle":"00000000000000aa",{payload}}},
+               {{"type":"unit","name":"test/helmet","bundle":"00000000000000bb",{payload}}}]}}"##
+        );
+        put(&d, "obsidian.json", json.as_bytes());
+        put(&d, "helmet.unit", bytes);
+        lib.install(&d).unwrap();
+    }
+
+    #[test]
+    fn a_broken_model_stops_the_deploy_and_is_named() {
+        let t = spaced_tempdir();
+        let lib = Library::open(&t.path().join("data")).unwrap();
+        add_model_mod(t.path(), &lib, "whole", r#""data":"helmet.unit""#, &broken_unit(2));
+        add_model_mod(t.path(), &lib, "pieces", r#""variants":[{"lang":0,"data":"helmet.unit"}]"#, &broken_unit(2));
+        for id in ["whole", "pieces"] {
+            let p = profile(&[(id, true)]);
+            let refused = |r: Result<Composition>| match r {
+                Err(ObsidianError::BrokenModel { mod_id, file, why }) => {
+                    assert_eq!((mod_id.as_str(), file.as_str()), (id, "helmet.unit"));
+                    assert!(why.contains("geometry id 2"), "{why}");
+                }
+                other => panic!("{id}: {other:?}"),
+            };
+            refused(compose(&lib, &p));
+            refused(compose_lazy(&lib, &p, None, &|_, _, _| {}));
+            assert!(plan(&lib, &p).is_ok(), "the window still shows the library");
+            assert!(compose(&lib, &profile(&[(id, false)])).is_ok(), "off, it stops nothing");
+        }
+    }
+
+    #[test]
+    fn a_broken_model_under_another_mod_stops_nothing() {
+        let t = spaced_tempdir();
+        let lib = Library::open(&t.path().join("data")).unwrap();
+        add_model_mod(t.path(), &lib, "broken", r#""data":"helmet.unit""#, &broken_unit(2));
+        // Not a unit the check can read: left alone.
+        add_model_mod(t.path(), &lib, "over", r#""data":"helmet.unit""#, b"unreadable");
+        let p = profile(&[("broken", true), ("over", true)]);
+        assert!(compose(&lib, &p).is_ok());
+        assert!(compose_lazy(&lib, &p, None, &|_, _, _| {}).is_ok());
+        assert!(matches!(compose(&lib, &profile(&[("over", true), ("broken", true)])), Err(ObsidianError::BrokenModel { .. })));
     }
 
     #[test]

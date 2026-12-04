@@ -2675,8 +2675,9 @@ dependencies = [
 
 [[package]]
 name = "obsidian-app"
-version = "2.2.0"
+version = "2.3.0"
 dependencies = [
+ "libc",
  "obsidian-core",
  "semver",
  "serde",
@@ -2694,11 +2695,12 @@ dependencies = [
 
 [[package]]
 name = "obsidian-core"
-version = "2.2.0"
+version = "2.3.0"
 dependencies = [
  "assert_cmd",
  "chrono",
  "clap",
+ "crc32fast",
  "flate2",
  "getrandom 0.3.4",
  "minisign-verify",

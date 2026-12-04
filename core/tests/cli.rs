@@ -69,8 +69,9 @@ fn a_legacy_mod_needs_the_original_game_files() {
     assert!(!String::from_utf8(out).unwrap().contains("legacy.my-mod-v2"));
 }
 
-fn settings_path(appdata: &std::path::Path) -> std::path::PathBuf {
-    appdata.join("Arrowhead/Helldivers/ObsidianLauncher/settings.txt")
+/// In the game folder since the game-side files moved there (core settings.rs, game_side_dir).
+fn settings_path(game: &std::path::Path) -> std::path::PathBuf {
+    game.join("ObsidianLauncher/settings.txt")
 }
 
 #[test]
@@ -88,7 +89,7 @@ fn block_public_and_set_write_settings_for_a_starter_mod() {
     assert!(list.contains("[on ] obsidian.qol") && list.contains("[off] obsidian.trainer"), "only Obsidian Patches starts on: {list}");
     run(&["block-public", "on"]).assert().success();
     run(&["set", "obsidian.qol", "skip_intro", "false"]).assert().success();
-    let s = std::fs::read_to_string(settings_path(&appdata)).unwrap();
+    let s = std::fs::read_to_string(settings_path(&game)).unwrap();
     assert!(s.contains("consent\t0\n") && s.contains("option\tobsidian.qol\tskip_intro\ttoggle\t0\n"), "{s}");
     run(&["set", "obsidian.qol", "skip_intro", "7"]).assert().failure();
 }

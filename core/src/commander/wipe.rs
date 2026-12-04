@@ -551,7 +551,7 @@ mod tests {
         state.save(data).unwrap();
         play_war(data, &s, local_war(), None).unwrap();
         play_war(data, &s, lan_war(), None).unwrap();
-        let side = crate::settings::game_side_dir(&w.game.saves_dir);
+        let side = crate::settings::game_side_dir(&w.game);
         put(&side, NAMES_FILE, b"region_bugs_01\tPolaris\n");
         side
     }

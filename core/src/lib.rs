@@ -41,8 +41,10 @@ pub mod saves;
 pub mod settings;
 pub mod sort;
 pub mod starter;
+pub mod steam_shortcut;
 pub mod store;
 pub mod timing;
+pub mod unit_check;
 #[cfg(test)]
 pub(crate) mod testutil;
 pub mod updates;

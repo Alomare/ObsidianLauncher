@@ -8,7 +8,7 @@ Obsidian Trainer is an in-game menu for the character, weapons, stratagems, enem
 
 ## Turning it on
 
-Switch on **Obsidian Trainer** in the Mods list and deploy. Obsidian API, the mod the Trainer is built on, turns on with it. In the game, **F6** opens the menu, and the Trainer pages are in the **Obsidian Trainer** folder on the left. The window and the key come from Obsidian API, so pages of other mods show there too, each mod in a separate folder, and the Keys tab of Obsidian API changes the key.
+Switch on **Obsidian Trainer** in the Mods list and deploy. The Trainer is built on Obsidian API, which is on from the start: keep it on, or the Trainer has no menu. In the game, **F6** opens the menu, and the Trainer pages are in the **Obsidian Trainer** folder on the left. The window and the key come from Obsidian API, so pages of other mods show there too, each mod in a separate folder, and the Keys tab of Obsidian API changes the key.
 
 | Key | What it does |
 |---|---|
@@ -35,13 +35,13 @@ The bottom of the menu shows these keys as keycaps. A row being typed into shows
 
 The window opens where it was last left, at the same size. On the list, Enter or a click opens and closes a folder, and each folder stays as it was left.
 
-The menu blocks the character while open and closes by itself when the game changes screens, such as at the start of a mission. A gamepad can move around the menu, but only F6 opens it.
+The menu blocks the character while open and closes by itself when the game changes screens, such as at the start of a mission. Gamepads can move around the menu, but only F6 opens it.
 
 ## What is in it
 
 - **Player:** god mode, infinite sprint, speed, teleporting, respawning, and owned helmets, armor and capes.
-- **Weapons:** infinite ammo, instant reload, refills, the fire rate, damage, magazine, reload, spread and armor piercing of each weapon the player holds, and any weapon, backpack or perk from the base game or an owned DLC, with the chosen upgrades.
-- **Stratagems:** no cooldowns, unlimited uses, instant call-ins, ignoring no-stratagem zones, any stratagem from the base game or an owned DLC dropped at the cursor, and real flares, Reinforce included. **New stratagem** builds a stratagem from one in the game: a name, code, icon, cooldown, uses and call-in time, and what happens when it lands. Other players see the stratagem it started from, and it comes back at the next launch.
+- **Weapons:** infinite ammo, instant reload, refills, the fire rate, damage, magazine, reload, spread and armor piercing of each weapon the player holds, and any weapon, backpack or perk from the base game or owned DLC, with the chosen upgrades.
+- **Stratagems:** no cooldowns, unlimited uses, instant call-ins, ignoring no-stratagem zones, any stratagem from the base game or owned DLC dropped at the cursor, and real flares, Reinforce included. **New stratagem** builds a stratagem from one in the game: a name, code, icon, cooldown, uses and call-in time, and what happens when it lands. Other players see the stratagem it started from, and it comes back at the next launch.
 - **Vehicles:** speed, turning, armor, no damage and endless exosuit rockets for the vehicle being driven, plus repairs and refills.
 - **Bots:** Helldivers played by this machine, with a HUD slot or as bare bodies past four players. Orders for every bot or each one: follow the player, hold, walk to the cursor, come to the player, fight, face the cursor, shoot, throw, reload, enter a stratagem code the way a player does and throw the flare at the cursor, and call stratagems, plus weapons, backpacks, perks and stratagems to give them. Host only, in a mission.
 - **Spawn:** ammunition, supply crates and pickups on the spot, and flares at the cursor.
@@ -61,7 +61,7 @@ Every option has a description at the bottom of the menu while selected. Spawnin
 - **No changes to the shared war.** Commands that report to the Galactic War are refused, and results stay blocked ([The Galactic War](wiki:galactic-war)).
 
 > [!WARNING]
-> The game has an anti-tamper check that cuts a player off from the network until the game restarts. Obsidian Trainer changes guarded values only the way the game itself does, so it shouldn't trigger. Other tools and hand-made scripts can.
+> The game has an anti-tamper check that cuts players off from the network until the game restarts. Obsidian Trainer changes guarded values only the way the game itself does, so it shouldn't trigger. Other tools and hand-made scripts can.
 
 ## Playing with others
 

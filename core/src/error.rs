@@ -62,6 +62,8 @@ pub enum ObsidianError {
     UnknownOption { mod_id: String, option: String },
     #[error("mod {mod_id}: every resource needs a bundle in this version")]
     BundleRequired { mod_id: String },
+    #[error("the model {file} of mod {mod_id} is broken and would crash the game: {why}")]
+    BrokenModel { mod_id: String, file: String, why: String },
     #[error("a sound bank can't be read: {0}")]
     BadBank(String),
     #[error("the game's list of sounds (timpani_master) can't be read: {0}")]

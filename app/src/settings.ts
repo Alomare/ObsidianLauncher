@@ -15,7 +15,13 @@ function apply(s: AppSettings) {
   store.set(s);
 }
 
-export const DEFAULTS: AppSettings = { theme: "default", scale: 100, text: "normal", motion: null, language: null, updates: "prompt", gameDir: null, askVanillaPlay: true, padGlyphs: "auto", padSpeed: 100 };
+/** Applies the settings again after something they depend on changed (the app found it runs on a handheld). */
+export function reapplySettings() {
+  const s = store.get();
+  if (s) apply({ ...s });
+}
+
+export const DEFAULTS: AppSettings = { theme: "default", scale: 100, text: "normal", folderTint: 70, motion: null, language: null, updates: "prompt", gameDir: null, askVanillaPlay: true, padGlyphs: "auto", padSpeed: 100, warBackup: true };
 
 /** Loads the saved settings. If that fails, or takes long (the first calls after a start can
  *  hang), the window opens with the defaults and takes the saved ones when they arrive. */

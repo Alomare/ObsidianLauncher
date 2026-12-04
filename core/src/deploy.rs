@@ -550,7 +550,7 @@ pub fn deploy(game: &GameInstall, data_dir: &Path, opts: &DeployOptions) -> Resu
         if plan.unplaced.is_empty() && prev.fingerprint.as_deref() == Some(fingerprint(&plan, &profile, &loader_dir)?.as_str()) && intact() {
             let live = loader::settings_for(&lib, &profile)?;
             let digest = settings_digest(&live);
-            settings::write(&settings::game_side_dir(&game.saves_dir), &live)?;
+            settings::write(&settings::game_side_dir(&game), &live)?;
             let settings_changed = prev.settings.as_deref() != Some(digest.as_str());
             if settings_changed {
                 write_state(data_dir, &DeployState { settings: Some(digest), ..prev.clone() })?;
@@ -814,7 +814,7 @@ pub fn deploy(game: &GameInstall, data_dir: &Path, opts: &DeployOptions) -> Resu
     for (old, _) in &aside {
         let _ = std::fs::remove_file(old);
     }
-    let game_side = settings::game_side_dir(&game.saves_dir);
+    let game_side = settings::game_side_dir(&game);
     settings::settle_carry_over(&game_side);
     settings::write(&game_side, &settings)?;
     report.send(1.0, "done", None);
@@ -1000,7 +1000,7 @@ pub fn status(game: &GameInstall, data_dir: &Path, known: &[KnownBuild]) -> Resu
 
 /// The loader's log of the last launch.
 pub fn loader_log(game: &GameInstall) -> PathBuf {
-    settings::game_side_dir(&game.saves_dir).join("logs").join("loader.log")
+    settings::game_side_dir(&game).join("logs").join("loader.log")
 }
 
 /// The mod the loader was starting when the game last stopped, read from the loader log. Cheap,
@@ -1133,7 +1133,7 @@ mod tests {
     /// Everything a deploy can change: the game's bundles and patches, the record, the settings file and the save backups.
     fn everything(w: &World) -> (BTreeMap<String, String>, Option<String>, Option<String>, Vec<String>) {
         let backups = std::fs::read_dir(w.data.join("backups")).map_or_else(|_| Vec::new(), |d| d.map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect());
-        let settings = std::fs::read_to_string(crate::settings::game_side_dir(&w.game.saves_dir).join(crate::settings::FILE)).ok();
+        let settings = std::fs::read_to_string(crate::settings::game_side_dir(&w.game).join(crate::settings::FILE)).ok();
         (snapshot(&w.game.contents()), std::fs::read_to_string(w.data.join(STATE)).ok(), settings, backups)
     }
 
@@ -1212,7 +1212,7 @@ mod tests {
     }
 
     fn settings_text(w: &World) -> String {
-        std::fs::read_to_string(crate::settings::game_side_dir(&w.game.saves_dir).join(crate::settings::FILE)).unwrap()
+        std::fs::read_to_string(crate::settings::game_side_dir(&w.game).join(crate::settings::FILE)).unwrap()
     }
 
     #[test]
@@ -1615,7 +1615,7 @@ mod tests {
         let w = world();
         let old = w.game.saves_dir.with_file_name(crate::settings::LEGACY_DIR);
         put(&old, "logs/a.b.store", b"store");
-        let dir = settings::game_side_dir(&w.game.saves_dir);
+        let dir = settings::game_side_dir(&w.game);
         assert!(dir.join(settings::CARRY_OVER).is_file(), "copied, and waiting for the deploy");
         deploy(&w.game, &w.data, &w.opts).unwrap();
         assert!(!dir.join(settings::CARRY_OVER).exists());
@@ -1788,7 +1788,7 @@ mod tests {
             let mut p = Profile::load(&w.data).unwrap();
             f(&mut p);
             p.save(&w.data).unwrap();
-            crate::edit::write_settings(&lib, &p, &w.game.saves_dir).unwrap();
+            crate::edit::write_settings(&lib, &p, &w.game).unwrap();
         };
         live(&|p| crate::edit::set_option(&lib, p, "opt", "fast", Some(&serde_json::json!(true))).map(|_| ()).unwrap());
         assert_eq!(waiting(&w), ChangesWaiting::UpToDate, "a live option is in the game already");

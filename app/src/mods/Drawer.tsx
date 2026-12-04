@@ -1,6 +1,7 @@
 // The drawer beside the mod table (spec 4.2): one mod's About, Options, Keys, Files and Dependencies,
 // or the conflicts. With nothing selected it shows the conflicts, unless the X closed them; with no
 // conflicts either, the Mods page leaves it out (the user, 2026-11-04).
+import { rangeAt } from "../range";
 import { useEffect, useMemo, useState } from "react";
 import { run } from "../api";
 import { openColorPicker } from "../ColorPicker";
@@ -15,6 +16,8 @@ import { installModVersion } from "./modUpdates";
 import { Thumb } from "../Thumb";
 import type { ConflictRow, KeyRow, ModRow, OptionGroup, OptionPreview, OptionRow } from "../types";
 import { previewSrc } from "./preview";
+import { go } from "../nav";
+import { loadStore, modsOf, useStore } from "../store/storeIndex";
 import { overrides, type Override } from "./conflicts";
 import { dependencies, type Dep } from "./deps";
 import { BindsDialog } from "./BindsDialog";
@@ -37,7 +40,7 @@ type Props = {
 
 export function Drawer({ view, mods, conflicts, order, names, onOpen, onClose }: Props) {
   const mod = view?.kind === "mod" ? mods.find((m) => m.id === view.id) : undefined;
-  if (mod) return <ModDrawer key={mod.id} mod={mod} mods={mods} conflicts={conflicts} names={names} onOpen={onOpen} onClose={onClose} />;
+  if (mod) return <ModDrawer key={`${mod.id}:${view?.kind === "mod" ? view.tab ?? "" : ""}`} start={view?.kind === "mod" ? view.tab : undefined} mod={mod} mods={mods} conflicts={conflicts} names={names} onOpen={onOpen} onClose={onClose} />;
   if (view?.kind === "conflicts") return <ConflictsView conflicts={conflicts} order={order} names={names} focus={view?.kind === "conflicts" ? view.focus : undefined} onClose={onClose} />;
   return null;
 }
@@ -46,8 +49,8 @@ type Tab = "about" | "versions" | "options" | "keys" | "files" | "deps";
 
 const TAB_ICONS: Record<Tab, () => React.JSX.Element> = { about: InfoIcon, versions: HistoryIcon, options: SlidersIcon, keys: KeyboardIcon, files: FileIcon, deps: LinkIcon };
 
-function ModDrawer({ mod, mods, conflicts, names, onOpen, onClose }: { mod: ModRow; mods: ModRow[]; conflicts: ConflictRow[]; names: Map<string, string>; onOpen: (id: string) => void; onClose: () => void }) {
-  const [tab, setTab] = useState<Tab>("about");
+function ModDrawer({ start, mod, mods, conflicts, names, onOpen, onClose }: { start?: Tab; mod: ModRow; mods: ModRow[]; conflicts: ConflictRow[]; names: Map<string, string>; onOpen: (id: string) => void; onClose: () => void }) {
+  const [tab, setTab] = useState<Tab>(start ?? "about");
   const [ask, setAsk] = useState(false);
   const name = pick(mod.name, mod.id);
   const { needs, neededBy } = dependencies(mod, mods);
@@ -232,7 +235,7 @@ function NumberControl({ o, label, onSet, onDraft }: { o: OptionRow; label: stri
       {o.min !== null && o.max !== null && (
         <input type="range" min={o.min} max={o.max} step={o.step ?? "any"} value={v} aria-label={label}
           style={{ "--pct": `${o.max > o.min ? Math.min(100, Math.max(0, ((v - o.min) / (o.max - o.min)) * 100)).toFixed(2) : 0}%` } as React.CSSProperties}
-          onChange={(e) => change(Number(e.target.value))} onPointerUp={() => commit(v)} onKeyUp={() => commit(v)} />
+          onChange={(e) => change(Number(e.target.value))} onPointerDown={(e) => { const n = rangeAt(e); if (n !== null) change(n); }} onPointerUp={() => commit(v)} onKeyUp={() => commit(v)} />
       )}
       <input type="number" value={v} min={o.min ?? undefined} max={o.max ?? undefined} step={o.step ?? "any"} aria-label={label}
         onChange={(e) => change(Number(e.target.value))} onBlur={() => commit(v)} onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && commit(v)} />
@@ -299,26 +302,34 @@ function FilesTab({ mod, conflicts, names }: { mod: ModRow; conflicts: ConflictR
 }
 
 function DepsTab({ needs, neededBy, names, onOpen }: { needs: Dep[]; neededBy: Dep[]; names: Map<string, string>; onOpen: (id: string) => void }) {
+  const missing = needs.some((d) => d.state === "missing");
+  // A missing requirement links to the Store when the Store lists it.
+  useEffect(() => { if (missing) loadStore(); }, [missing]);
+  const inStore = new Map((modsOf(useStore().index) ?? []).map((m) => [m.id, m.name]));
   if (!needs.length && !neededBy.length) return <p className="muted pad">{t("app.drawer.noDeps")}</p>;
   const list = (title: string, deps: Dep[]) => deps.length > 0 && (
     <>
       <h3 className="cap dep-head">{title}</h3>
       <ul className="opts">
-        {deps.map((d) => (
-          <li key={d.id} className="opt">
-            <div className="opt-text">
-              {d.state === "missing" ? <div className="l">{d.id}</div> : <button className="link" onClick={() => onOpen(d.id)}>{names.get(d.id) ?? d.id}</button>}
-              {d.state === "missing" && <div className="d warn">{t("app.drawer.depMissingHint")}</div>}
-            </div>
-            <span className={`dep-state ${d.state}`}>{t(`app.drawer.dep.${d.state}`)}</span>
-          </li>
-        ))}
+        {deps.map((d) => {
+          const store = d.state === "missing" ? inStore.get(d.id) : undefined;
+          return (
+            <li key={d.id} className="opt dep">
+              {d.state === "missing"
+                ? <span className="dep-name">{store ?? d.id}</span>
+                : <button className="link dep-name" onClick={() => onOpen(d.id)}>{names.get(d.id) ?? d.id}</button>}
+              {store !== undefined && (
+                <button className="link dep-store" onClick={() => go("store", d.id)}>{t("app.drawer.depStore")}<ArrowIcon /></button>
+              )}
+              <span className={`dep-state ${d.state}`}>{t(`app.drawer.dep.${d.state}`)}</span>
+            </li>
+          );
+        })}
       </ul>
     </>
   );
   return (
     <>
-      <p className="muted pad dep-hint">{t("app.drawer.depsHint")}</p>
       {list(t("app.drawer.requires"), needs)}
       {list(t("app.drawer.neededBy"), neededBy)}
     </>

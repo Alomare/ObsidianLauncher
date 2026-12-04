@@ -9,7 +9,8 @@
 // fixed widths, and Size and Deployed give way in a narrow list (styles.css, .table).
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type MutableRefObject, type PointerEvent } from "react";
 import { ContextMenu } from "../ContextMenu";
-import { CheckIcon, ChevronIcon, LockIcon, UnlockIcon, UpArrowIcon, WarnIcon } from "../Icons";
+import { BrokenLinkIcon, CheckIcon, ChevronIcon, LockIcon, UnlockIcon, UpArrowIcon, WarnIcon } from "../Icons";
+import { unmet } from "./deps";
 import { go } from "../nav";
 import { language, t, tn } from "../i18n";
 import { Thumb } from "../Thumb";
@@ -36,6 +37,8 @@ type Props = {
   /** Switches mods on or off; the switches show the new state until the returned promise settles. */
   onToggle: (ids: string[], on: boolean) => unknown;
   onConflicts: (id: string) => void;
+  /** Opens the Dependencies tab of a mod. */
+  onRequires: (id: string) => void;
   onArrange: (tree: Node[]) => void;
   onCollapse: (folder: string, collapsed: boolean) => void;
   onLock: (folder: string, locked: boolean) => void;
@@ -90,12 +93,15 @@ type Handlers = {
   check: (id: string, on: boolean, shift: boolean) => void;
   toggle: (id: string, on: boolean) => void;
   conflicts: (id: string) => void;
+  requires: (id: string) => void;
   update: (id: string) => void;
 };
 type RowProps = {
   id: string; folder: string | null; color: string | null; name: string; version: string | null; update: string | null;
   scope: string; on: boolean; imagePath: string | null; imageV: number; num: number; pinned: boolean; selected: boolean; checked: boolean;
   lifted: boolean; leaving: boolean; tips: string | null; lose: boolean; h: MutableRefObject<Handlers>;
+  /** The names of the requirements the mod lacks, one per line, or null. */
+  lacks: string | null;
   /** Bytes of the mod's folder, and what the last deploy put in the game: null when not deployed. */
   size: number; deployed: boolean; deployedSize: number | null;
   /** The UI language: the row's texts change with it. */
@@ -103,7 +109,7 @@ type RowProps = {
 };
 
 /** One mod. Every prop is a plain value, so a click elsewhere in a long list leaves this row alone. */
-const ModLine = memo(function ModLine({ id, folder, color, name, version, update, scope, on, imagePath, imageV, num, pinned: fixed, selected, checked, lifted, leaving, tips, lose, h, size, deployed, deployedSize }: RowProps) {
+const ModLine = memo(function ModLine({ id, folder, color, name, version, update, scope, on, imagePath, imageV, num, pinned: fixed, selected, checked, lifted, leaving, tips, lose, h, lacks, size, deployed, deployedSize }: RowProps) {
   const line: Line = { kind: "mod", id, folder };
   const image: ImageRef | null = useMemo(() => (imagePath ? { path: imagePath, v: imageV } : null), [imagePath, imageV]);
   const cls = ["tr", folder && "in", fixed && "pinned", selected && "sel", checked && "checked", lifted && "lifted", leaving && "leaving"].filter(Boolean).join(" ");
@@ -121,6 +127,12 @@ const ModLine = memo(function ModLine({ id, folder, color, name, version, update
         <div className="who">
           <div className="nm">
             <span className="nm-text">{name}</span>
+            {lacks && (
+              <button className="bare cf-ico req-ico" aria-label={t("app.mods.lacks")}
+                data-tip-title={t("app.mods.lacks")} data-tip={lacks} {...stop} onClick={() => h.current.requires(id)}>
+                <BrokenLinkIcon />
+              </button>
+            )}
             {tips && (
               <button className={lose ? "bare cf-ico lose" : "bare cf-ico"} aria-label={t("app.drawer.conflicts")}
                 data-tip-title={t("app.drawer.conflicts")} data-tip={tips} {...stop} onClick={() => h.current.conflicts(id)}>
@@ -164,7 +176,7 @@ const CLOSE_MS = 140;
 /** The slide of `.tr` (160 ms in styles.css) with a little room. */
 const SLIDE_MS = 200;
 
-export function ModTable({ tree: saved, rows, byId, order, names, conflicts, selected, checked, onCheck, onSelect, onToggle, onConflicts, onArrange, onCollapse, onLock, onMenu, updates, onUpdate }: Props) {
+export function ModTable({ tree: saved, rows, byId, order, names, conflicts, selected, checked, onCheck, onSelect, onToggle, onConflicts, onRequires, onArrange, onCollapse, onLock, onMenu, updates, onUpdate }: Props) {
   const body = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
   const before = useRef<Map<string, number> | null>(null);
@@ -374,9 +386,22 @@ export function ModTable({ tree: saved, rows, byId, order, names, conflicts, sel
     }
     return out;
   }, [conflicts, names]);
+  // The requirements each mod lacks, by name, for the broken chain beside the name.
+  const lacksOf = useMemo(() => {
+    const on = new Map([...byId.values()].map((m) => [m.id, m.on]));
+    const out = new Map<string, string>();
+    for (const m of byId.values()) {
+      const ids = unmet(m, on);
+      if (ids.length) out.set(m.id, ids.map((id) => (on.has(id) ? t("app.mods.lacksOff", names.get(id) ?? id) : t("app.mods.lacksMissing", names.get(id) ?? id))).join("\n"));
+    }
+    return out;
+  }, [byId, names]);
+  // The header switch: every listed mod outside a locked folder.
+  const free = rows.filter((m) => !tree || !pinned(tree, m.id)).map((m) => m.id);
+  const allOn = free.length > 0 && free.every((id) => flips[id]?.on ?? byId.get(id)?.on);
   const h = useRef<Handlers>(null!);
   // The switch of a checked mod switches every checked mod, as a drag of one takes them all.
-  h.current = { down, move, up, key, menu, check, toggle: (id, on) => toggle(checked.has(id) ? order.filter((x) => checked.has(x)) : [id], on), conflicts: onConflicts, update: onUpdate };
+  h.current = { down, move, up, key, menu, check, toggle: (id, on) => toggle(checked.has(id) ? order.filter((x) => checked.has(x)) : [id], on), conflicts: onConflicts, requires: onRequires, update: onUpdate };
   const allState = visibleMods.length && visibleMods.every((id) => checked.has(id)) ? true : visibleMods.some((id) => checked.has(id)) ? "mixed" : false;
   const draggingKeys = new Set(drag.current?.moved ? (drag.current.folder ? [drag.current.key] : drag.current.ids) : []);
 
@@ -385,7 +410,8 @@ export function ModTable({ tree: saved, rows, byId, order, names, conflicts, sel
       <div className="th cap" role="row" data-tip-side="bottom" onContextMenu={(e) => { e.preventDefault(); setColMenu({ x: e.clientX, y: e.clientY }); }}>
         <Check state={allState} label={t("app.mods.checkAll")} onChange={(on) => onCheck(visibleMods, on)} />
         <span className="h-num" data-tip-title={t("app.mods.orderTitle")} data-tip={tree ? t("app.mods.orderHint") : t("app.mods.reorderOff")}>#</span>
-        <span>{t("app.mods.colOn")}</span>
+        <button role="switch" aria-checked={allOn} aria-label={t(allOn ? "app.mods.allOff" : "app.mods.allOn")} className={allOn ? "sw th-sw on" : "sw th-sw"}
+          data-tip={t(allOn ? "app.mods.allOff" : "app.mods.allOn")} disabled={!free.length} onClick={() => toggle(free, !allOn)} />
         <span>{t("app.mods.colMod")}</span>
         <span className="th-col sz">{t("app.mods.colSize")}</span>
         <span className="th-col dep-cell">{t("app.mods.colDeployed")}</span>
@@ -431,7 +457,7 @@ export function ModTable({ tree: saved, rows, byId, order, names, conflicts, sel
               version={m.version} update={offered(updates, m)} scope={m.scope} on={flips[m.id]?.on ?? m.on} imagePath={m.image?.path ?? null} imageV={m.image?.v ?? 0} num={position.get(m.id) ?? 0}
               pinned={!!folder && folder.kind === "folder" && folder.folder.locked} selected={selected === m.id} checked={checked.has(m.id)}
               lifted={draggingKeys.has(m.id)} leaving={leaving !== null && line.folder === leaving} tips={conflict?.tips ?? null} lose={conflict?.lose ?? false}
-              h={h} lang={language()} size={m.size} deployed={m.deployed} deployedSize={m.deployedSize} />
+              h={h} lacks={lacksOf.get(m.id) ?? null} lang={language()} size={m.size} deployed={m.deployed} deployedSize={m.deployedSize} />
           );
         })}
         {marker && !marker.onto && <div className="drop-line" style={{ top: marker.y, ...(marker.color ? { ["--lc" as string]: marker.color } : {}) }} aria-hidden="true" />}

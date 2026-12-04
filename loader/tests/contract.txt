@@ -11,6 +11,8 @@ obsidian.capabilities.import boolean
 obsidian.capabilities.info boolean
 obsidian.capabilities.input_modes boolean
 obsidian.capabilities.keybind boolean
+obsidian.capabilities.keybind_held boolean
+obsidian.capabilities.keybind_modes boolean
 obsidian.capabilities.language boolean
 obsidian.capabilities.log boolean
 obsidian.capabilities.menu boolean
@@ -43,6 +45,7 @@ obsidian.hook function
 obsidian.import function
 obsidian.info function
 obsidian.keybind function
+obsidian.keybind_held function
 obsidian.language function
 obsidian.log function
 obsidian.menu table

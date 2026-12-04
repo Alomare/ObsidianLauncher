@@ -3,16 +3,24 @@
 import { useSyncExternalStore } from "react";
 
 export type Tab = "home" | "store" | "mods" | "saves" | "commander" | "wiki" | "account" | "settings";
-export type Place = { tab: Tab; wiki: string; anchor: string };
+/** `store`: the mod a link asked the Store to show, "" when none. */
+export type Place = { tab: Tab; wiki: string; anchor: string; store: string };
 
-let place: Place = { tab: "mods", wiki: "", anchor: "" };
+let place: Place = { tab: "mods", wiki: "", anchor: "", store: "" };
 const listeners = new Set<() => void>();
 
-/** Opens a tab; on the Wiki, `sub` is a page id, or "page#heading" for a part of it. */
+/** Opens a tab; on the Wiki, `sub` is a page id, or "page#heading" for a part of it; on the Store, a mod id. */
 export function go(tab: Tab, sub?: string) {
   const [wiki, anchor = ""] = (sub ?? "").split("#");
-  place = tab === "wiki" && sub !== undefined ? { tab, wiki, anchor } : { ...place, tab, anchor: "" };
+  place = tab === "wiki" && sub !== undefined ? { ...place, tab, wiki, anchor }
+    : tab === "store" && sub ? { ...place, tab, anchor: "", store: sub }
+    : { ...place, tab, anchor: "" };
   listeners.forEach((f) => f());
+}
+
+/** The Store has shown the mod a link asked for. */
+export function shownInStore() {
+  if (place.store) place = { ...place, store: "" };
 }
 
 /** The heading a link asked for has been shown; scrolling is the reader's again. */

@@ -34,6 +34,7 @@ local capabilities = {
 	settings = true, keybind = true, text = true, on_frame = true, module = true, import = true, menu = true, toast = true, notify = true, storage = true, caller = true,
 	ui = true, scope = true, guardrails = true, info = true, expansion = true, save_data = true,
 	language = true, game_text = true, parts = true, secondary_scopes = true, war = true, profiler = true, input_modes = true, pad_binds = true,
+	keybind_held = true, keybind_modes = true,
 }
 local api = {
 	version = API_VERSION,
@@ -45,6 +46,7 @@ local api = {
 	expansion = expansion.api(),
 	settings = { get = settings.get },
 	keybind = settings.keybind,
+	keybind_held = settings.held,
 	text = settings.text,
 	menu = menu.api(),
 	ui = ui.api(),
@@ -385,9 +387,13 @@ local function start(mod)
 	M.mods_by_id[state.id] = state
 	local needs = B.tonumber(mod.loader_api) or 1
 	if needs > API_VERSION then return refuse(state, "loader API " .. needs) end
+	-- A requirement that wasn't deployed (missing or switched off) doesn't stop the mod: it starts, and
+	-- the Mods tab of Obsidian shows what it lacks; obsidian.import of that mod gives nil. A requirement
+	-- that failed to start still stops it.
 	for _, id in B.ipairs(mod.requires or {}) do
 		local required = M.mods_by_id[id]
-		if not required or required.off then return refuse(state, id) end
+		if not required then log.line(state.id .. " starts without " .. id)
+		elseif required.off then return refuse(state, id) end
 	end
 	log.line("loading " .. state.id)
 	local before = snapshot()
@@ -403,6 +409,25 @@ local function start(mod)
 	log.line("changes: " .. state.id .. " " .. changes(before, snapshot()))
 end
 
+-- Where the game may run from, relative to its folder: the folder itself or binaries/x64 in it (a
+-- launcher picks either). The app keeps the files the loader reads in ObsidianLauncher in the game
+-- folder, so a copy of the game carries them (core/src/settings.rs, game_side_dir).
+M.GAME_PREFIXES = { "", "../../", "../" }
+
+-- The folder of settings.txt, the logs and the mod stores: the first ObsidianLauncher folder with a
+-- settings file in the game folder, else the one in AppData, where it was before and where the app
+-- keeps it when it can't write the game folder.
+function M.game_side_dir(appdata)
+	for _, prefix in B.ipairs(M.GAME_PREFIXES) do
+		local f = B.open(prefix .. "ObsidianLauncher/settings.txt", "rb")
+		if f then
+			f:close()
+			return prefix .. "ObsidianLauncher"
+		end
+	end
+	return appdata and (appdata .. "/Arrowhead/Helldivers/ObsidianLauncher")
+end
+
 function M.boot()
 	local jit = B.rawget(B.G, "jit")
 	local jit_was_on = false
@@ -415,7 +440,7 @@ function M.boot()
 	end
 
 	local appdata = B.getenv("APPDATA")
-	local game_side = appdata and (appdata .. "/Arrowhead/Helldivers/ObsidianLauncher")
+	local game_side = M.game_side_dir(appdata)
 	if game_side then log.setup(game_side .. "/logs") end
 	log.line("Obsidian Loader, API " .. API_VERSION .. ", jit " .. (B.type(jit) == "table" and "available" or "missing"))
 

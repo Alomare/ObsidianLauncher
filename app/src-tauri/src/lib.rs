@@ -4,8 +4,12 @@ mod app_settings;
 mod commander;
 mod commands;
 mod github_cmds;
+#[cfg(target_os = "linux")]
+mod pad_linux;
+mod portable;
 pub mod perf_library;
 mod snapshot;
+mod steam_cmds;
 
 use std::sync::Mutex;
 
@@ -46,32 +50,54 @@ pub fn run() {
     }
     // OBSIDIAN_DATA_DIR points the app at another data folder, for the performance suite.
     let data = obsidian_core::paths::data_dir(std::env::var_os("OBSIDIAN_DATA_DIR").map(std::path::PathBuf::from).as_deref());
+    let portable = portable::is_portable();
     let ctx = commands::Ctx { data, gate: Mutex::new(Default::default()), work: Mutex::new(()), commander: Mutex::new(Default::default()), installing: Mutex::new(Default::default()) };
-    tauri::Builder::default()
+    let builder = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             // A second launch brings the open window forward instead.
             if let Some(w) = app.get_webview_window("main") {
                 let _ = w.unminimize();
                 let _ = w.set_focus();
             }
-        }))
-        .plugin(tauri_plugin_window_state::Builder::default().build())
+        }));
+    // The window-state plugin keeps its file under AppData: a portable copy keeps the window's place in
+    // its data folder instead (portable.rs). Under gamescope the window fills the screen, so no size is
+    // restored there, and the screen's size is never saved over the desktop's.
+    let gamescope = steam_cmds::gamescope();
+    let builder = if portable || gamescope { builder } else { builder.plugin(tauri_plugin_window_state::Builder::default().build()) };
+    builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(ctx)
-        .setup(|app| {
+        .setup(move |app| {
             // The window is made here rather than from the config alone: WebView2 157 lets the arguments
             // Tauri passes win over WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS, which the exe walk and the
             // devtools helper set for the debugging port. Tauri's own defaults stay in front.
             let config = app.config().app.windows.first().ok_or("no window in tauri.conf.json")?.clone();
-            #[allow(unused_mut)]
+            let data = app.state::<commands::Ctx>().data.clone();
             let mut window = tauri::WebviewWindowBuilder::from_config(app.handle(), &config)?;
+            if portable {
+                window = window.data_directory(portable::webview_dir(&data));
+            }
             #[cfg(windows)]
             if let Some(extra) = std::env::var("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS").ok().filter(|s| !s.trim().is_empty()) {
                 window = window.additional_browser_args(&format!("--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection {extra}"));
             }
-            window.build()?;
+            let window = window.build()?;
+            if portable && !gamescope {
+                portable::restore(&window, &data);
+            }
+            // gamescope shows a window at the size it asks for, scaled to the screen's height: at the
+            // default 1280x800 on a 2608x1200 screen that left bars at the sides. So the window takes the
+            // screen's size and goes full screen.
+            if gamescope {
+                if let Ok(Some(monitor)) = window.current_monitor().or_else(|_| window.primary_monitor()) {
+                    let _ = window.set_size(*monitor.size());
+                    let _ = app_settings::AppSettings::fit_screen(&data, monitor.size().height);
+                }
+                let _ = window.set_fullscreen(true);
+            }
             // Linux packages keep the loader, the bundled mods and LuaJIT away from the exe. Windows
             // keeps them beside it, and Tauri's path there has a `\\?\` prefix that LuaJIT can't use.
             #[cfg(not(windows))]
@@ -79,15 +105,24 @@ pub fn run() {
                 obsidian_core::paths::set_resource_dir(dir);
             }
             // Mod and profile images load straight from the data folder, and only from there.
-            let data = app.state::<commands::Ctx>().data.clone();
             app.asset_protocol_scope().allow_directory(&data, true)?;
             // The GitHub token, for every API call from here on.
             obsidian_core::github::load(&data);
             watch_game(app.handle().clone(), data.clone());
+            // Controllers the WebView can't see (DroidDeck's evdev shim), read here instead.
+            #[cfg(target_os = "linux")]
+            pad_linux::start(app.handle().clone());
             // A war selected last time gets its relay and server back, off the window's thread.
             let handle = app.handle().clone();
             std::thread::spawn(move || commander::resume(&handle.state::<commands::Ctx>()));
+            let handle = app.handle().clone();
+            std::thread::spawn(move || commander::backup_loop(&handle.state::<commands::Ctx>()));
             Ok(())
+        })
+        .on_window_event(move |window, event| {
+            if portable && !gamescope {
+                portable::on_event(window, event, &window.state::<commands::Ctx>().data);
+            }
         })
         .invoke_handler(tauri::generate_handler![
             commands::snapshot,
@@ -110,6 +145,10 @@ pub fn run() {
             commands::store_index,
             commands::store_install,
             github_cmds::github_account,
+            steam_cmds::steam_shortcut,
+            steam_cmds::set_steam_shortcut,
+            steam_cmds::frameless,
+            steam_cmds::quit_app,
             github_cmds::github_verify,
             github_cmds::github_sign_in_start,
             github_cmds::github_sign_in_poll,
@@ -190,6 +229,10 @@ pub fn run() {
             commander::commander_choices,
             commander::commander_package_check,
             commander::commander_forget,
+            commander::commander_backups,
+            commander::commander_back_up,
+            commander::commander_backup_read,
+            commander::commander_backup_remove,
             commander::commander_scan,
             commander::commander_ask,
             commander::commander_footprint,

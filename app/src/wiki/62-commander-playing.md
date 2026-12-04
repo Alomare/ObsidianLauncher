@@ -11,17 +11,17 @@ wiki: commander
 
 ## The war save
 
-A war plays on a Sandbox save, picked in the menu beside **Play**: any Sandbox, or **New Sandbox Save**, which Obsidian makes for the war, with the tutorials already done, when the war is selected with no save picked. When the host switches on **Own Save Only** in **War Settings**, the war plays only on the save made for it.
+Wars play on a Sandbox save, picked in the menu beside **Play**: any Sandbox, or **New Sandbox Save**, which Obsidian makes for the war, with the tutorials already done, when the war is selected with no save picked. When the host switches on **Own Save Only** in **War Settings**, the war plays only on the save made for it.
 
 The rank, XP and unlocks earned in a war stay on the Sandbox save it was played on, and the Official save doesn't change. The war save shows in [Saves](app:saves) like any other Sandbox.
 
-A Sandbox needs the Obsidian loader in the game. With nothing deployed, **Play** asks to deploy first, and a game started without the loader, from Steam for example, plays the official war on the Official save.
+Sandbox saves need the Obsidian loader in the game. With nothing deployed, **Play** asks to deploy first, and games started without the loader, from Steam for example, play the official war on the Official save.
 
 ## In the game
 
-The galaxy map in the game shows the custom war: the fronts, the regions, the running events and the season. Missions work as usual. A completed planet moves the front, and missions on a defense or a home world attack fill that event.
+The galaxy map in the game shows the custom war: the fronts, the regions, the running events and the season. Missions work as usual. Completed planets move the front, and missions on a defense or a home world attack fill that event.
 
-Every war has a separate matchmaking pool. Players only find lobbies of the war they selected, so a squad selects the same war before meeting in the game.
+Every war has a separate matchmaking pool. Players only find lobbies of the war they selected, so squads select the same war before meeting in the game.
 
 ## When the war server is out of reach
 

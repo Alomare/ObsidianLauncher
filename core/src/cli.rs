@@ -470,7 +470,7 @@ fn run_commander(action: CommanderAction, data: &std::path::Path, game: impl Fn(
             obsidian_core::game::ensure_closed()?;
             let g = game().ok();
             let s = g.as_ref().and_then(|g| obsidian_core::saves::Saves::open(data, g, obsidian_core::game::is_running).ok());
-            let side = g.as_ref().map(|g| obsidian_core::settings::game_side_dir(&g.saves_dir));
+            let side = g.as_ref().map(|g| obsidian_core::settings::game_side_dir(&g));
             let before = wipe::footprint(data, s.as_ref(), side.as_deref());
             let report = wipe::wipe(data, s.as_ref(), side.as_deref(), delete_saves, firewall)?;
             print_wipe(&before, &report, delete_saves);
@@ -601,7 +601,7 @@ fn run_saves(action: SavesAction, data: &std::path::Path, g: &GameInstall) -> Re
 /// needs no redeploy once the loader is in the game.
 fn live_change(profile: &Profile, data: &std::path::Path, lib: &Library, g: &GameInstall, what: &str) -> Result<()> {
     profile.save(data)?;
-    obsidian_core::edit::write_settings(lib, profile, &g.saves_dir)?;
+    obsidian_core::edit::write_settings(lib, profile, &g)?;
     // The loader lives in the boot bundle patch, so a deploy that wrote none has no loader in the game.
     let loader_deployed = status(g, data, KNOWN_BUILDS)
         .ok()

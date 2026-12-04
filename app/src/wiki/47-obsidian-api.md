@@ -10,7 +10,7 @@ This page is the overview. Every call, with arguments, answers and examples, is 
 
 ## Using it
 
-List it in `requires`, and Obsidian switches it on with the mod and starts it first:
+List it in `requires`, so it starts first and players see it in the Dependencies tab of the mod:
 
 ```json
 "scope": "session",
@@ -31,9 +31,9 @@ end)
 
 ## Client mods and session mods
 
-Obsidian API is a [library](wiki:session-mods#libraries), so it takes the scope of the mods that require it. A client mod can require it and stay a client mod, with no effect on matchmaking or the Galactic War. A client mod can read anything, use what only this player sees or hears (`api.ui`, `api.map`, `api.audio` and `api.music`) and listen to `api.events`. Every call that changes the shared game answers `false, "needs_session"` in a client mod.
+Obsidian API is a [library](wiki:session-mods#libraries), so it takes the scope of the mods that require it. Client mods can require it and stay client mods, with no effect on matchmaking or the Galactic War. Client mods can read anything, use what only this player sees or hears (`api.ui`, `api.map`, `api.audio` and `api.music`) and listen to `api.events`. In client mods, every call that changes the shared game answers `false, "needs_session"`.
 
-In a session mod, those calls work while the lobby is cleared. When the lobby stops being cleared, Obsidian API takes the effects and edits of the mod off, and the calls answer `false, "not_cleared"`. When the lobby clears again, it puts them back. An expansion gets every call while the content runs, and `false, "not_started"` outside it ([Writing an expansion](wiki:session-mods#expansions)).
+In session mods, those calls work while the lobby is cleared. When the lobby stops being cleared, Obsidian API takes the effects and edits of the mod off, and the calls answer `false, "not_cleared"`. When the lobby clears again, it puts them back. Expansions get every call while the content runs, and `false, "not_started"` outside it ([Writing an expansion](wiki:session-mods#expansions)).
 
 ## How calls answer
 
@@ -72,17 +72,17 @@ if not ok then obsidian.toast("No resupply: " .. why) end
 | `api.progress` | The save: samples, unlocks, upgrades and the loadout |
 | `api.console` | The developer commands of the game, minus the ones that reach the shared backend |
 | `api.bots` | Helldivers this machine plays, with orders, gear and help |
-| `api.brain` | The decisions bots make, as plain functions a mod or a test can call |
+| `api.brain` | The decisions bots make, as plain functions mods and tests can call |
 | `api.nav` | Walking routes for bots and mods |
 | `api.capture` | Screenshots of the game, saved as image files |
 
 ## Memory Bridge
 
-The **Memory Bridge** option of Obsidian API, off by default, runs Lua sent from a developer tool in the running game, so a mod idea can be tried without a restart. The tool is `tools/bridge.py` of the [HD1 Lua Modding Skill](https://github.com/Alomare/HD1-LuaModdingSkill). The bridge works only alone or in a lobby that isn't public, and a launch with it on sends no Galactic War or leaderboard results.
+The **Memory Bridge** option of Obsidian API, off by default, runs Lua sent from a developer tool in the running game, so mod ideas can be tried without a restart. The tool is `tools/bridge.py` of the [HD1 Lua Modding Skill](https://github.com/Alomare/HD1-LuaModdingSkill). The bridge works only alone or in a lobby that isn't public, and a launch with it on sends no Galactic War or leaderboard results.
 
 ## Rules worth knowing
 
-The calls of Obsidian API already keep to these rules. They matter when a mod reaches past the API to the tables and functions of the game:
+The calls of Obsidian API already keep to these rules. They matter when mods reach past the API to the tables and functions of the game:
 
 > [!WARNING]
 > The game keeps hashed copies of guarded values such as `hitpoints_real`, `rounds`, `cooldown_timer`, `uses_left`, `num_grenades` and `extra_lives`. Writing one directly trips the anti-tamper check of the game, which cuts the player off from the network until the game restarts. Use `api.game.protected` or a queued command. `api.edits` refuses those keys.

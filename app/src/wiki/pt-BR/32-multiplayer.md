@@ -6,13 +6,13 @@ summary: Matchmaking, lobbies públicos e quando os mods de sessão rodam num lo
 
 ## Lobbies públicos {#the-multiplayer-switch}
 
-O Obsidian só segura mods de sessão em lobbies públicos, onde estranhos podem entrar. Num lobby só para amigos ou privado, todos escolheram com quem jogar, então mods de sessão rodam ali com qualquer pessoa, inclusive jogadores vanilla.
+Mods de cliente rodam em qualquer lobby. Mods de sessão só ficam retidos em lobbies públicos, onde estranhos podem entrar, e só enquanto um jogador ali não os permite. Num lobby só para amigos ou privado, todos escolheram com quem jogar, então mods de sessão rodam ali com qualquer pessoa, inclusive jogadores vanilla.
 
-**Bloquear mods de sessão de outros jogadores em lobbies públicos** é um dos interruptores das [Proteções](wiki:guardrails), no topo da janela. O interruptor começa desligado, pertence ao perfil ativo e vale a partir do próximo início do jogo. Ligado, os mods de sessão de outros jogadores desligam enquanto se está num lobby público com eles. Ele não decide se os mods de sessão do jogador que o ligou rodam.
+Um jogador permite os mods de sessão dos outros ao rodar o Obsidian com **Bloquear mods de sessão de outros jogadores em lobbies públicos** desligado, como vem por padrão ([Proteções](wiki:guardrails)).
 
 ## Matchmaking {#matchmaking}
 
-Mods de sessão não mudam quem um jogador encontra nem quem pode entrar. Jogadores vanilla veem um lobby com mods e podem entrar nele, e vice-versa. Num lobby público, mods de sessão desligam enquanto um jogador vanilla está ali (veja abaixo).
+Mods de sessão não mudam quem os jogadores encontram nem quem pode entrar. Jogadores vanilla veem lobbies com mods e podem entrar neles, e vice-versa. Em lobbies públicos, enquanto há jogadores vanilla ali, mods de sessão desligam (veja abaixo).
 
 | Situação | Quem o matchmaking encontra |
 |---|---|
@@ -42,7 +42,7 @@ Mods de cliente sempre rodam. Alguns exemplos, do ponto de vista do jogador A co
 | B tem HELLDIVERS vanilla | Desligados |
 | B sem bloquear, C bloqueando com outro conjunto | Desligados: todos precisam permitir |
 
-Num lobby só para amigos ou privado, toda linha fica Ligados. A verificação roda de novo sempre que alguém entra, sai ou muda de configuração, e quando o anfitrião muda quem pode entrar. Os mods ligam e desligam ao vivo, e um mod de sessão pode desfazer o que mudou quando isso acontece.
+Em lobbies só para amigos e privados, toda linha fica Ligados. A verificação roda de novo sempre que alguém entra, sai ou muda de configuração, e quando o anfitrião muda quem pode entrar. Os mods ligam e desligam ao vivo, e quando isso acontece, mods de sessão podem desfazer o que mudaram.
 
 ## Escopos Híbridos {#hybrid-scopes}
 
@@ -57,7 +57,7 @@ As opções de escopos secundários de cliente não contam quando o Obsidian com
 
 ## Mods de que todos precisam {#mods-every-player-needs}
 
-Alguns mods só funcionam quando todos os têm, como um que deixa mais jogadores entrarem num lobby. O autor os marca, e eles seguem uma regra mais rígida: um mod assim só roda quando todos os outros jogadores também o rodam, na mesma versão e com os mesmos valores de opção, em qualquer lobby, inclusive só para amigos. Não bloquear não conta para eles. Enquanto um jogador sem ele está no lobby, aquele mod desliga e o jogo avisa, e os outros mods de sessão seguem as regras normais.
+Alguns mods só funcionam quando todos os têm, como mods que deixam mais jogadores entrarem num lobby. Os autores os marcam, e eles seguem uma regra mais rígida: esses mods só rodam quando todos os outros jogadores também os rodam, na mesma versão e com os mesmos valores de opção, em qualquer lobby, inclusive só para amigos. Não bloquear não conta para eles. Enquanto um jogador sem ele está no lobby, aquele mod desliga e o jogo avisa, e os outros mods de sessão seguem as regras normais.
 
 > [!TIP]
 > Valores de opção que o autor marca como pessoais, como a distância da câmera, não contam quando o Obsidian compara conjuntos. Um amigo com outra distância de câmera continua batendo.

@@ -5,7 +5,7 @@
 use std::path::PathBuf;
 use std::time::Duration;
 
-use obsidian_core::commander::{self, Installed, State, WarHost, WarRef, client, lan, package, relay::Relay, server::Server, wipe};
+use obsidian_core::commander::{self, backup, Installed, State, WarHost, WarRef, client, lan, package, relay::Relay, server::Server, wipe};
 use serde::{Deserialize, Serialize};
 use tauri::State as TauriState;
 
@@ -103,7 +103,7 @@ fn view(ctx: &Ctx, runtime: &mut Runtime) -> CommanderView {
     let server = runtime.live_server().map(|s| ServerInfo { port: s.port, token: s.token.clone() });
     let state = State::load(&ctx.data);
     let names = find(&AppSettings::load(&ctx.data))
-        .map(|g| commander::region_names(&obsidian_core::settings::game_side_dir(&g.saves_dir)))
+        .map(|g| commander::region_names(&obsidian_core::settings::game_side_dir(&g)))
         .unwrap_or_default();
     CommanderView {
         protocol: commander::PROTOCOL,
@@ -400,7 +400,7 @@ pub async fn commander_ask(address: String, key: String) -> CmdResult<Vec<lan::F
 
 /// The saves and the game-side folder, when the game and a Steam account are found.
 fn saves_and_side(ctx: &Ctx) -> (Option<obsidian_core::saves::Saves>, Option<PathBuf>) {
-    let side = find(&AppSettings::load(&ctx.data)).map(|g| obsidian_core::settings::game_side_dir(&g.saves_dir));
+    let side = find(&AppSettings::load(&ctx.data)).map(|g| obsidian_core::settings::game_side_dir(&g));
     (saves_of(ctx).ok(), side)
 }
 
@@ -465,4 +465,46 @@ mod tests {
         std::fs::write(&bin, [0xffu8, 0xfe, 0x00]).unwrap();
         assert!(read_war_file(&bin).is_err(), "not text");
     }
+}
+
+// ---- War backups in the sync gist (`obsidian_core::commander::backup`) ----
+
+/// How often the wars hosted here are checked for changes to back up.
+const BACKUP_EVERY: Duration = Duration::from_secs(600);
+
+/// Runs for the life of the app: backs up the wars that changed, when backups are on and the
+/// account has gist access. A failure (offline, GitHub down) waits for the next round.
+pub fn backup_loop(ctx: &Ctx) {
+    std::thread::sleep(Duration::from_secs(120));
+    loop {
+        if AppSettings::load(&ctx.data).war_backup
+            && obsidian_core::github::has_scope(&ctx.data, obsidian_core::github::GIST)
+            && backup::pending(&ctx.data)
+        {
+            let _ = backup::back_up(&ctx.data, &obsidian_core::github::Client::new(), false);
+        }
+        std::thread::sleep(BACKUP_EVERY);
+    }
+}
+
+#[tauri::command]
+pub async fn commander_backups(ctx: TauriState<'_, Ctx>) -> CmdResult<Vec<backup::Backup>> {
+    Ok(backup::list(&ctx.data, &obsidian_core::github::Client::new())?)
+}
+
+/// Backs up every war hosted here now, changed or not.
+#[tauri::command]
+pub async fn commander_back_up(ctx: TauriState<'_, Ctx>) -> CmdResult<backup::BackupRun> {
+    Ok(backup::back_up(&ctx.data, &obsidian_core::github::Client::new(), true)?)
+}
+
+/// The backup of a war, for the frame to import as a new war.
+#[tauri::command]
+pub async fn commander_backup_read(ctx: TauriState<'_, Ctx>, id: String) -> CmdResult<String> {
+    Ok(backup::read(&ctx.data, &obsidian_core::github::Client::new(), &id)?)
+}
+
+#[tauri::command]
+pub async fn commander_backup_remove(ctx: TauriState<'_, Ctx>, id: String) -> CmdResult<Vec<backup::Backup>> {
+    Ok(backup::remove(&ctx.data, &obsidian_core::github::Client::new(), &id)?)
 }

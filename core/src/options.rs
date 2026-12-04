@@ -141,10 +141,20 @@ pub struct KeybindSpec {
     /// The choice option that holds the controller input for the same action, if any: the app shows
     /// both in one row (`"pad": "<option id>"`).
     pub pad: Option<String>,
+    /// How the bind fires until the player picks a mode (`INPUT_MODES`); press when the manifest names none.
+    pub mode: Option<String>,
+}
+
+impl KeybindSpec {
+    /// The mode the bind fires by when the player has chosen none.
+    pub fn default_mode(&self) -> &str {
+        self.mode.as_deref().unwrap_or(INPUT_MODES[0])
+    }
 }
 
 /// Parses the `keybinds` array of a manifest: an id and a default key name each, and optionally the
-/// choice option with the controller input (`pad`). Manifest::validate checks that option exists.
+/// choice option with the controller input (`pad`) and the default input mode (`mode`).
+/// Manifest::validate checks that option exists.
 pub fn parse_keybinds(raw: &[Value]) -> Result<Vec<KeybindSpec>> {
     let mut out: Vec<KeybindSpec> = Vec::new();
     for (i, v) in raw.iter().enumerate() {
@@ -158,7 +168,13 @@ pub fn parse_keybinds(raw: &[Value]) -> Result<Vec<KeybindSpec>> {
             None | Some(Value::Null) => None,
             Some(p) => Some(p.as_str().filter(|s| is_key_name(s)).ok_or_else(|| bad("pad must be the id of a choice option".into()))?.to_string()),
         };
-        out.push(KeybindSpec { id: id.to_string(), default: default.to_string(), pad });
+        let mode = match v.get("mode") {
+            None | Some(Value::Null) => None,
+            Some(x) => Some(
+                x.as_str().filter(|s| INPUT_MODES.contains(s)).ok_or_else(|| bad(format!("mode must be one of {}", INPUT_MODES.join(", "))))?.to_string(),
+            ),
+        };
+        out.push(KeybindSpec { id: id.to_string(), default: default.to_string(), pad, mode });
     }
     Ok(out)
 }
@@ -264,5 +280,15 @@ mod tests {
         assert_eq!(value_text(&json!(true)), "1");
         assert_eq!(value_text(&json!(2.5)), "2.5");
         assert_eq!(value_text(&json!("#ff00aa")), "#ff00aa");
+    }
+
+    #[test]
+    fn keybind_mode_is_an_input_mode() {
+        let k = parse_keybinds(&[json!({"id": "menu", "default": "b", "mode": "long_press"}), json!({"id": "quick", "default": "b"})]).unwrap();
+        assert_eq!(k[0].mode.as_deref(), Some("long_press"));
+        assert_eq!(k[0].default_mode(), "long_press");
+        assert_eq!(k[1].default_mode(), "press");
+        let e = parse_keybinds(&[json!({"id": "menu", "default": "b", "mode": "mash"})]).unwrap_err();
+        assert!(matches!(e, ObsidianError::BadManifest { ref field, .. } if field == "keybinds[0]"), "{e}");
     }
 }

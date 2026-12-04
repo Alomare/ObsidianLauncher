@@ -8,7 +8,7 @@ The [Store](app:store) lists mods that install with one click, newest first. The
 
 ## Finding a mod
 
-The row over the cards filters by [scope](wiki:scopes), sorts the list and keeps only installed mods. The search box matches names and descriptions.
+The row over the cards filters by [scope](wiki:scopes), sorts the list and keeps only installed mods. In narrow windows, those controls fold into one **Filters** menu. The search box matches names and descriptions.
 
 Each card shows the picture, the name, a short description and the tags:
 
@@ -16,9 +16,9 @@ Each card shows the picture, the name, a short description and the tags:
 |---|---|
 | Silver square | **Obsidian Verified**: the mod is made and kept up by the Obsidian team, or by someone who earned their trust |
 | Colored square | The [scope](wiki:scopes) of the mod. With [Hybrid Scopes](wiki:manifest#hybrid-scopes), the square is split corner to corner: the primary scope at the top left, the secondary scope at the bottom right |
-| **EA** (early access) | A version under 1.0, still in development, where later versions can change a lot. Mods in private repositories are early access too, and show only to a GitHub account that can read them ([Account](wiki:tab-account)) |
+| **EA** (early access) | A version under 1.0, still in development, where later versions can change a lot. Mods in private repositories are early access too, and show only to GitHub accounts that can read them ([Account](wiki:tab-account)) |
 
-A green corner marks an installed mod, and a yellow corner with an up arrow a mod with a newer version in the Store.
+A green corner marks installed mods. A yellow corner with an up arrow marks mods with a newer version in the Store.
 
 ## The page of a mod
 
@@ -38,6 +38,6 @@ The Store reads a public list, the [Obsidian Store Index](https://github.com/Alo
 1. Publish the mod in a public GitHub repository, with `obsidian.json` at the root (see [The manifest](wiki:manifest)).
 2. Make releases tagged `v` and the version, such as `v1.0.0`, with the mod zip attached. The Store installs the newest stable release.
 3. Optionally, add `thumbnail.jpg` (16:9) at the root of the repository and an icon named by `image` in the manifest. The README becomes the description on the page of the mod.
-4. Click **Submit Mod** in the Store, signed in with the GitHub account that owns the repository. Obsidian checks the repository, lists any problem, then opens a pull request to the Store Index for review. A pull request or an issue opened on the Store Index by hand works too.
+4. Click **Submit Mod** in the Store, signed in with the GitHub account that owns the repository. Obsidian checks the repository, lists any problems, then opens a pull request to the Store Index for review. A pull request or an issue opened on the Store Index by hand works too.
 
-The index is rebuilt every hour from the releases, so a new release shows in the Store within the hour. Obsidian Verified is given by the Store Index to the GitHub accounts it trusts: the tag follows the account that owns the repository, never the authors a manifest names.
+The index is rebuilt every hour from the releases, so new releases show in the Store within the hour. Obsidian Verified is given by the Store Index to the GitHub accounts it trusts: the tag follows the account that owns the repository, never the authors manifests name.

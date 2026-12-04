@@ -182,7 +182,7 @@ pub fn import_all(data: &Path, game: Option<&GameInstall>, paths: &[PathBuf]) ->
 /// stops nothing.
 fn take_game_options(data: &Path, game: Option<&GameInstall>) {
     if let Some(g) = game {
-        let _ = obsidian_core::game_options::take(data, &g.saves_dir, obsidian_core::game::is_running);
+        let _ = obsidian_core::game_options::take(data, g, obsidian_core::game::is_running);
     }
 }
 
@@ -210,8 +210,9 @@ pub fn set_app_settings(ctx: State<'_, Ctx>, settings: AppSettings) -> CmdResult
 #[tauri::command]
 pub async fn set_enabled(ctx: State<'_, Ctx>, ids: Vec<String>, on: bool) -> CmdResult<Snapshot> {
     let _turn = ctx.turn();
-    let lib = Library::open(&ctx.data)?;
-    with_profile(&ctx.data, |p| ids.iter().try_for_each(|id| p.switch(&lib, id, on).map(|_| ())))?;
+    // Each mod alone, never the mods it needs or that need it: a mod whose requirement is off or
+    // missing still deploys and starts, and the Mods list shows what it lacks.
+    with_profile(&ctx.data, |p| ids.iter().try_for_each(|id| p.set_enabled(id, on)))?;
     fresh(&ctx)
 }
 
@@ -411,7 +412,7 @@ pub struct SystemInfo {
 
 /// The folder that holds the logs of the game in `settings`.
 fn logs_dir(settings: &AppSettings) -> Option<PathBuf> {
-    find(settings).map(|g| obsidian_core::settings::game_side_dir(&g.saves_dir).join("logs"))
+    find(settings).map(|g| obsidian_core::settings::game_side_dir(&g).join("logs"))
 }
 
 #[tauri::command]
@@ -543,9 +544,22 @@ pub struct ModUpdate {
 
 /// Starts the app again on the version just installed. The Windows installer closes and reopens the
 /// app itself; on Linux the new AppImage or package is in place and the old version still runs. An
-/// AppImage starts again from the AppImage file, not from the copy it ran from.
+/// AppImage starts again from the AppImage file, not from the copy it ran from, and the new copy
+/// starts once this one has closed, with the system environment (obsidian_core::host).
 #[tauri::command]
 pub fn restart_app(app: tauri::AppHandle) {
+    #[cfg(target_os = "linux")]
+    {
+        use tauri::Manager;
+        let env = app.env();
+        if let Ok(exe) = tauri::process::current_binary(&env) {
+            let args: Vec<_> = env.args_os.iter().skip(1).cloned().collect();
+            if obsidian_core::host::relaunch_after_exit(&exe, &args).is_ok() {
+                app.exit(0);
+                return;
+            }
+        }
+    }
     app.restart()
 }
 
@@ -724,7 +738,7 @@ fn live_edit(ctx: &Ctx, f: impl FnOnce(&Library, &mut Profile) -> obsidian_core:
     f(&lib, &mut p)?;
     p.save(&ctx.data)?;
     if let Some(g) = find(&AppSettings::load(&ctx.data)) {
-        obsidian_core::edit::write_settings(&lib, &p, &g.saves_dir)?;
+        obsidian_core::edit::write_settings(&lib, &p, &g)?;
     }
     fresh(ctx)
 }

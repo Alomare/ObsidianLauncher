@@ -15,6 +15,7 @@
 //! then only the Sandbox made for it does. A war gets that save on first use when the player picks
 //! none.
 
+pub mod backup;
 pub mod client;
 pub mod firewall;
 pub mod lan;
@@ -754,7 +755,7 @@ mod tests {
         let official = saves.list().unwrap().saves.iter().find(|r| r.kind == SaveKind::Official).unwrap().id.clone();
         let mine = saves.create_sandbox("Mine").unwrap();
         let war = || WarRef { id: "k3x9q2".into(), name: "Night War".into(), host: WarHost::Lan, base: Some("http://192.168.0.7:17494".into()), ..Default::default() };
-        let side = crate::settings::game_side_dir(&w.game.saves_dir);
+        let side = crate::settings::game_side_dir(&w.game);
         let line = || crate::settings::parse(&std::fs::read_to_string(side.join(crate::settings::FILE)).unwrap()).war;
 
         // Picked on a Sandbox of the player's: played there, and no war save is made.
@@ -794,7 +795,7 @@ mod tests {
         let before = State::load(data);
         assert_eq!(applied.route, before.route(), "the route returned is the one the state names");
         assert_eq!(applied.save.as_deref(), Some(mine.as_str()));
-        let side = crate::settings::game_side_dir(&w.game.saves_dir);
+        let side = crate::settings::game_side_dir(&w.game);
         let settings = || std::fs::read_to_string(side.join(crate::settings::FILE)).unwrap();
         let written = settings();
 

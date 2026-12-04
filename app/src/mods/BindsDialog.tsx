@@ -45,7 +45,7 @@ export function BindsDialog({ mod, names, onClose }: { mod: ModRow; names: Map<s
                 </div>
                 <div className="binds-cell" role="cell">
                   <Select value={k.mode} options={modes} label={t("app.binds.mode")} tip={t(`app.binds.modeHint.${k.mode}`)}
-                    onChange={(m) => run("set_mode", { id: mod.id, keybind: k.id, mode: m === "press" ? null : m })} fill />
+                    onChange={(m) => run("set_mode", { id: mod.id, keybind: k.id, mode: m })} fill />
                 </div>
               </div>
             );

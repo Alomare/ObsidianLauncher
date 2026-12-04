@@ -204,9 +204,27 @@ function M.keybind(id, fn, opts)
 	local pad = B.type(opts) == "table" and B.type(opts.pad) == "function" and opts.pad or nil
 	local combo = (M.pads[state.id] or {})[B.tostring(id)]
 	if combo then pad = function() return M.pads_hold(combo) end end
-	local mode = (M.modes[state.id] or {})[B.tostring(id)] or "press"
-	B.insert(M.binds, { state = state, part = part, id = B.tostring(id), key = key, fn = fn, always = always, pad = pad, mode = mode,
+	-- The player's mode, else the mode the manifest declares, else press.
+	local mode = (M.modes[state.id] or {})[B.tostring(id)]
+	if not mode and declared and M.MODES[declared.mode] then mode = declared.mode end
+	B.insert(M.binds, { state = state, part = part, id = B.tostring(id), key = key, fn = fn, always = always, pad = pad, mode = mode or "press",
 		inputs = { key = { down = false }, pad = { down = false } } })
+end
+
+-- Whether a bind `id` of the calling mod is held down now: "key", "pad", or false. Read from the last
+-- frame the loader followed the inputs, so a mod can act on the moment a held bind comes up
+-- (obsidian.capabilities.keybind_held).
+function M.held(id)
+	local state = M.core and M.core.current
+	if not state then return false end
+	id = B.tostring(id)
+	for _, b in B.ipairs(M.binds) do
+		if b.state == state and b.id == id then
+			if b.inputs.key.down then return "key" end
+			if b.inputs.pad.down then return "pad" end
+		end
+	end
+	return false
 end
 
 -- One input of a bind this frame: whether it fires by the mode. s keeps what the input did before.
@@ -283,15 +301,14 @@ local function key_source(b)
 	return (ok and i) or false
 end
 
--- Whether the key of a bind is down. Keyboard.pressed stays true while a key is held; a mouse button
--- is read by its level.
+-- Whether the key of a bind is down, by its level: Keyboard.button is 1 while a key is held, and
+-- Keyboard.pressed is true only on the frame it goes down (checked in game, 2026-12-04), so release,
+-- tap, double tap and long press need the level. pressed is the fallback for a device without button.
 local function key_down(b)
-	if b.device == B.rawget(B.G, "Mouse") then
-		local ok, level = B.pcall(b.device.button, b.index)
-		return ok and B.type(level) == "number" and level > 0.5
-	end
-	local ok, down = B.pcall(b.device.pressed, b.index)
-	return ok and down and true or false
+	local ok, level = B.pcall(b.device.button, b.index)
+	if ok and B.type(level) == "number" then return level > 0.5 end
+	local fine, down = B.pcall(b.device.pressed, b.index)
+	return fine and down and true or false
 end
 
 local function fire(b, device)
@@ -302,8 +319,8 @@ local function fire(b, device)
 	end
 end
 
--- From the frame hook. Keyboard.pressed stays true while a key is held, so each input is followed
--- from frame to frame and the mode says when it fires. Session mods react only in a cleared session,
+-- From the frame hook. Each input is followed from frame to frame by its level, and the mode says
+-- when it fires. Session mods react only in a cleared session,
 -- as their hooks do.
 function M.tick()
 	if #M.binds == 0 then return end

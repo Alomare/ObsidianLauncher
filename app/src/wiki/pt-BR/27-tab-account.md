@@ -4,7 +4,7 @@ group: Conheça as abas
 summary: O login do GitHub, os acessos que o Obsidian tem, relatos de problemas e sincronização entre PCs.
 ---
 
-A aba [Conta](app:account), o ícone de pessoa na ponta direita da barra de cima, liga o Obsidian a uma conta do GitHub. Todo o resto do Obsidian funciona sem uma. Uma marca de confirmação no ícone quer dizer que há uma conta conectada.
+A aba [Conta](app:account), o ícone de pessoa na ponta direita da barra de cima, liga o Obsidian a uma conta do GitHub. Todo o resto do Obsidian funciona sem uma. Quando há uma conta conectada, uma marca de confirmação aparece no ícone.
 
 ## GitHub {#github}
 
@@ -15,7 +15,7 @@ A lista **Acesso** mostra o que o GitHub permite que o Obsidian faça, e **Permi
 | Acesso | Para que serve |
 |---|---|
 | Acesso a repositórios públicos | Relatar problemas, responder a relatos, dar estrela em mods e enviar um mod para a Loja |
-| Acesso a Gists | Sincronizar entre PCs |
+| Acesso a Gists | Sincronizar entre PCs, e [backups de guerras](wiki:commander-hosting#war-backups) |
 | Acesso a repositórios privados | Mods de acesso antecipado em repositórios privados que a conta pode ler. O GitHub concede isso como acesso de leitura e escrita a todos os repositórios que a conta alcança, então o Obsidian só o pede quando permitido aqui |
 
 **Sair** faz o Obsidian esquecer a conta neste PC. O acesso continua concedido no GitHub até **Revogar no GitHub** removê-lo lá.

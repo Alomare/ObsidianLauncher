@@ -57,9 +57,9 @@ end)
 1. 把文件夹拖到[模组](app:mods)标签页的模组列表上。
 2. 启用该模组并点击**部署**。
 3. 启动游戏，然后关闭。
-4. 打开 `%APPDATA%\Arrowhead\Helldivers\ObsidianLauncher\logs`。`authorhello-helldiver.log` 中有那两行，`loader.log` 会显示模组启动。模组日志以模组 id 命名，只保留字母、数字、`_` 和 `-`。
+4. 用[设置](app:settings)系统标签页中的**打开日志**打开日志（游戏文件夹中的 `ObsidianLauncher\logs`）。`authorhello-helldiver.log` 中有那两行，`loader.log` 会显示模组启动。模组日志以模组 id 命名，只保留字母、数字、`_` 和 `-`。
 
-要修改模组，编辑文件后重新导入文件夹即可：相同 id 的模组会替换旧副本。每次分享新版本时都要提高 `version`。
+要修改模组，编辑文件后重新导入文件夹即可。由于 id 相同，新副本会替换旧副本。每次分享新版本时都要提高 `version`。
 
 > [!TIP]
 > Obsidian 自带的模组也是普通模组。Obsidian Patches 是带选项的客户端模组的好例子，其文件位于 [ObsidianPatches 仓库](https://github.com/Alomare/ObsidianPatches)。

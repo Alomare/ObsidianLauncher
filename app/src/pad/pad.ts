@@ -7,6 +7,7 @@
 //
 // CSS can't be told an element is hovered, so while the controller is in charge the :hover and :active
 // rules are copied once with .pad-hover and .pad-active in their place, and those classes follow the cursor.
+import { listen } from "@tauri-apps/api/event";
 import { currentSettings } from "../settings";
 import { createStore } from "../store";
 import { glyphUrl, kindOf, shownKind, type GlyphSetting, type PadKind, type PadRole } from "./glyphs";
@@ -372,10 +373,30 @@ export function identify(id: string): { found: PadKind; name: string } {
   return k;
 }
 
-/** The controller used last: the one with the newest input. */
-function current(): Gamepad | null {
-  let best: Gamepad | null = null;
+/** A controller state from the Linux evdev reader (pad_linux.rs), for pads WebKitGTK can't see. */
+export type NativeFrame = { path: string; id: string; connected: boolean; buttons: number[]; axes: number[] };
+type PadLike = Pick<Gamepad, "id" | "axes" | "timestamp"> & { buttons: readonly { pressed: boolean; value: number }[] };
+const natives = new Map<string, PadLike>();
+
+/** Takes one frame from the reader; a disconnected pad is dropped. */
+export function nativeFrame(f: NativeFrame) {
+  if (!f.connected) { natives.delete(f.path); return; }
+  natives.set(f.path, {
+    id: f.id,
+    axes: f.axes,
+    timestamp: performance.now(),
+    buttons: f.buttons.map((v) => ({ pressed: v > 0.5, value: v })),
+  });
+  wake();
+}
+
+/** The controller used last: the one with the newest input. Pads the reader found count only while the
+ *  WebView sees none, so a pad is never read twice. */
+function current(): PadLike | null {
+  let best: PadLike | null = null;
   for (const g of navigator.getGamepads?.() ?? []) if (g && g.connected && (!best || g.timestamp > best.timestamp)) best = g;
+  if (best) return best;
+  for (const g of natives.values()) if (!best || g.timestamp > best.timestamp) best = g;
   return best;
 }
 
@@ -448,6 +469,7 @@ export function startPad() {
   glyphVars(store.get().kind);
   patchCapture();
   window.addEventListener("gamepadconnected", wake);
+  if ("__TAURI_INTERNALS__" in window) void listen<NativeFrame>("pad-native", (e) => nativeFrame(e.payload));
   // The cursor starts where the mouse was, and a real mouse takes over again.
   window.addEventListener("pointermove", (e) => {
     if (!e.isTrusted) return;

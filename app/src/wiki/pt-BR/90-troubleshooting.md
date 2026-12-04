@@ -6,17 +6,18 @@ summary: Logs, travamentos na inicialização, mods que não carregam e voltar a
 
 ## Primeiro, volte ao vanilla {#back-to-vanilla-first}
 
-Quando o jogo se comporta mal, **Limpar** tira do jogo todos os arquivos do Obsidian. Um problema que continua depois de limpar não vem do Obsidian, e verificar os arquivos do jogo na Steam é o próximo passo.
+Quando o jogo se comporta mal, **Limpar** tira do jogo todos os arquivos do Obsidian. Se um problema continua depois de limpar, ele não vem do Obsidian, e verificar os arquivos do jogo na Steam é o próximo passo.
 
 ## O jogo travou {#the-game-crashed}
 
-O carregador escreve uma linha logo antes de iniciar cada mod. Quando o jogo para nesse momento, um aviso na aba Mods cita o mod que estava começando, na próxima vez que o Obsidian abrir. **Desligar**, no aviso, desliga esse mod: aplique e avise o autor.
+O carregador escreve uma linha logo antes de iniciar cada mod. Quando o jogo para nesse momento, na próxima vez que o Obsidian abrir, um aviso na aba Mods cita o mod que estava começando. **Desligar**, no aviso, desliga esse mod: aplique e avise o autor.
 
 Quando o jogo para mais tarde, o Obsidian só diz que o jogo não fechou normalmente. Um travamento dentro do motor costuma não deixar erro no log, então desligue os últimos mods adicionados, um por vez, até o travamento sumir.
 
 ## Um mod não faz nada {#a-mod-does-nothing}
 
 - Confira se o mod está ligado e se uma aplicação rodou depois de ligá-lo. Um botão **Aplicar** verde quer dizer que há mudanças pendentes.
+- Quando falta um mod exigido, ou ele está desligado, uma corrente partida laranja aparece ao lado do nome. Clique nela e instale ou ligue o que a aba Dependências lista ([Requisitos](wiki:adding-mods#dependencies)).
 - Para um mod de sessão, confira o lobby: num lobby público com jogadores vanilla, ou com jogadores que bloqueiam mods de sessão, os mods de sessão desligam ([Jogar online](wiki:multiplayer)).
 - Leia os logs abaixo. Um mod que falhou na inicialização deixa uma linha de erro ali.
 
@@ -26,7 +27,7 @@ Alguns arquivos do jogo não batem com a versão que o Obsidian conhece. Isso ac
 
 ## Logs {#logs}
 
-Os logs ficam em `%APPDATA%\Arrowhead\Helldivers\ObsidianLauncher\logs` no Windows ([Onde ficam os arquivos](wiki:how-obsidian-works#where-your-files-are) tem a pasta no Linux). **Abrir logs**, na aba Sistema das [Configurações](app:settings), abre a pasta.
+Os logs ficam em `ObsidianLauncher\logs` na pasta do jogo ([Onde ficam os arquivos](wiki:how-obsidian-works#where-your-files-are) tem as exceções). **Abrir logs**, na aba Sistema das [Configurações](app:settings), abre a pasta.
 
 | Arquivo | O que guarda |
 |---|---|

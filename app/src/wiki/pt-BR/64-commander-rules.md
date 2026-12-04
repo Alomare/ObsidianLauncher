@@ -14,11 +14,11 @@ Um planeta concluído no jogo soma **Planet Value** vezes a dificuldade e o suce
 
 Com o **War Director** ligado, cada hora de guerra tem uma **Defense Chance** de iniciar uma defesa numa frente ativa aleatória, na região atual daquela frente. Roda uma defesa por vez. Cada missão de defesa vencida soma **Defense Mission Value** vezes a dificuldade, e alcançar **Defense Goal** antes de **Defense Duration** acabar vence a defesa e soma **Defense Reward** à frente. Uma defesa fracassada custa uma região à frente.
 
-Uma frente que cai a 0 pontos inicia uma defesa da Super Terra. Segurá-la põe a frente de volta no começo da região 2, e perdê-la perde a temporada.
+Quando uma frente cai a 0 pontos, começa uma defesa da Super Terra. Segurá-la põe a frente de volta no começo da região 2, e perdê-la perde a temporada.
 
 ## Ataques a mundos natais {#home-world-attacks}
 
-Uma frente que chega ao último ponto inicia um ataque ao mundo natal do inimigo. Cada missão de ataque vencida soma **Attack Mission Value** vezes a dificuldade, e alcançar **Attack Goal** antes de **Attack Duration** acabar derrota aquele inimigo. Um ataque fracassado leva a frente de volta a 80% de **Points per Front**, na região 9.
+Quando uma frente chega ao último ponto, começa um ataque ao mundo natal do inimigo. Cada missão de ataque vencida soma **Attack Mission Value** vezes a dificuldade, e alcançar **Attack Goal** antes de **Attack Duration** acabar derrota aquele inimigo. Um ataque fracassado leva a frente de volta a 80% de **Points per Front**, na região 9.
 
 ## Configurações {#settings}
 

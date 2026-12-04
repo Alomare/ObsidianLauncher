@@ -4,7 +4,7 @@ group: 了解各标签页
 summary: GitHub 登录、Obsidian 拥有的权限、问题报告以及多台电脑之间的同步。
 ---
 
-[账户](app:account)标签页（顶部栏右端的人像图标）把 Obsidian 与 GitHub 账号关联起来。Obsidian 的其他所有功能无需账号也能使用。图标上的对勾表示已登录账号。
+[账户](app:account)标签页（顶部栏右端的人像图标）把 Obsidian 与 GitHub 账号关联起来。Obsidian 的其他所有功能无需账号也能使用。登录账号后，图标上会出现对勾。
 
 ## GitHub {#github}
 
@@ -15,7 +15,7 @@ summary: GitHub 登录、Obsidian 拥有的权限、问题报告以及多台电�
 | 权限 | 用途 |
 |---|---|
 | 公开仓库权限 | 报告问题、回复报告、给模组加星标以及向商店提交模组 |
-| Gist 权限 | 多台电脑之间的同步 |
+| Gist 权限 | 多台电脑之间的同步，以及[战争备份](wiki:commander-hosting#war-backups) |
 | 私有仓库权限 | 该账号可读取的私有仓库中的抢先体验模组。GitHub 授予的是对该账号能访问的所有仓库的读写权限，所以只有在这里允许后 Obsidian 才会申请 |
 
 **退出登录**会让 Obsidian 在这台电脑上忘记该账号。在通过**在 GitHub 上撤销**撤销之前，GitHub 上的权限仍然有效。

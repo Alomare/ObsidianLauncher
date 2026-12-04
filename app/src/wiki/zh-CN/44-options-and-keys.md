@@ -109,7 +109,7 @@ end
 
 ## 暂停菜单中的选项 {#options-in-the-pause-menu}
 
-需要 Obsidian API 的模组还可以通过 `api.mod_settings` 在游戏中显示设置，位于暂停菜单 **Mods** 下的一个页面中。用 `option = true` 创建的行就是 `obsidian.json` 中同一 id 的选项：它以应用中设置的值开始，在游戏中更改的值会在游戏关闭期间回到当前配置中。[Obsidian API 参考](https://github.com/Alomare/ObsidianAPI/blob/main/REFERENCE.md#your-settings-in-the-pause-menu-apimod_settings)列出了可用的行。
+需要 Obsidian API 的模组还可以通过 `api.mod_settings` 在游戏中显示设置，位于暂停菜单 **Mods** 下的一个页面中。用 `option = true` 创建的行就是 `obsidian.json` 中同一 id 的选项：它以应用中设置的值开始，游戏关闭后，在游戏中更改的值会回到当前配置中。[Obsidian API 参考](https://github.com/Alomare/ObsidianAPI/blob/main/REFERENCE.md#your-settings-in-the-pause-menu-apimod_settings)列出了可用的行。
 
 ## 选择文件的选项 {#options-that-pick-files}
 
@@ -155,6 +155,8 @@ end)
 | 长按 | 按住半秒后触发一次 |
 
 输入方式由加载器处理，模组无需为此编写代码。
+
+按键绑定可以指定开始时的输入方式，用于需要按住的操作：`{ "id": "wheel", "default": "b", "mode": "long_press" }`。玩家仍然可以更改。要在按住的绑定松开时执行操作，请每帧读取 `obsidian.keybind_held(id)`（[加载器 API](wiki:loader-api#obsidian-keybind-held-id)）。在读取 `mode` 的加载器中，`obsidian.capabilities.keybind_modes` 为 `true`；较旧的加载器使用按下。
 
 ### 手柄输入 {#controller-input}
 

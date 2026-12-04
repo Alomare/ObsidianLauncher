@@ -22,8 +22,11 @@
   /* A step below the panels, for content set into them. */
   --well: rgba(0, 0, 0, 0.17);
   --scale: 1; --text: 1;
+  /* Small controls (status bar, close buttons) grow with the text, and more on a touch screen or a handheld. */
+  --tap: max(1, var(--text));
   /* The type scale: small caps and counts, secondary text, compact rows and notes, names and values, panel titles. Larger titles keep their own size. */
-  --fs-xs: 0.72rem; --fs-sm: 0.8rem; --fs-md: 0.86rem; --fs-base: 0.95rem; --fs-lg: 1.05rem; --fs-xl: 1.3rem; --fs-display: 2rem;
+  --fs-xs: calc(0.72rem * var(--text)); --fs-sm: calc(0.8rem * var(--text)); --fs-md: calc(0.86rem * var(--text)); --fs-base: calc(0.95rem * var(--text));
+  --fs-lg: calc(1.05rem * var(--text)); --fs-xl: calc(1.3rem * var(--text)); --fs-display: calc(2rem * var(--text));
   /* Motion: a hover or a state change, something small popping up, and something bigger coming in. */
   --fast: 120ms; --pop: 140ms; --enter: 180ms;
   color-scheme: dark;
@@ -108,6 +111,14 @@ button.bare:hover { color: var(--tx); }
 .guard-text { display: flex; flex-direction: column; gap: 0.25rem; }
 .guard-text .name { font-weight: 600; }
 .guard-text .muted { font-size: var(--fs-md); line-height: 1.4; }
+.modal.cmd-backups { width: min(40rem, 94vw); }
+.modal.cmd-backups .head h2 { margin: 0; font-size: var(--fs-lg); display: flex; align-items: center; gap: 0.5rem; }
+.modal.cmd-backups .head .close { margin-left: auto; }
+.modal.cmd-backups .lead { margin: 0; font-size: var(--fs-md); line-height: 1.45; }
+.cmd-backup-auto, .cmd-backup { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0.8rem; padding: 0.65rem 0.8rem; background: var(--row); }
+.cmd-backup { grid-template-columns: 1fr auto auto; }
+.cmd-backup-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
+.cmd-backup-list > li.muted { padding: 0.4rem 0.2rem; }
 .nav-warn { display: flex; align-items: center; gap: 0.4rem; font-size: var(--fs-sm); color: var(--warn); }
 .nav-warn svg { width: 1rem; height: 1rem; }
 button.nav-warn { cursor: pointer; font-family: inherit; }
@@ -213,6 +224,12 @@ button.nav-warn:hover { filter: brightness(1.2); text-decoration: underline; tex
 .banner { display: flex; align-items: center; gap: 0.7rem; padding: 0.4rem 0.75rem; border: 1px solid var(--warn); background: rgba(255, 155, 94, 0.1); }
 .banner > svg { color: var(--warn); flex: none; }
 .banner span { flex: 1; }
+.banner button.bare, .notice button.bare { flex: none; justify-content: center; align-items: center; min-width: calc(1.9rem * var(--tap)); min-height: calc(1.9rem * var(--tap)); padding: 0; }
+/* Close buttons and other icon-only bare buttons grow with --tap too. */
+button.bare > svg { width: calc(18px * var(--tap)); height: calc(18px * var(--tap)); }
+.banner button.bare svg, .notice button.bare svg { width: calc(1.15rem * var(--tap)); height: calc(1.15rem * var(--tap)); }
+@media (pointer: coarse) { :root { --tap: max(1.3, calc(var(--text) * 1.15)); } }
+:root[data-handheld] { --tap: max(1.3, calc(var(--text) * 1.15)); }
 .btn.small { height: 2rem; padding: 0 1.1rem; font-size: var(--fs-xs); }
 
 .mods-body { flex: 1; min-height: 0; display: flex; }
@@ -221,7 +238,8 @@ button.nav-warn:hover { filter: brightness(1.2); text-decoration: underline; tex
    two widths are fixed; they used to drag, which the user dropped on 2026-11-06. */
 /* Size, Deployed, Version and Scope each take the room the widest title or value needs (999.9 MB, DEPLOYED,
    1.50.0-beta.2, SCOPE) and a little more, so the gap before the next column looks the same everywhere. */
-.table { --col-size: 4.2rem; --col-dep: 5.2rem; --col-ver: 6rem; --col-scope: 3.2rem; flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; container: modlist / inline-size; }
+/* Column widths grow with the text size, so the headers keep a space between them. */
+.table { --col-size: calc(4.2rem * var(--text)); --col-dep: calc(5.2rem * var(--text)); --col-ver: calc(6rem * var(--text)); --col-scope: calc(3.2rem * var(--text)); flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; container: modlist / inline-size; }
 /* The rows keep the room of the scrollbar whether or not they scroll, and the header keeps the same room,
    so the columns at the right sit under their titles in a long list too. */
 .tbody { overflow: auto; min-height: 0; position: relative; scrollbar-gutter: stable; }
@@ -250,7 +268,7 @@ button.nav-warn:hover { filter: brightness(1.2); text-decoration: underline; tex
 .table.no-dep :is(.th, .tr) > .dep-cell { display: none; }
 .table.no-ver :is(.th, .tr) { --t-ver: ; }
 .table.no-ver :is(.th > .h-ver, .tr > .ver) { display: none; }
-.th { overflow: hidden; scrollbar-gutter: stable; padding-top: 0.35rem; padding-bottom: 0.35rem; font-size: var(--fs-xs); color: var(--mu); border-bottom: 1px solid var(--ln); background: color-mix(in srgb, #000 16%, transparent); }
+.th { flex: none; overflow: hidden; scrollbar-gutter: stable; padding-top: 0.35rem; padding-bottom: 0.35rem; font-size: var(--fs-xs); color: var(--mu); border-bottom: 1px solid var(--ln); background: color-mix(in srgb, #000 16%, transparent); }
 .tr { padding-top: 0.2rem; padding-bottom: 0.2rem; border-bottom: 1px solid var(--ln); cursor: pointer; outline-offset: -2px; touch-action: none; }
 .tr { transition: background var(--fast), transform 160ms ease-out; }
 /* Rows out of view skip layout and paint; a long list then shows at once. */
@@ -277,7 +295,7 @@ button.nav-warn:hover { filter: brightness(1.2); text-decoration: underline; tex
 .tr > .scope { justify-self: start; margin-left: -0.35rem; }
 button.bare.scope { padding: 0.35rem; border-radius: 2px; }
 button.bare.scope:hover { background: var(--ln); }
-.th-col { align-self: stretch; display: flex; align-items: center; justify-content: flex-start; white-space: nowrap; }
+.th-col { align-self: stretch; display: flex; align-items: center; justify-content: flex-start; white-space: nowrap; min-width: 0; overflow: hidden; }
 /* Size: the folder of the mod. Deployed: in green, what the last deploy put in the game, or a grey cross. */
 .sz { font-family: "Saira Variable", "Exo 2 Variable", sans-serif; font-weight: 500; font-size: var(--fs-sm); color: var(--mu); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dep-cell { display: flex; justify-content: flex-start; min-width: 0; }
@@ -314,6 +332,11 @@ button.bare.scope:hover { background: var(--ln); }
 .tr .sw { width: 2rem; height: 1.05rem; }
 .tr .sw::after { top: 0.12rem; left: 0.12rem; width: 0.76rem; height: 0.68rem; }
 .tr .sw.on::after { left: 1rem; }
+/* The header switch: as wide as the row switches, thinner, so the header row keeps its height. */
+.th .sw.th-sw { width: 2rem; height: 0.8rem; justify-self: start; }
+.th .sw.th-sw::after { top: 0.1rem; left: 0.1rem; width: 0.8rem; height: 0.45rem; }
+.th .sw.th-sw.on::after { left: 1.05rem; }
+.th .sw.th-sw:disabled { opacity: 0.4; cursor: default; }
 /* A mod the last deploy put in the game, on or off now: a green ring round the switch. */
 .tr .sw.dep { box-shadow: 0 0 0 1px var(--s1), 0 0 0 3px var(--go); }
 
@@ -324,11 +347,18 @@ button.link:hover { filter: brightness(1.2); }
 .dropzone.over { border-color: var(--gold); background: rgba(0, 0, 0, 0.6); color: var(--gold); }
 
 /* Status bar */
-.statusbar { display: flex; align-items: center; gap: 0.25rem; height: 1.9rem; padding: 0 0.6rem; background: var(--bar); border-top: 1px solid var(--ln); font-size: var(--fs-sm); color: var(--mu); }
+.statusbar { display: flex; align-items: center; gap: 0.25rem; height: calc(1.9rem * var(--tap)); padding: 0 0.6rem; background: var(--bar); border-top: 1px solid var(--ln); font-size: var(--fs-sm); color: var(--mu); }
 .statusbar .spacer { flex: 1; }
-.sb-btn { display: inline-flex; align-items: center; gap: 0.4rem; height: 1.45rem; padding: 0 0.45rem; background: none; border: 0; border-radius: 2px; color: inherit; cursor: pointer; transition: color var(--fast), background var(--fast); }
+.sb-btn { flex: none; display: inline-flex; align-items: center; gap: 0.4rem; height: calc(1.45rem * var(--tap)); padding: 0 0.45rem; background: none; border: 0; border-radius: 2px; color: inherit; cursor: pointer; transition: color var(--fast), background var(--fast); }
 .sb-btn:hover, .sb-btn.on { color: var(--tx); background: var(--row); }
-.sb-btn.round { width: 1.6rem; height: 1.6rem; padding: 0; justify-content: center; border-radius: 50%; }
+.sb-btn.round svg { width: calc(1.1rem * var(--tap)); height: calc(1.1rem * var(--tap)); }
+.sb-btn.round { width: calc(1.6rem * var(--tap)); height: calc(1.6rem * var(--tap)); padding: 0; justify-content: center; border-radius: 50%; }
+/* Quit: larger than the others, in a light red (darker on the light theme to read on it). */
+.sb-btn.sb-quit { width: calc(1.85rem * var(--tap)); height: calc(1.85rem * var(--tap)); margin-left: 0.15rem; color: #ef7f74; }
+.sb-btn.sb-quit svg { width: calc(1.25rem * var(--tap)); height: calc(1.25rem * var(--tap)); }
+.sb-btn.sb-quit:hover { color: #ffa197; }
+:root[data-theme="light"] .sb-btn.sb-quit { color: var(--danger-hi); }
+:root[data-theme="light"] .sb-btn.sb-quit:hover { color: var(--danger); }
 .sb-pop { position: fixed; right: 0.5rem; bottom: 2.3rem; z-index: 45; width: min(26rem, calc(100vw - 1rem)); max-height: 60vh; overflow: auto; background: linear-gradient(160deg, var(--n1), var(--n2)); border: 1px solid var(--ln); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35); outline: 0; }
 .sb-pop h2 { position: sticky; top: 0; margin: 0; padding: 0.6rem 0.8rem; font-size: var(--fs-sm); background: var(--n1); border-bottom: 1px solid var(--ln); }
 .sb-pop .muted { margin: 0; padding: 0.8rem; }
@@ -553,14 +583,20 @@ button.link:hover { filter: brightness(1.2); }
 .pad-plus { color: var(--mu); font-size: var(--fs-xs); font-weight: 700; }
 .select-list li:has(.select-view) { display: flex; align-items: center; gap: 0.55rem; }
 .select-view { flex: none; display: inline-flex; }
-.dep-hint { font-size: var(--fs-sm); line-height: 1.35; }
 .dep-head { margin: 0; padding: 0.3rem 0.8rem 0.2rem; font-size: var(--fs-xs); color: var(--mu); border-bottom: 1px solid var(--ln); }
 .opt .link { font-size: var(--fs-base); font-weight: 600; }
-.dep-state { flex: none; font-size: var(--fs-sm); color: var(--mu); }
+/* One line per mod: the name, a Store link when a missing one is listed there, the state at the right. */
+.opt.dep { gap: 0.6rem; }
+.dep-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; font-weight: 600; font-size: var(--fs-base); }
+span.dep-name { color: var(--mu); }
+.opt .link.dep-store { flex: none; display: inline-flex; align-items: center; gap: 0.2rem; font-size: var(--fs-sm); font-weight: 600; }
+.dep-store svg { width: 0.85rem; height: 0.85rem; }
+.dep-state { flex: none; min-width: 5.5rem; text-align: right; font-size: var(--fs-sm); color: var(--mu); }
 .dep-state.on { color: var(--goldtx); }
-.dep-state.missing { color: var(--warn); }
+.dep-state.missing { color: var(--conflict); }
 .num-ctl { display: flex; align-items: center; gap: 0.5rem; }
 .num-ctl input[type="range"] { width: 7rem; }
+.num-val { min-width: 3.2rem; text-align: right; font-variant-numeric: tabular-nums; color: var(--mu); }
 /* Sliders: a flat square track filled gold up to the value (--pct, set by the control), like the
    progress bars, and a square handle. The Commander war screens draw the same. */
 input[type="range"] { -webkit-appearance: none; appearance: none; height: 1.4rem; margin: 0; min-width: 0; background: none; cursor: pointer; --track: rgba(128, 128, 128, 0.28); }
@@ -591,7 +627,7 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 .files li { padding: 0.24rem 0.8rem; display: flex; flex-direction: column; font-size: var(--fs-sm); }
 .files .f, .cf .f, .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: var(--fs-sm); color: var(--mu); overflow-wrap: anywhere; }
 .about-mod { display: flex; flex-direction: column; gap: 0.6rem; align-items: flex-start; }
-.about-mod p { margin: 0; line-height: 1.45; }
+.about-mod p { margin: 0; line-height: 1.45; user-select: text; }
 /* The parts of a mod in About: a diamond, then the name and the description. */
 .parts { align-self: stretch; }
 .parts h3 { margin: 0 0 0.3rem; font-size: var(--fs-xs); color: var(--mu); }
@@ -643,6 +679,7 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 .bare.cf-ico { flex: none; display: flex; padding: 0.1rem; color: var(--mu); }
 .bare.cf-ico:hover { filter: brightness(1.25); }
 .cf-ico svg { width: 1.15rem; height: 1.15rem; }
+.bare.req-ico { color: var(--conflict); }
 .tip span { white-space: pre-line; overflow-wrap: anywhere; }
 .ov { padding: 0.45rem 0.8rem; border-bottom: 1px solid var(--ln); transition: background var(--fast); }
 .ov.focus { background: var(--row); box-shadow: inset 3px 0 0 var(--conflict); }
@@ -738,7 +775,11 @@ button.link.small { font-size: var(--fs-sm); margin-top: 0.45rem; }
 .set-count { font: 600 0.7rem "Saira Variable", "Exo 2 Variable", sans-serif; padding: 0 0.4rem; color: var(--on); background: var(--warn); }
 /* A group of settings: the patch table with the name and a line at the left, the control at the right. */
 .patch-table.set-rows { max-height: none; overflow: visible; }
-.set-rows .pt-row { grid-template-columns: minmax(0, 1fr) auto; gap: 1.2rem; padding: 0.6rem 0.7rem; }
+/* The name and the control side by side; a control too wide for both (Interface scale at a large scale)
+   moves under the name rather than squeezing it into a narrow column. */
+.set-rows .pt-row { display: flex; flex-wrap: wrap; align-items: center; column-gap: 1.2rem; row-gap: 0.5rem; padding: 0.6rem 0.7rem; }
+.set-rows .pt-row > .set-row-text { flex: 1 1 14rem; min-width: 0; }
+.set-rows .pt-row > .set-row-ctl { flex: 0 1 auto; max-width: 100%; margin-left: auto; }
 .set-rows .pt-row > .set-row-text { display: flex; flex-direction: column; gap: 0.15rem; color: var(--tx); }
 .set-row-name { display: flex; align-items: center; gap: 0.5rem; }
 .set-row-name b { font-weight: 600; font-size: var(--fs-base); }
@@ -798,7 +839,14 @@ button.link.small { font-size: var(--fs-sm); margin-top: 0.45rem; }
    select box is: a chip in the profile color, the name and an arrow. Then the tools: Sort and Create Folder
    as icon buttons, and Add with a word, in the green of a go as the main one. Update All follows in gold
    when there is one. All share one height, one type and the folded corner. */
-.mods .head { gap: 0.45rem; }
+.mods .head { gap: 0.45rem; container: modshead / inline-size; }
+/* Tight widths: the profile name goes first, then the tools fold into one menu. */
+.mods .head .btn.head-more { display: none; }
+@container modshead (max-width: 46rem) { .profile-name { display: none; } }
+@container modshead (max-width: 40rem) {
+  .mods .head .head-fold { display: none; }
+  .mods .head .btn.head-more { display: inline-flex; }
+}
 .profile-btn { flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 0.6rem; height: 2.3rem; margin-right: 0.3rem; padding: 0 0.55rem 0 0.27rem;
   border: 1px solid var(--ln); background: var(--row); color: var(--tx); font-size: var(--fs-base); font-weight: 660; cursor: pointer; transition: border-color var(--fast); }
 .profile-btn:hover { border-color: var(--gold); }
@@ -846,6 +894,8 @@ button.bare.image-view-x:hover { color: #fff; background: rgba(255, 255, 255, 0.
 .thumb-wrap:hover .thumb-x, .thumb-x:focus-visible { display: grid; }
 .mod-cell { display: flex; align-items: center; gap: 0.8rem; min-width: 0; }
 .tr .thumb { --ts: 2.7rem; font-size: 1.3rem; }
+/* A short window (a handheld): smaller icons, so more rows fit. */
+@media (max-height: 640px) { .tr .thumb { --ts: 2.1rem; font-size: 1rem; } }
 .profile-btn .thumb { border: 0; }
 
 /* Home */
@@ -866,7 +916,7 @@ button.bare.image-view-x:hover { color: #fff; background: rgba(255, 255, 255, 0.
 .art-time i { display: block; height: 100%; background: #f2f1ed; transform-origin: left; animation: art-left var(--art-time, 30s) linear both; }
 @keyframes art-left { from { transform: scaleX(0); } }
 .home-shade { position: absolute; inset: 0; background: rgba(6, 7, 9, 0.72); }
-.home-body { position: relative; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 1.9rem 2.2rem 3.4rem; animation: view-in 260ms ease-out; }
+.home-body { position: relative; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 1.9rem 2.2rem 3.4rem; animation: view-in 260ms ease-out; container: homebody / size; }
 /* The logo, the name and the links as one group, centred on the whole window rather than the page under the
    tab bar: the tab bar (3.3rem) is taller than the status bar (1.9rem), so the group moves up by half the
    difference. The bottom padding keeps it clear of the picture controls. */
@@ -904,8 +954,10 @@ button.bare.image-view-x:hover { color: #fff; background: rgba(255, 255, 255, 0.
 .tr.checked { background: color-mix(in srgb, var(--gold) 7%, transparent); }
 
 /* Folders: a name line in the folder colour; the mods inside carry a bar of it */
-.tr.fr { padding-top: 0.24rem; padding-bottom: 0.24rem; background: color-mix(in srgb, var(--fc) 20%, transparent); box-shadow: inset 4px 0 0 var(--fc); }
-.tr.fr:hover { background: color-mix(in srgb, var(--fc) 28%, transparent); }
+/* Folder rows tint with the Mod Folder Tint setting (--ft, 0.05 to 1 of the full strength). Hover and
+   selection add a fixed step on top, so they still show at a faint tint. */
+.tr.fr { padding-top: 0.24rem; padding-bottom: 0.24rem; background: color-mix(in srgb, var(--fc) calc(20% * var(--ft, 0.7)), transparent); box-shadow: inset 4px 0 0 var(--fc); }
+.tr.fr:hover { background: color-mix(in srgb, var(--fc) calc(20% * var(--ft, 0.7) + 6%), transparent); }
 .fr-chev { grid-column: 2; display: inline-flex; justify-self: start; color: var(--mu); transform-origin: 50% 50%; transition: transform 180ms ease; }
 .fr-chev svg { width: 1rem; height: 1rem; }
 .tr.fr.closed .fr-chev { transform: rotate(-90deg); }
@@ -913,9 +965,9 @@ button.bare.image-view-x:hover { color: #fff; background: rgba(255, 255, 255, 0.
 .fr-name { font-family: "Saira Variable", "Exo 2 Variable", sans-serif; font-weight: 700; font-size: var(--fs-sm); letter-spacing: 0.12em; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fr-count { font-size: var(--fs-sm); color: var(--mu); }
 .tr.fr.onto { background: color-mix(in srgb, var(--fc) 42%, transparent); box-shadow: inset 4px 0 0 var(--fc), inset 0 0 0 2px var(--fc); }
-.tr.in { background: color-mix(in srgb, var(--fc) 20%, transparent); --mu: color-mix(in srgb, var(--tx) 88%, transparent); }
-.tr.in:hover { background: color-mix(in srgb, var(--fc) 28%, transparent); }
-.tr.in.sel { background: color-mix(in srgb, var(--fc) 34%, transparent); }
+.tr.in { background: color-mix(in srgb, var(--fc) calc(20% * var(--ft, 0.7)), transparent); --mu: color-mix(in srgb, var(--tx) 88%, transparent); }
+.tr.in:hover { background: color-mix(in srgb, var(--fc) calc(20% * var(--ft, 0.7) + 6%), transparent); }
+.tr.in.sel { background: color-mix(in srgb, var(--fc) calc(20% * var(--ft, 0.7) + 12%), transparent); }
 
 /* Dragging: the rows on the move dim, a line shows where they land, a label follows the pointer */
 .tr.lifted { opacity: 0.35; }
@@ -1023,9 +1075,15 @@ button.bare.image-view-x:hover { color: #fff; background: rgba(255, 255, 255, 0.
 /* Home links: one centered row that wraps on a narrow window */
 /* The links stacked in one column with no box around them; each fills it, so all have the same width. */
 /* As wide as the subtitle, which the title matches (HomePage.tsx). */
-.home-links { display: flex; flex-direction: column; align-items: stretch; gap: 0.45rem; width: calc(var(--home-sub) * var(--brand-w, 11)); }
+.home-links { display: flex; flex-direction: column; align-items: stretch; gap: 0.45rem; width: calc(var(--home-sub) * var(--brand-w, 11)); min-width: max-content; }
+.home-links .btn { white-space: nowrap; }
 .home-links .btn { width: 100%; justify-content: center; }
 .home .btn.play { min-width: 0; }
+/* A short page (a handheld; the query reads the height inside the padding): the logo goes and the group closes up, so the links stay clear of the picture controls. */
+@container homebody (max-height: 21rem) {
+  .home-brand img { display: none; }
+  .home-center { gap: 1.4rem; transform: none; }
+}
 
 /* A folder opening: the mods in it fade in as the rows below slide down; closing runs the other way */
 .tr.in { animation: row-in var(--enter) ease-out; }
@@ -1104,8 +1162,10 @@ button.bare.image-view-x:hover { color: #fff; background: rgba(255, 255, 255, 0.
 .md blockquote { padding: 0.1rem 0 0.1rem 0.9rem; border-left: 3px solid var(--ln); color: var(--mu); }
 .md hr { margin: 1.5rem 0; border: 0; border-top: 1px solid var(--ln); }
 .md .table-wrap { overflow: auto; }
-.md table { border-collapse: collapse; font-size: 0.94em; }
+.md table { width: 100%; border-collapse: collapse; font-size: 0.94em; }
 .md th, .md td { padding: 0.4rem 0.8rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--ln); }
+.md td:first-child { min-width: 9rem; }
+.md td code { overflow-wrap: anywhere; }
 .md th { color: var(--tx); border-bottom-color: color-mix(in srgb, var(--gold) 50%, transparent); }
 .md a.md-link { color: var(--goldtx); text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
 .md a.md-link:hover { filter: brightness(1.2); }
@@ -1223,16 +1283,16 @@ button.bare.image-view-x:hover { color: #fff; background: rgba(255, 255, 255, 0.
    it, and the saves inside on the same tint. Gold for Official, green for Sandbox. */
 .str.sgroup, .str.in, .saves-none { --fc: var(--gold); }
 .str.sgroup.sandbox, .str.in.sandbox-row, .saves-none { --fc: var(--go); }
-.str.sgroup { grid-template-columns: minmax(0, 1fr); min-height: 0; padding: 0; cursor: default; background: color-mix(in srgb, var(--fc) 6%, transparent); box-shadow: inset 4px 0 0 var(--fc); }
-.str.sgroup:hover { background: color-mix(in srgb, var(--fc) 8.4%, transparent); }
+.str.sgroup { grid-template-columns: minmax(0, 1fr); min-height: 0; padding: 0; cursor: default; background: color-mix(in srgb, var(--fc) 4.8%, transparent); box-shadow: inset 4px 0 0 var(--fc); }
+.str.sgroup:hover { background: color-mix(in srgb, var(--fc) 6.72%, transparent); }
 .sgroup-name { width: 100%; display: flex; align-items: center; gap: 0.5rem; padding: 0.42rem 0.8rem; border: 0; background: none; font-family: "Saira Variable", "Exo 2 Variable", sans-serif; font-size: var(--fs-sm); font-weight: 700; letter-spacing: 0.12em; color: var(--tx); text-align: left; cursor: pointer; }
 .sgroup-name svg { width: 1rem; height: 1rem; flex: none; color: var(--mu); transition: transform var(--fast); }
 .sgroup.folded .sgroup-name svg { transform: rotate(-90deg); }
 .sgroup-n { font-size: var(--fs-sm); font-weight: 500; letter-spacing: 0; font-variant-numeric: tabular-nums; color: var(--mu); }
-.str.in { background: color-mix(in srgb, var(--fc) 7.5%, transparent); --mu: color-mix(in srgb, var(--tx) 88%, transparent); }
-.str.in:hover { background: color-mix(in srgb, var(--fc) 10.5%, transparent); }
-.str.in.sel { background: color-mix(in srgb, var(--fc) 12.75%, transparent); }
-.saves-none { margin: 0; padding: 0.7rem 0.8rem 0.7rem 4.1rem; font-size: var(--fs-md); border-bottom: 1px solid var(--ln); background: color-mix(in srgb, var(--fc) 7.5%, transparent); }
+.str.in { background: color-mix(in srgb, var(--fc) 6%, transparent); --mu: color-mix(in srgb, var(--tx) 88%, transparent); }
+.str.in:hover { background: color-mix(in srgb, var(--fc) 8.4%, transparent); }
+.str.in.sel { background: color-mix(in srgb, var(--fc) 10.2%, transparent); }
+.saves-none { margin: 0; padding: 0.7rem 0.8rem 0.7rem 4.1rem; font-size: var(--fs-md); border-bottom: 1px solid var(--ln); background: color-mix(in srgb, var(--fc) 6%, transparent); }
 @container (max-width: 30rem) {
   .sth, .str { grid-template-columns: 1rem 1.3rem minmax(0, 1fr) 4.5rem; }
   .s-wide { display: none; }
@@ -1572,12 +1632,14 @@ button.bare.image-view-x:hover { color: #fff; background: rgba(255, 255, 255, 0.
 .home .btn.silver:focus-visible { outline-color: #1b1b1b; outline-offset: -2px; }
 
 .store { height: 100%; overflow: auto; }
-.store-in { max-width: 82rem; margin: 0 auto; padding: 1.1rem 1.2rem 2.4rem; display: flex; flex-direction: column; gap: 1.2rem; }
+.store-in { container: storein / inline-size; max-width: 82rem; margin: 0 auto; padding: 1.1rem 1.2rem 2.4rem; display: flex; flex-direction: column; gap: 1.2rem; }
 .store-note { display: flex; align-items: baseline; gap: 0.7rem; padding: 0.5rem 0.75rem; font-size: var(--fs-sm); color: var(--mu); background: var(--well); border-left: 2px solid var(--warn); }
 .store-note button.link.small { margin: 0; }
 .store-empty { display: grid; justify-items: center; gap: 0.6rem; padding: 4rem 1rem; text-align: center; color: var(--mu); }
 .store-empty h2 { margin: 0; color: var(--tx); font-size: var(--fs-lg); }
 .store-empty p { margin: 0; display: inline-flex; align-items: center; gap: 0.5rem; }
+/* A tab's loading message, in the middle of the tab. */
+.store-empty.tab-wait { box-sizing: border-box; min-height: 100%; align-content: center; padding: 1rem; }
 
 /* Icons: opaque; the first letter when a mod has no image, as in the Mods tab */
 .mico { --ts: 2.7rem; flex: none; width: var(--ts); height: var(--ts); display: block; overflow: hidden; background: var(--s2); box-shadow: inset 0 0 0 1px var(--ln); }
@@ -1628,6 +1690,23 @@ button.bare.image-view-x:hover { color: #fff; background: rgba(255, 255, 255, 0.
 .kc-inst svg { width: 1rem; height: 1rem; }
 .kc-inst.installing { display: inline-grid; place-items: center; background: var(--row); box-shadow: inset 0 0 0 1px var(--go); }
 .kc-inst .upd-spin { width: 0.9rem; height: 0.9rem; margin: 0; }
+/* Narrow: the Kit stays on one row, with the icon, scope and install button only. */
+@container storein (max-width: 46rem) {
+  .kit-grid { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.6rem; }
+  .kit-card { gap: 0.6rem; padding: 0.6rem; }
+  .kc-text b { display: none; }
+}
+/* Larger text needs the compact row sooner (the names grow with the text, the width in rem does not). */
+@container storein (max-width: 53rem) {
+  :root[data-text="large"] .kit-grid { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.6rem; }
+  :root[data-text="large"] .kit-card { gap: 0.6rem; padding: 0.6rem; }
+  :root[data-text="large"] .kc-text b { display: none; }
+}
+@container storein (max-width: 60rem) {
+  :root[data-text="larger"] .kit-grid { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.6rem; }
+  :root[data-text="larger"] .kit-card { gap: 0.6rem; padding: 0.6rem; }
+  :root[data-text="larger"] .kc-text b { display: none; }
+}
 .kc-text b { min-width: 0; font-family: "Saira Variable", "Exo 2 Variable", sans-serif; font-size: var(--fs-md); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Filter row: scope chips, the sort list, Installed; the search at the right */
@@ -1652,6 +1731,10 @@ button.bare.image-view-x:hover { color: #fff; background: rgba(255, 255, 255, 0.
 
 /* Cards: the thumbnail, the icon over its edge, the name, three lines of the summary, then the tags */
 .grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 0.9rem; }
+/* Narrow: three smaller cards to a row. */
+@container storein (max-width: 56rem) {
+  .grid-cards { grid-template-columns: repeat(auto-fill, minmax(14.5rem, 1fr)); }
+}
 .card { position: relative; display: flex; flex-direction: column; min-width: 0; background: linear-gradient(160deg, var(--p1), var(--p2)); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.18); cursor: pointer; transition: transform var(--fast), box-shadow var(--fast); }
 .card:hover, .card:focus-visible { transform: translateY(-2px); box-shadow: 0 14px 30px rgba(0, 0, 0, 0.3), inset 0 -3px 0 var(--gold); outline: 0; }
 .c-img { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: #0b0c0e; }
@@ -1666,7 +1749,7 @@ button.bare.image-view-x:hover { color: #fff; background: rgba(255, 255, 255, 0.
 .c-body b > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .c-body b > .store-verified { flex: none; vertical-align: 0; }
 .c-desc { grid-column: 1 / -1; margin: 0.5rem 0 0; min-height: calc(1.38em * 3); font-size: var(--fs-sm); color: var(--mu); line-height: 1.38;
-  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; user-select: text; }
 .c-tags { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; min-height: 2.65rem; margin-top: 0.7rem; padding-top: 0.65rem; border-top: 1px solid var(--ln); }
 
 /* Install button */
@@ -1688,6 +1771,11 @@ button.bare.image-view-x:hover { color: #fff; background: rgba(255, 255, 255, 0.
   content: ""; position: absolute; right: calc(var(--cut-sm) * -0.293 - 0.15px); bottom: calc(var(--cut-sm) * 0.707 - 0.15px); width: calc(var(--cut-sm) * 2 + 1px);
   border-top: 1px solid var(--ln); transform: rotate(-45deg); pointer-events: none; }
 .btn.inst.installing::after { border-top-color: var(--go); }
+/* The Kit card's install square the same way, over the light theme's darker button line. */
+.btn.kc-inst.installing { position: relative; }
+.btn.kc-inst.installing::after, :root[data-theme] .btn.kc-inst.installing::after {
+  content: ""; position: absolute; right: calc(var(--cut-sm) * -0.293 - 0.15px); bottom: calc(var(--cut-sm) * 0.707 - 0.15px); width: calc(var(--cut-sm) * 2 + 1px);
+  border-top: 1px solid var(--go); transform: rotate(-45deg); pointer-events: none; }
 
 /* The page of a mod: a band of the picture (thumbnail, else icon, else a Home picture), blurred and darkened,
    with Back over it; the icon over the lower edge of the band with the name at its foot and Install at the
@@ -1713,7 +1801,7 @@ button.bare.image-view-x:hover { color: #fff; background: rgba(255, 255, 255, 0.
 .mby { color: var(--mu); font-size: var(--fs-sm); }
 .mid h1 { margin: 0; font-family: "Saira Variable", "Exo 2 Variable", sans-serif; font-weight: 770; font-size: 2rem; line-height: 1.02; letter-spacing: 0.03em; text-transform: uppercase; overflow-wrap: anywhere; }
 .mid-tools > .btn.inst.big { flex: none; }
-.msum { margin: 0; max-width: 40rem; color: var(--mu); line-height: 1.5; }
+.msum { margin: 0; max-width: 40rem; color: var(--mu); line-height: 1.5; user-select: text; }
 .mfacts { margin: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; }
 .mfacts > div { min-width: 0; padding: 0.5rem 0.75rem; background: var(--row); display: flex; flex-direction: column; gap: 0.15rem; }
 .mfacts dt { color: var(--mu); font-family: "Saira Variable", "Exo 2 Variable", sans-serif; font-size: 0.64rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }
@@ -1762,6 +1850,31 @@ button.bare.image-view-x:hover { color: #fff; background: rgba(255, 255, 255, 0.
 @media (max-width: 1150px) {
   .mcols { grid-template-columns: minmax(0, 1fr) 17rem; }
   .fbar .search { width: 12rem; }
+}
+/* Narrower still: a shorter search, so the filters keep to one line. */
+@container storein (max-width: 52rem) {
+  .fbar .search { width: 9.8rem; }
+}
+/* Narrower than one line holds: the filters fold into one menu, and the search takes the rest of the
+   row. Larger text needs the room sooner (rem here follows the UI scale, not the text size). */
+.fbar .fbar-more { display: none; flex: none; height: 1.9rem; gap: 0.45rem; padding: 0 0.55rem; font-family: "Saira Variable", "Exo 2 Variable", sans-serif;
+  font-size: var(--fs-xs); font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
+.fbar .fbar-more svg { width: 1rem; height: 1rem; }
+.fbar .fbar-more.on { color: var(--on); background: var(--gold); border-color: var(--gold); }
+@container storein (max-width: 48rem) {
+  .fbar .fbar-left { display: none; }
+  .fbar .fbar-more { display: inline-flex; }
+  .fbar .search { width: auto; flex: 1 1 auto; min-width: 0; }
+}
+@container storein (max-width: 54rem) {
+  :root[data-text="large"] .fbar .fbar-left { display: none; }
+  :root[data-text="large"] .fbar .fbar-more { display: inline-flex; }
+  :root[data-text="large"] .fbar .search { width: auto; flex: 1 1 auto; min-width: 0; }
+}
+@container storein (max-width: 60rem) {
+  :root[data-text="larger"] .fbar .fbar-left { display: none; }
+  :root[data-text="larger"] .fbar .fbar-more { display: inline-flex; }
+  :root[data-text="larger"] .fbar .search { width: auto; flex: 1 1 auto; min-width: 0; }
 }
 
 /* Folded corners for the Store panels, as for the others */

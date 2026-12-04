@@ -7,9 +7,11 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 const FILE: &str = "app.json";
-pub const SCALES: [u32; 4] = [90, 100, 110, 125];
+pub const SCALES: [u32; 7] = [90, 100, 110, 125, 150, 175, 200];
 /// Controller cursor speed in percent of the normal speed.
 pub const PAD_SPEED: std::ops::RangeInclusive<u32> = 25..=300;
+/// Mod folder tint in percent of the full strength.
+pub const FOLDER_TINT: std::ops::RangeInclusive<u32> = 5..=100;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -28,6 +30,7 @@ pub enum TextSize {
     #[default]
     Normal,
     Large,
+    Larger,
 }
 
 /// What a new version of Obsidian found at startup does.
@@ -60,6 +63,8 @@ pub struct AppSettings {
     /// UI scale in percent, one of `SCALES`.
     pub scale: u32,
     pub text: TextSize,
+    /// How strongly a mod folder's color tints its rows, in percent, within `FOLDER_TINT`.
+    pub folder_tint: u32,
     /// Animations; `None` follows the Windows reduced-motion setting.
     pub motion: Option<bool>,
     /// UI language; `None` follows the system language.
@@ -72,6 +77,8 @@ pub struct AppSettings {
     /// Controller: the button pictures, and the speed of the cursor the left stick moves.
     pub pad_glyphs: PadGlyphs,
     pub pad_speed: u32,
+    /// Wars hosted here go up to the sync gist on GitHub when they change (signed in with gist access).
+    pub war_backup: bool,
 }
 
 impl Default for AppSettings {
@@ -80,6 +87,7 @@ impl Default for AppSettings {
             theme: Theme::Default,
             scale: 100,
             text: TextSize::Normal,
+            folder_tint: 70,
             motion: None,
             language: None,
             updates: UpdateMode::Prompt,
@@ -87,6 +95,7 @@ impl Default for AppSettings {
             ask_vanilla_play: true,
             pad_glyphs: PadGlyphs::Auto,
             pad_speed: 100,
+            war_backup: true,
         }
     }
 }
@@ -99,7 +108,22 @@ impl AppSettings {
             s.scale = 100;
         }
         s.pad_speed = s.pad_speed.clamp(*PAD_SPEED.start(), *PAD_SPEED.end());
+        s.folder_tint = s.folder_tint.clamp(*FOLDER_TINT.start(), *FOLDER_TINT.end());
         s
+    }
+
+    /// Under gamescope the window fills the screen. Before that, gamescope stretched a 1280x800 window to
+    /// the screen's height, so on a small sharp screen everything at 100 % looks much smaller than it
+    /// did. With no scale chosen yet, this saves the step nearest to that old look: the screen's height
+    /// over 800, from 100 to 200 %. A scale already saved stays.
+    pub fn fit_screen(data: &Path, height: u32) -> std::io::Result<()> {
+        let saved: Option<serde_json::Value> = obsidian_core::paths::json_file::load(&data.join(FILE));
+        if saved.as_ref().is_some_and(|v| v.get("scale").is_some()) {
+            return Ok(());
+        }
+        let mut s = AppSettings::load(data);
+        s.scale = screen_scale(height);
+        s.save(data)
     }
 
     pub fn save(&self, data: &Path) -> std::io::Result<()> {
@@ -108,9 +132,30 @@ impl AppSettings {
     }
 }
 
+/// The step of `SCALES` nearest to the screen's height over 800, from 100 to 200 %.
+pub fn screen_scale(height: u32) -> u32 {
+    let want = (height as f64 / 800.0 * 100.0).clamp(100.0, 200.0);
+    *SCALES.iter().filter(|&&s| s >= 100).min_by(|a, b| (**a as f64 - want).abs().total_cmp(&(**b as f64 - want).abs())).unwrap()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_screen_takes_the_scale_of_the_old_window_once() {
+        assert_eq!([800, 1080, 1200, 1440, 2160].map(screen_scale), [100, 125, 150, 175, 200]);
+        let t = tempfile::tempdir().unwrap();
+        AppSettings::fit_screen(t.path(), 1200).unwrap();
+        assert_eq!(AppSettings::load(t.path()).scale, 150, "no file: the screen decides");
+        AppSettings::fit_screen(t.path(), 800).unwrap();
+        assert_eq!(AppSettings::load(t.path()).scale, 150, "a saved scale stays");
+        let u = tempfile::tempdir().unwrap();
+        std::fs::write(u.path().join(FILE), r#"{"theme":"light"}"#).unwrap();
+        AppSettings::fit_screen(u.path(), 1440).unwrap();
+        let s = AppSettings::load(u.path());
+        assert_eq!((s.scale, s.theme), (175, Theme::Light), "other settings stay");
+    }
 
     #[test]
     fn defaults_when_missing_or_damaged() {
@@ -171,5 +216,15 @@ mod tests {
         let t = tempfile::tempdir().unwrap();
         std::fs::write(t.path().join(FILE), r#"{"scale":300}"#).unwrap();
         assert_eq!(AppSettings::load(t.path()).scale, 100);
+    }
+
+    #[test]
+    fn folder_tint_defaults_to_70_and_stays_in_range() {
+        let t = tempfile::tempdir().unwrap();
+        assert_eq!(AppSettings::load(t.path()).folder_tint, 70);
+        std::fs::write(t.path().join(FILE), r#"{"folderTint":0}"#).unwrap();
+        assert_eq!(AppSettings::load(t.path()).folder_tint, 5);
+        std::fs::write(t.path().join(FILE), r#"{"folderTint":250}"#).unwrap();
+        assert_eq!(AppSettings::load(t.path()).folder_tint, 100);
     }
 }

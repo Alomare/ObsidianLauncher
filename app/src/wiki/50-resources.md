@@ -4,7 +4,7 @@ group: Making mods
 summary: Changing game scripts and other resources by name, without shipping whole bundles.
 ---
 
-Besides running a script, a mod can replace resources of the game, or add new ones, through the `resources` list. Obsidian puts them into the patches at deploy and works out conflicts with other mods resource by resource.
+Besides running scripts, mods can replace resources of the game, or add new ones, through the `resources` list. Obsidian puts them into the patches at deploy and works out conflicts with other mods resource by resource.
 
 ## A changed game script
 
@@ -18,10 +18,10 @@ Copy the game script to change into the mod folder, edit it, and list it:
 
 - `type` and `name` are the game path of the resource.
 - `source` is plain Lua in the mod folder. Obsidian compiles it at deploy.
-- `bytecode` can replace `source` for a file that is already compiled LuaJIT 2.0 bytecode. Obsidian checks the header and refuses anything else.
+- `bytecode` can replace `source` for files that are already compiled LuaJIT 2.0 bytecode. Obsidian checks the header and refuses anything else.
 
 > [!TIP]
-> A hook changes one function and leaves the rest of the script to the game, so two mods can change the same script without clashing. Prefer [hooks](wiki:loader-api#hooks) for code, and replace a whole script only when you have to.
+> Hooks change one function and leave the rest of the script to the game, so two mods can change the same script without clashing. Prefer [hooks](wiki:loader-api#hooks) for code, and replace a whole script only when you have to.
 
 ## Other resources
 
@@ -42,7 +42,7 @@ Sound banks (`timpani_bank`) and videos (`bik`) keep most of the bytes in the `.
   "data": "res/menu.timpani_bank", "stream": "res/menu.stream" }
 ```
 
-A resource the game has in several languages lists each one under `variants`, with the language flag of the game in `lang`. A variant without `lang` is 0, the one used by every language that has no variant:
+Resources the game has in several languages list each one under `variants`, with the language flag of the game in `lang`. Variants without `lang` are 0, the one used by every language that has no variant:
 
 ```json
 { "type": "timpani_bank", "name": "#f0b3f997d587fb77", "bundle": "f0b3f997d587fb77",
@@ -64,11 +64,11 @@ A resource the game has in several languages lists each one under `variants`, wi
 | Italian | 8192 |
 | German | 16384 |
 
-At deploy, Obsidian writes the streamed parts into a `.stream` file beside the patch (`<bundle>.patch_0.stream`), in the order the patch lists them, as the game lays out the original ones. A sound change stays on one PC, so a mod of sound banks can be a [client mod](wiki:scopes).
+At deploy, Obsidian writes the streamed parts into a `.stream` file beside the patch (`<bundle>.patch_0.stream`), in the order the patch lists them, as the game lays out the original ones. Sound changes stay on one PC, so mods of sound banks can be [client mods](wiki:scopes).
 
 ## Single clips of a sound bank {#sound-bank-clips}
 
-A whole bank can pass a gigabyte across all languages. A mod that changes a few sounds can ship only those clips under `clips`. At deploy, Obsidian points the list of sounds in the game (`timpani_master`, in the boot bundle) at new ids for those clips, and puts the clips under the new ids into a small Obsidian bank beside the bank they replace. The banks of the game stay as they are:
+A whole bank can pass a gigabyte across all languages. Mods that change a few sounds can ship only those clips under `clips`. At deploy, Obsidian points the list of sounds in the game (`timpani_master`, in the boot bundle) at new ids for those clips, and puts the clips under the new ids into a small Obsidian bank beside the bank they replace. The banks of the game stay as they are:
 
 ```json
 { "type": "timpani_bank", "name": "#e0f28740d6c19769",
@@ -81,9 +81,9 @@ A whole bank can pass a gigabyte across all languages. A mod that changes a few 
 
 - `clip` is the id of the clip, `#` plus 16 hex digits. `lang` is the language flag from the table above, 0 when left out.
 - `data` is what goes in the bank: the 68-byte header of the clip and the first part of the audio. `stream` is the rest, if any.
-- A resource with `clips` has no `bundle`: that small bank goes into every bundle that holds the bank of the game and loads with it, in the language the game is set to. Clips and languages left out play as the game has them.
+- Resources with `clips` have no `bundle`: that small bank goes into every bundle that holds the bank of the game and loads with it, in the language the game is set to. Clips and languages left out play as the game has them.
 - Two rows can use the same file. Mods can change different clips of one bank, and when two change the same clip, the later one in the load order wins. Over a mod that replaces the whole bank, that bank still deploys, and the languages you don't list play the clip as that mod has it.
-- Deploy refuses a clip or language the bank doesn't have, and a file whose header doesn't match the file size.
+- Deploy refuses clips or languages the bank doesn't have, and files whose header doesn't match the file size.
 
 A game update counts as changes waiting, and a new deploy reads the game again. The deployed patch holds the list of sounds (about 0.2 MB) and the new clips, with the original clip for each language left out where that language plays other audio: one footstep in US English, which sits in two banks, takes about 4 MB of disk.
 
@@ -106,8 +106,8 @@ A game update counts as changes waiting, and a new deploy reads the game again. 
 
 ## Files in a secondary scope {#hybrid-scopes}
 
-In a mod with [Hybrid Scopes](wiki:manifest#hybrid-scopes), `"secondary_scope": "<id>"` puts a resource in that secondary scope. A resource of one that is off isn't deployed, as with `when`. A resource of a client secondary scope stays with the player who runs it: it doesn't keep vanilla players out of a public lobby, as the files of a session mod do. In a session mod, a resource without a secondary scope follows the strictest one that is on, so in a session or hybrid mod it counts as session content.
+In a mod with [Hybrid Scopes](wiki:manifest#hybrid-scopes), `"secondary_scope": "<id>"` puts a resource in that secondary scope. Resources of secondary scopes that are off aren't deployed, as with `when`. Resources of client secondary scopes stay with the player who runs them: they don't keep vanilla players out of a public lobby, as the files of session mods do. In session mods, resources without a secondary scope follow the strictest one that is on, so in session and hybrid mods they count as session content.
 
 ## Limits
 
-A replaced resource is static: it can't be switched off in the middle of a game. In a session mod, use resources for data the game reads at startup and hooks for behavior. Hybrid Scopes don't change that: the files of a session secondary scope stay in the game in every lobby, and only the deploy decides which go in.
+Replaced resources are static: they can't be switched off in the middle of a game. In session mods, use resources for data the game reads at startup and hooks for behavior. Hybrid Scopes don't change that: the files of a session secondary scope stay in the game in every lobby, and only the deploy decides which go in.

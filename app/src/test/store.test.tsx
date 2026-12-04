@@ -115,6 +115,18 @@ describe("StorePage", () => {
     expect(names(host)).toEqual(["HUD"]);
     await act(async () => inst.click());
 
+    // The same filters in the one menu a narrow Store shows instead; it stays open while they change.
+    const more = host.querySelector(".fbar .fbar-more") as HTMLElement;
+    await act(async () => more.click());
+    const item = (label: string) => [...document.querySelectorAll(".ctx [role=menuitemcheckbox]")].find((b) => b.textContent?.includes(label)) as HTMLElement;
+    await act(async () => item(t("app.scope.expansion")).click());
+    expect(names(host)).toEqual(["ARCADE"]);
+    expect(more.classList.contains("on")).toBe(true);
+    expect(item(t("app.scope.expansion")).getAttribute("aria-checked")).toBe("true");
+    await act(async () => item(t("app.scope.expansion")).click());
+    await act(async () => more.click());
+    expect(document.querySelector(".ctx")).toBeNull();
+
     const search = host.querySelector(".fbar input") as HTMLInputElement;
     await act(async () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(search, "cross");
@@ -163,6 +175,21 @@ describe("StorePage", () => {
     await act(async () => (host.querySelector(".mband .back") as HTMLElement).click());
     expect(host.querySelector(".store-mod")).toBeNull();
     expect(names(host).length).toBe(3);
+  });
+
+  it("selects a card's description on a drag instead of opening the mod", async () => {
+    const host = await show([row("api", "1.2.0")]);
+    const card = [...host.querySelectorAll(".card")].find((c) => c.textContent?.includes("ARCADE")) as HTMLElement;
+    const press = () => card.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
+    await act(async () => press());
+    window.getSelection()!.selectAllChildren(card.querySelector(".c-desc")!);
+    await act(async () => card.click());
+    expect(host.querySelector(".store-mod")).toBeNull();
+    // The next press starts with that text still selected: a plain click opens the mod.
+    await act(async () => press());
+    await act(async () => card.click());
+    expect(host.querySelector(".mid h1")?.textContent).toBe("ARCADE");
+    window.getSelection()!.removeAllRanges();
   });
 
   it("shows the authors and Verified on the page, and uninstalls after asking", async () => {

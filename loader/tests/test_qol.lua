@@ -470,6 +470,19 @@ test("expedite_instant_leaves_done_the_planet_stamp_point", function()
 	for k in pairs(fakes) do rawset(_G, k, saved[k]) end
 end)
 
+test("expedite_instant_leaves_done_the_star_count", function()
+	-- Done draws the mission stars (StateMissionEnd.draw_title) from total_stars, which only the
+	-- skipped MissionScore on_enter sets: without it a completed mission ends in an error every frame.
+	local e = engine(nil, "instant")
+	local state = mission_end(e)
+	go(state, "MissionEndStateWaitingForData")
+	go(state, "MissionEndStateMissionResult")
+	E.eq(state.total_stars, 3, "objectives, extraction and deaths")
+	state.total_stars = 2
+	go(state, "MissionEndStateDone")
+	E.eq(state.total_stars, 2, "a count the game set is kept")
+end)
+
 test("expedite_faster_fits_the_steps_in_a_second", function()
 	local e = engine(nil, "faster")
 	local state = mission_end(e)
@@ -778,6 +791,27 @@ test("borderless_fix_leaves_other_windows_and_modes_alone", function()
 		rawset(_G, "Application", { user_setting = function() return false end })
 		e:frames(2)
 		E.eq(g.set_style, nil, "not borderless")
+	end)
+	package.loaded.ffi = g.real
+	if not ok then error(err, 0) end
+end)
+
+test("borderless_fix_asks_the_engine_about_fullscreen_only_for_a_window_with_a_frame", function()
+	local g = borderless_game()
+	local ok, err = pcall(function()
+		local e = engine()
+		rawset(_G, "Application", { user_setting = function(k) return k == "borderless_fullscreen" end })
+		local asked, full = 0, true
+		rawset(_G, "Window", { is_fullscreen = function() asked = asked + 1 return full end })
+		e:frames(2)
+		E.eq(asked, 1)
+		E.eq(g.set_style, nil, "real fullscreen is left alone")
+		full = false
+		e:frames(60)
+		E.eq(g.set_style, bit.tobit(0x94080000), "the frame goes in borderless")
+		local before = asked
+		e:frames(600)
+		E.eq(asked, before, "the call waits for the renderer, a whole frame at a capped rate")
 	end)
 	package.loaded.ffi = g.real
 	if not ok then error(err, 0) end

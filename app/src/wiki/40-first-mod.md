@@ -4,7 +4,7 @@ group: Making mods
 summary: A working mod from two files, with no compiler or other tools to install.
 ---
 
-An Obsidian mod is a folder with an `obsidian.json` file that describes the mod, plus the files it uses. A script mod needs one Lua file. Obsidian compiles the Lua when it deploys, so a mod is plain text, and the game tools are never needed.
+Obsidian mods are folders with an `obsidian.json` file that describes the mod, plus the files it uses. Script mods need one Lua file. Obsidian compiles the Lua when it deploys, so mods are plain text, and the game tools are never needed.
 
 ## 1. Make the folder
 
@@ -57,9 +57,9 @@ The loader gives every mod a global table named `obsidian` with the functions of
 1. Drag the folder onto the mod list in the [Mods](app:mods) tab.
 2. Turn the mod on and click **Deploy**.
 3. Start the game, then close it.
-4. Open `%APPDATA%\Arrowhead\Helldivers\ObsidianLauncher\logs`. `authorhello-helldiver.log` has the two lines, and `loader.log` shows the mod starting. A mod log is named after the mod id, keeping only letters, digits, `_` and `-`.
+4. Open the logs with **Open logs** in the System tab of [Settings](app:settings) (`ObsidianLauncher\logs` in the game folder). `authorhello-helldiver.log` has the two lines, and `loader.log` shows the mod starting. Mod logs are named after the mod id, keeping only letters, digits, `_` and `-`.
 
-To change the mod, edit the files and import the folder again: a mod with the same id replaces the old copy. Raise `version` for every new release shared.
+To change the mod, edit the files and import the folder again. Since the id is the same, the new copy replaces the old one. Raise `version` for every new release shared.
 
 > [!TIP]
 > The mods that come with Obsidian are normal mods too. Obsidian Patches is a good example of a client mod with options, and the files are in [the ObsidianPatches repository](https://github.com/Alomare/ObsidianPatches).
@@ -68,5 +68,5 @@ To change the mod, edit the files and import the folder again: a mod with the sa
 
 - [The obsidian.json file](wiki:manifest) lists every field.
 - [Options and keys](wiki:options-and-keys) lets players set up the mod in the app.
-- [Hooks](wiki:loader-api#hooks) are how a mod changes what the game does.
+- [Hooks](wiki:loader-api#hooks) are how mods change what the game does.
 - [Writing session mods](wiki:session-mods) matters as soon as the mod changes the shared game.

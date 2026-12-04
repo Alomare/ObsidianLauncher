@@ -4,7 +4,7 @@ group: Criar mods
 summary: Configurações que os jogadores mudam no app e teclas que podem remapear, lidas pelo Lua.
 ---
 
-As opções aparecem no painel à direita quando um jogador seleciona o mod. O Obsidian confere cada valor com a declaração, então o mod nunca recebe um valor fora do intervalo declarado. Os valores pertencem ao perfil, então dois perfis podem rodar o mesmo mod com configurações diferentes.
+Quando jogadores selecionam o mod, as opções aparecem no painel à direita. O Obsidian confere cada valor com a declaração, então o mod nunca recebe um valor fora do intervalo declarado. Os valores pertencem ao perfil, então dois perfis podem rodar o mesmo mod com configurações diferentes.
 
 ## Declarar opções {#declaring-options}
 
@@ -34,7 +34,7 @@ Cada opção tem um `id` (letras minúsculas, dígitos e `_`), um `type`, um `de
 
 ### Opções pessoais em mods de sessão {#personal-options-in-session-mods}
 
-Os valores de opção de um mod de sessão ou de uma expansão contam quando o Obsidian compara os mods de dois jogadores, porque um controle de equilíbrio muda o jogo compartilhado. Marque uma opção com `"scope": "client"` quando o valor só muda o que este jogador vê, como uma cor ou a distância da câmera. Os jogadores podem então escolher valores diferentes e ainda bater ([Jogar online](wiki:multiplayer)).
+Os valores de opção de mods de sessão e de expansões contam quando o Obsidian compara os mods de dois jogadores, porque controles de equilíbrio mudam o jogo compartilhado. Quando o valor só muda o que este jogador vê, como uma cor ou a distância da câmera, marque a opção com `"scope": "client"`. Os jogadores podem então escolher valores diferentes e ainda bater ([Jogar online](wiki:multiplayer)).
 
 ### Opções num escopo secundário {#options-in-a-secondary-scope}
 
@@ -55,7 +55,7 @@ Num mod com [Escopos Híbridos](wiki:manifest#hybrid-scopes), `"secondary_scope"
 ]
 ```
 
-Opções sem grupo vêm primeiro, depois cada grupo na ordem declarada. `collapsed` começa um grupo recolhido. O app lembra quais grupos o jogador abriu, para cada mod. `visible_when` funciona dentro dos grupos como em qualquer lugar. Um `group` que não cita nenhum grupo é recusado na importação. Um Obsidian mais antigo ignora os dois campos e lista as opções como antes.
+Opções sem grupo vêm primeiro, depois cada grupo na ordem declarada. `collapsed` começa um grupo recolhido. O app lembra quais grupos o jogador abriu, para cada mod. `visible_when` funciona dentro dos grupos como em qualquer lugar. Na importação, valores de `group` que não citam nenhum grupo são recusados. Versões mais antigas do Obsidian ignoram os dois campos e lista as opções como antes.
 
 ## Prévias de opções {#option-previews}
 
@@ -109,7 +109,7 @@ Uma opção ou tecla alterada chega ao jogo no próximo início do jogo: o Obsid
 
 ## Opções no menu de pausa {#options-in-the-pause-menu}
 
-Um mod que precisa do Obsidian API também pode mostrar configurações no jogo, numa página em **Mods** no menu de pausa, com `api.mod_settings`. Uma linha criada com `option = true` é a opção de mesmo id no `obsidian.json`: ela começa do valor definido no app, e um valor mudado no jogo volta para o perfil ativo enquanto o jogo está fechado. A [referência do Obsidian API](https://github.com/Alomare/ObsidianAPI/blob/main/REFERENCE.md#your-settings-in-the-pause-menu-apimod_settings) lista as linhas.
+Um mod que precisa do Obsidian API também pode mostrar configurações no jogo, numa página em **Mods** no menu de pausa, com `api.mod_settings`. Linhas criadas com `option = true` são as opções de mesmo id no `obsidian.json`: elas começam dos valores definidos no app, e depois que o jogo fecha, valores mudados no jogo voltam para o perfil ativo. A [referência do Obsidian API](https://github.com/Alomare/ObsidianAPI/blob/main/REFERENCE.md#your-settings-in-the-pause-menu-apimod_settings) lista as linhas.
 
 ## Opções que escolhem arquivos {#options-that-pick-files}
 
@@ -155,6 +155,8 @@ Os jogadores também escolhem como cada atalho dispara, em **Mudar atalhos** na 
 | Segurar | Uma vez, depois de meio segundo segurando |
 
 O carregador aplica o modo, então o mod não precisa de código para isso.
+
+Um atalho pode citar o modo com que começa, para ações feitas para segurar: `{ "id": "wheel", "default": "b", "mode": "long_press" }`. Os jogadores ainda podem mudá-lo. Para agir quando um atalho segurado é solto, leia `obsidian.keybind_held(id)` a cada frame ([API do carregador](wiki:loader-api#obsidian-keybind-held-id)). `obsidian.capabilities.keybind_modes` é `true` em carregadores que leem `mode`; carregadores mais antigos usam pressionar.
 
 ### Entrada de controle {#controller-input}
 
