@@ -385,9 +385,13 @@ local function start(mod)
 	M.mods_by_id[state.id] = state
 	local needs = B.tonumber(mod.loader_api) or 1
 	if needs > API_VERSION then return refuse(state, "loader API " .. needs) end
+	-- A requirement that wasn't deployed (missing or switched off) doesn't stop the mod: it starts, and
+	-- the Mods tab of Obsidian shows what it lacks; obsidian.import of that mod gives nil. A requirement
+	-- that failed to start still stops it.
 	for _, id in B.ipairs(mod.requires or {}) do
 		local required = M.mods_by_id[id]
-		if not required or required.off then return refuse(state, id) end
+		if not required then log.line(state.id .. " starts without " .. id)
+		elseif required.off then return refuse(state, id) end
 	end
 	log.line("loading " .. state.id)
 	local before = snapshot()

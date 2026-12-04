@@ -335,6 +335,19 @@ pub struct Composition {
     pub unplaced: Vec<String>,
     /// A Sandbox save is selected, so the loader has to be in the game.
     pub sandbox: bool,
+    /// Enabled mods that go in although a mod they require is missing or off: (mod, requirement). They
+    /// start in the game without it (loader core.lua), and the Mods tab shows what they lack.
+    pub unmet: Vec<(String, String)>,
+}
+
+/// The enabled mods of `profile` with a requirement that is not installed and on, each with the first
+/// such requirement. `requires` gives the requirements of an installed, readable mod, None otherwise.
+pub fn unmet_requirements(profile: &Profile, requires: &dyn Fn(&str) -> Option<Vec<String>>) -> Vec<(String, String)> {
+    let on = |id: &str| profile.mods.iter().any(|e| e.enabled && e.id == id) && requires(id).is_some();
+    profile.mods.iter().filter(|e| e.enabled).filter_map(|e| {
+        let needs = requires(&e.id)?;
+        needs.into_iter().find(|r| !on(r)).map(|r| (e.id.clone(), r))
+    }).collect()
 }
 
 /// Everything the game would get, with the data, for a deploy. `contents` is the game's folder of
@@ -906,13 +919,14 @@ fn compose_inner(lib: &Library, profile: &Profile, with_data: bool, contents: Op
     if !with_data || contents.is_some() {
         load_digests(lib.data_dir());
     }
-    let total = profile.mods.iter().filter(|m| m.enabled).count();
-    for (index, entry) in profile.mods.iter().filter(|m| m.enabled).enumerate() {
+    // The manifests of the enabled mods, read once. `Library::broken` reports a mod that can't be read,
+    // and it stays out until it's fixed.
+    let mut read: BTreeMap<String, Manifest> = BTreeMap::new();
+    for entry in profile.mods.iter().filter(|m| m.enabled) {
         let dir = lib.mod_dir(&entry.id);
         if !dir.join(crate::manifest::FILE).is_file() {
             return Err(ObsidianError::ModMissing(entry.id.clone()));
         }
-        // `Library::broken` reports a mod that can't be read, and it stays out until it's fixed.
         let m = match known.and_then(|k| k.get(&entry.id)) {
             Some(m) => m.clone(),
             None => match load_manifest(&dir) {
@@ -920,6 +934,17 @@ fn compose_inner(lib: &Library, profile: &Profile, with_data: bool, contents: Op
                 Err(_) => continue,
             },
         };
+        read.insert(entry.id.clone(), m);
+    }
+    // A mod whose requirement is missing or off still goes in (the player chose it); the Mods tab shows
+    // what it lacks.
+    let unmet = unmet_requirements(profile, &|id| read.get(id).map(|m| m.requires.clone()));
+    let total = profile.mods.iter().filter(|m| m.enabled && read.contains_key(&m.id)).count();
+    let mut index = 0;
+    for entry in profile.mods.iter().filter(|m| m.enabled) {
+        let Some(m) = read.remove(&entry.id) else { continue };
+        let dir = lib.mod_dir(&entry.id);
+        let index = { let i = index; index += 1; i };
         if let Some(tell) = on_mod {
             tell(index, total, &m);
         }
@@ -1072,15 +1097,7 @@ fn compose_inner(lib: &Library, profile: &Profile, with_data: bool, contents: Op
         let resources = chosen.len();
         mods.push(ComposedMod { manifest: m, dir, values, resources, client_resources });
     }
-    if with_data {
-        for c in &mods {
-            if let Some(id) = c.manifest.requires.iter().find(|id| !mods.iter().any(|m| m.manifest.id == **id)) {
-                let (mod_id, requires) = (c.manifest.id.clone(), id.clone());
-                return Err(if lib.mod_dir(id).is_dir() { ObsidianError::MissingRequirement { mod_id, requires } } else { ObsidianError::RequirementNotInstalled { mod_id, requires } });
-            }
-        }
-    }
-    let mut out = Composition { mods, unplaced, sandbox: crate::saves::active_sandbox(lib.data_dir()).is_some(), ..Default::default() };
+    let mut out = Composition { mods, unplaced, unmet, sandbox: crate::saves::active_sandbox(lib.data_dir()).is_some(), ..Default::default() };
     // The game's master, which takes the clips of every recipe with Obsidian's bank beside it (overlay.rs).
     let master = if slots.values().any(|(p, _)| p.recipe.is_some()) { contents.and_then(game_master) } else { None };
     let mut overlaid = Vec::new();
@@ -1253,6 +1270,20 @@ mod tests {
 
     fn profile(ids: &[(&str, bool)]) -> Profile {
         Profile { mods: ids.iter().map(|(id, on)| ProfileEntry { id: id.to_string(), enabled: *on, folder: None }).collect(), ..Default::default() }
+    }
+
+    #[test]
+    fn a_requirement_off_or_missing_is_named_and_the_mod_still_counts() {
+        let p = profile(&[("base", false), ("top", true), ("lone", true), ("ok", true), ("lib", true)]);
+        let requires = |id: &str| match id {
+            "top" => Some(vec!["base".to_string()]),
+            "lone" => Some(vec!["lib".to_string(), "gone".to_string()]),
+            "ok" => Some(vec!["lib".to_string()]),
+            "base" | "lib" => Some(vec![]),
+            _ => None,
+        };
+        let unmet = unmet_requirements(&p, &requires);
+        assert_eq!(unmet, vec![("top".to_string(), "base".to_string()), ("lone".to_string(), "gone".to_string())]);
     }
 
     fn hex(s: &str) -> Vec<u8> {

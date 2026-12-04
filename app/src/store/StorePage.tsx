@@ -16,7 +16,7 @@ import { artFor } from "../homeArt";
 import { t, tn } from "../i18n";
 import { Markdown, parse } from "../Markdown";
 import { ReleaseEntry, releaseDate } from "../ReleaseEntry";
-import { go } from "../nav";
+import { go, shownInStore, useNav } from "../nav";
 import { openUrl } from "../opener";
 import { Select } from "../Select";
 import { ImageViewer } from "../Thumb";
@@ -195,6 +195,13 @@ export function StorePage({ snap, home }: { snap: Snapshot; home: number }) {
   useLayoutEffect(() => {
     if (scroller.current) scroller.current.scrollTop = open ? 0 : frontTop.current;
   }, [open]);
+  // A link from elsewhere (a missing requirement) opens the page of that mod.
+  const asked = useNav().store;
+  useEffect(() => {
+    if (!asked) return;
+    show(asked);
+    shownInStore();
+  }, [asked]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const list = useMemo(() => {
     const q = text.trim().toLowerCase();

@@ -275,19 +275,19 @@ mod tests {
     }
 
     #[test]
-    fn a_deploy_says_whether_a_needed_mod_is_off_or_gone() {
+    fn a_deploy_goes_ahead_and_names_a_needed_mod_that_is_off_or_gone() {
         let t = spaced_tempdir();
         seed(t.path()).unwrap();
         let lib = Library::open(t.path()).unwrap();
         let mut p = Profile::load(t.path()).unwrap();
         p.switch(&lib, "obsidian.trainer", true).unwrap();
         p.set_enabled("obsidian.api", false).unwrap();
-        let off = crate::compose::compose(&lib, &p).err().unwrap();
-        assert_eq!(off.to_string(), "obsidian.trainer needs obsidian.api, which is not switched on");
+        let need: Vec<(String, String)> = [("obsidian.trainer", "obsidian.api"), ("obsidian.qol", "obsidian.api")]
+            .map(|(a, b)| (a.to_string(), b.to_string())).into();
+        assert_eq!(crate::compose::compose(&lib, &p).unwrap().unmet, need);
         lib.remove("obsidian.api").unwrap();
         p.sync(&lib).unwrap();
-        let gone = crate::compose::compose(&lib, &p).err().unwrap();
-        assert_eq!(gone.to_string(), "obsidian.trainer needs obsidian.api, which is not installed");
+        assert_eq!(crate::compose::compose(&lib, &p).unwrap().unmet, need);
     }
 
     #[test]

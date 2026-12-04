@@ -308,18 +308,8 @@ impl Profile {
                 self.mods.insert(at, ProfileEntry { id: m.id.clone(), enabled: false, folder: None });
             }
         }
-        // A mod that gained a requirement in an update brings it on, as switching it on would: a deploy
-        // refuses an enabled mod whose requirement is off (Obsidian Patches, then Obsidian QoL, began to require the API in 1.4.0).
-        let mut todo: Vec<String> = self.mods.iter().filter(|e| e.enabled).map(|e| e.id.clone()).collect();
-        while let Some(id) = todo.pop() {
-            let needs = installed.iter().find(|m| m.id == id).map(|m| m.requires.clone()).unwrap_or_default();
-            for r in needs {
-                if let Some(e) = self.mods.iter_mut().find(|e| e.id == r && !e.enabled) {
-                    e.enabled = true;
-                    todo.push(r);
-                }
-            }
-        }
+        // Requirements are not switched here: a mod whose requirement is off stays out of a deploy and the
+        // Mods tab shows why (compose.rs unmet). Until 2.2 every sync switched them back on.
         self.tidy_folders();
         Ok(())
     }
@@ -480,7 +470,7 @@ mod tests {
     }
 
     #[test]
-    fn an_update_that_adds_a_requirement_brings_it_on() {
+    fn a_sync_leaves_requirements_as_they_are() {
         let t = spaced_tempdir();
         let lib = Library::open(&t.path().join("data")).unwrap();
         lib.install(&staged(t.path(), "base", "1.0.0")).unwrap();
@@ -493,7 +483,8 @@ mod tests {
         // The update: top now needs base, as Obsidian Patches (then Obsidian QoL) 1.4.0 began to need Obsidian API.
         lib.install(&needing(t.path(), "top", "base")).unwrap();
         p.sync(&lib).unwrap();
-        assert!(on(&p, "base"), "a deploy would refuse top with base off");
+        assert!(!on(&p, "base"), "base stays off: top shows the missing requirement and stays out of a deploy");
+        assert!(on(&p, "top"));
     }
 
     #[test]

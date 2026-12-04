@@ -314,6 +314,11 @@ button.bare.scope:hover { background: var(--ln); }
 .tr .sw { width: 2rem; height: 1.05rem; }
 .tr .sw::after { top: 0.12rem; left: 0.12rem; width: 0.76rem; height: 0.68rem; }
 .tr .sw.on::after { left: 1rem; }
+/* The header switch: as wide as the row switches, thinner, so the header row keeps its height. */
+.th .sw.th-sw { width: 2rem; height: 0.8rem; justify-self: start; }
+.th .sw.th-sw::after { top: 0.1rem; left: 0.1rem; width: 0.8rem; height: 0.45rem; }
+.th .sw.th-sw.on::after { left: 1.05rem; }
+.th .sw.th-sw:disabled { opacity: 0.4; cursor: default; }
 /* A mod the last deploy put in the game, on or off now: a green ring round the switch. */
 .tr .sw.dep { box-shadow: 0 0 0 1px var(--s1), 0 0 0 3px var(--go); }
 
@@ -553,12 +558,17 @@ button.link:hover { filter: brightness(1.2); }
 .pad-plus { color: var(--mu); font-size: var(--fs-xs); font-weight: 700; }
 .select-list li:has(.select-view) { display: flex; align-items: center; gap: 0.55rem; }
 .select-view { flex: none; display: inline-flex; }
-.dep-hint { font-size: var(--fs-sm); line-height: 1.35; }
 .dep-head { margin: 0; padding: 0.3rem 0.8rem 0.2rem; font-size: var(--fs-xs); color: var(--mu); border-bottom: 1px solid var(--ln); }
 .opt .link { font-size: var(--fs-base); font-weight: 600; }
-.dep-state { flex: none; font-size: var(--fs-sm); color: var(--mu); }
+/* One line per mod: the name, a Store link when a missing one is listed there, the state at the right. */
+.opt.dep { gap: 0.6rem; }
+.dep-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; font-weight: 600; font-size: var(--fs-base); }
+span.dep-name { color: var(--mu); }
+.opt .link.dep-store { flex: none; display: inline-flex; align-items: center; gap: 0.2rem; font-size: var(--fs-sm); font-weight: 600; }
+.dep-store svg { width: 0.85rem; height: 0.85rem; }
+.dep-state { flex: none; min-width: 5.5rem; text-align: right; font-size: var(--fs-sm); color: var(--mu); }
 .dep-state.on { color: var(--goldtx); }
-.dep-state.missing { color: var(--warn); }
+.dep-state.missing { color: var(--conflict); }
 .num-ctl { display: flex; align-items: center; gap: 0.5rem; }
 .num-ctl input[type="range"] { width: 7rem; }
 /* Sliders: a flat square track filled gold up to the value (--pct, set by the control), like the
@@ -643,6 +653,7 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 .bare.cf-ico { flex: none; display: flex; padding: 0.1rem; color: var(--mu); }
 .bare.cf-ico:hover { filter: brightness(1.25); }
 .cf-ico svg { width: 1.15rem; height: 1.15rem; }
+.bare.req-ico { color: var(--conflict); }
 .tip span { white-space: pre-line; overflow-wrap: anywhere; }
 .ov { padding: 0.45rem 0.8rem; border-bottom: 1px solid var(--ln); transition: background var(--fast); }
 .ov.focus { background: var(--row); box-shadow: inset 3px 0 0 var(--conflict); }
@@ -1688,6 +1699,11 @@ button.bare.image-view-x:hover { color: #fff; background: rgba(255, 255, 255, 0.
   content: ""; position: absolute; right: calc(var(--cut-sm) * -0.293 - 0.15px); bottom: calc(var(--cut-sm) * 0.707 - 0.15px); width: calc(var(--cut-sm) * 2 + 1px);
   border-top: 1px solid var(--ln); transform: rotate(-45deg); pointer-events: none; }
 .btn.inst.installing::after { border-top-color: var(--go); }
+/* The Kit card's install square the same way, over the light theme's darker button line. */
+.btn.kc-inst.installing { position: relative; }
+.btn.kc-inst.installing::after, :root[data-theme] .btn.kc-inst.installing::after {
+  content: ""; position: absolute; right: calc(var(--cut-sm) * -0.293 - 0.15px); bottom: calc(var(--cut-sm) * 0.707 - 0.15px); width: calc(var(--cut-sm) * 2 + 1px);
+  border-top: 1px solid var(--go); transform: rotate(-45deg); pointer-events: none; }
 
 /* The page of a mod: a band of the picture (thumbnail, else icon, else a Home picture), blurred and darkened,
    with Back over it; the icon over the lower edge of the band with the name at its foot and Install at the

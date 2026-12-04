@@ -30,7 +30,7 @@ import { changelogUrl, checkModUpdates, offered, updateMod, updateMods, useModUp
 import { filterMods } from "./rows";
 
 /** A mod, or the conflicts with those of one mod first. */
-export type DrawerView = { kind: "mod"; id: string } | { kind: "conflicts"; focus?: string } | null;
+export type DrawerView = { kind: "mod"; id: string; tab?: "deps" } | { kind: "conflicts"; focus?: string } | null;
 
 type Ask =
   | { kind: "newFolder"; ids: string[] }
@@ -341,6 +341,7 @@ export function ModsPage({ snap, busy, onPurge, onDeploy }: { snap: Snapshot; bu
             onSelect={(id) => setView({ kind: "mod", id })}
             onToggle={(ids, on) => run("set_enabled", { ids, on })}
             onConflicts={(focus) => setView({ kind: "conflicts", focus })}
+            onRequires={(id) => setView({ kind: "mod", id, tab: "deps" })}
             onArrange={arrange}
             onCollapse={(id, collapsed) => run("edit_folder", { id, collapsed })}
             onLock={(id, locked) => run("edit_folder", { id, locked })}

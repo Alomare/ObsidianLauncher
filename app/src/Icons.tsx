@@ -116,6 +116,8 @@ export const KeyboardIcon = () => <Icon><rect x="2.5" y="6" width="19" height="1
 export const FileIcon = () => <Icon><path d="M6 3.5h8l4.5 4.5v12.5H6z" /><path d="M13.5 3.5v5h5" /></Icon>;
 /** Two chain links. */
 export const LinkIcon = () => <Icon><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></Icon>;
+/** The chain of LinkIcon pulled apart, with sparks at the break: a requirement is missing. */
+export const BrokenLinkIcon = () => <Icon><path d="M13.5 6.5l1-1a4 4 0 0 1 5.7 5.7l-1.7 1.7" /><path d="M10.5 17.5l-1 1a4 4 0 0 1-5.7-5.7l1.7-1.7" /><path d="M8 3v2.5M3 8h2.5M16 21v-2.5M21 16h-2.5" /></Icon>;
 export const BellIcon = () => <Icon><path d="M6.4 15.6V9.8a5.6 5.6 0 0 1 11.2 0v5.8l1.6 2H4.8z" /><path d="M10.2 20.2h3.6" /></Icon>;
 export const ExternalIcon = () => <Icon width="14" height="14"><path d="M10 5H5v14h14v-5" /><path d="M14 4h6v6M20 4l-9 9" /></Icon>;
 export const DiscordIcon = () => (

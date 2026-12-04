@@ -206,6 +206,17 @@ test("a_mod_is_refused_when_a_required_mod_failed", function()
 	E.eq(rawget(_G, "obsidian").import("base"), nil, "a failed mod exports nothing")
 end)
 
+test("a_mod_starts_without_a_requirement_that_was_not_deployed", function()
+	local e = E.new({
+		deploy = E.deploy({ mods = { E.mod("user", { requires = { "base" } }) } }),
+		mods = { ["obsidian/mods/user/main"] = "STARTED = true; BASE = obsidian.import('base')" },
+	})
+	e:boot()
+	E.eq(rawget(_G, "STARTED"), true, "user ran")
+	E.eq(rawget(_G, "BASE"), nil, "nothing from the missing mod")
+	E.has(e:log(), "user starts without base")
+end)
+
 local function one_mod(source, opts)
 	local mods = { E.mod("a.b", opts) }
 	local e = E.new({ deploy = E.deploy({ mods = mods }), mods = { ["obsidian/mods/a.b/main"] = source } })
