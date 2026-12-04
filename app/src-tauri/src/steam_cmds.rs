@@ -30,7 +30,7 @@ pub struct SteamShortcut {
 
 /// Running inside gamescope (Steam's session on DroidDeck, SteamOS Game Mode): full screen with no
 /// window frame, and Steam's exit ends the session.
-fn gamescope() -> bool {
+pub(crate) fn gamescope() -> bool {
     cfg!(target_os = "linux")
         && (std::env::var_os("GAMESCOPE_WAYLAND_DISPLAY").is_some()
             || std::env::var("XDG_CURRENT_DESKTOP").is_ok_and(|d| d.eq_ignore_ascii_case("gamescope")))

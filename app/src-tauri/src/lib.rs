@@ -61,8 +61,10 @@ pub fn run() {
             }
         }));
     // The window-state plugin keeps its file under AppData: a portable copy keeps the window's place in
-    // its data folder instead (portable.rs).
-    let builder = if portable { builder } else { builder.plugin(tauri_plugin_window_state::Builder::default().build()) };
+    // its data folder instead (portable.rs). Under gamescope the window fills the screen, so no size is
+    // restored there, and the screen's size is never saved over the desktop's.
+    let gamescope = steam_cmds::gamescope();
+    let builder = if portable || gamescope { builder } else { builder.plugin(tauri_plugin_window_state::Builder::default().build()) };
     builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
@@ -83,8 +85,17 @@ pub fn run() {
                 window = window.additional_browser_args(&format!("--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection {extra}"));
             }
             let window = window.build()?;
-            if portable {
+            if portable && !gamescope {
                 portable::restore(&window, &data);
+            }
+            // gamescope shows a window at the size it asks for, scaled to the screen's height: at the
+            // default 1280x800 on a 2608x1200 screen that left bars at the sides. So the window takes the
+            // screen's size and goes full screen.
+            if gamescope {
+                if let Ok(Some(monitor)) = window.current_monitor().or_else(|_| window.primary_monitor()) {
+                    let _ = window.set_size(*monitor.size());
+                }
+                let _ = window.set_fullscreen(true);
             }
             // Linux packages keep the loader, the bundled mods and LuaJIT away from the exe. Windows
             // keeps them beside it, and Tauri's path there has a `\\?\` prefix that LuaJIT can't use.
@@ -108,7 +119,7 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(move |window, event| {
-            if portable {
+            if portable && !gamescope {
                 portable::on_event(window, event, &window.state::<commands::Ctx>().data);
             }
         })
