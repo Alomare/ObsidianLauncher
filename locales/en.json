@@ -991,6 +991,7 @@
   "app.store.sort_random": "Random",
   "app.store.installed": "Installed",
   "app.store.clear": "Clear",
+  "app.store.filters": "Filters",
   "app.store.search": "Search mods",
   "app.store.refresh": "Refresh",
   "app.store.refreshHint": "Reads the Store list from GitHub again, with the mods and versions added since it was opened",

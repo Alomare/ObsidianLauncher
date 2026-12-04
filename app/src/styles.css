@@ -1837,6 +1837,27 @@ button.bare.image-view-x:hover { color: #fff; background: rgba(255, 255, 255, 0.
 @container storein (max-width: 52rem) {
   .fbar .search { width: 9.8rem; }
 }
+/* Narrower than one line holds: the filters fold into one menu, and the search takes the rest of the
+   row. Larger text needs the room sooner (rem here follows the UI scale, not the text size). */
+.fbar .fbar-more { display: none; flex: none; height: 1.9rem; gap: 0.45rem; padding: 0 0.55rem; font-family: "Saira Variable", "Exo 2 Variable", sans-serif;
+  font-size: var(--fs-xs); font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
+.fbar .fbar-more svg { width: 1rem; height: 1rem; }
+.fbar .fbar-more.on { color: var(--on); background: var(--gold); border-color: var(--gold); }
+@container storein (max-width: 48rem) {
+  .fbar .fbar-left { display: none; }
+  .fbar .fbar-more { display: inline-flex; }
+  .fbar .search { width: auto; flex: 1 1 auto; min-width: 0; }
+}
+@container storein (max-width: 54rem) {
+  :root[data-text="large"] .fbar .fbar-left { display: none; }
+  :root[data-text="large"] .fbar .fbar-more { display: inline-flex; }
+  :root[data-text="large"] .fbar .search { width: auto; flex: 1 1 auto; min-width: 0; }
+}
+@container storein (max-width: 60rem) {
+  :root[data-text="larger"] .fbar .fbar-left { display: none; }
+  :root[data-text="larger"] .fbar .fbar-more { display: inline-flex; }
+  :root[data-text="larger"] .fbar .search { width: auto; flex: 1 1 auto; min-width: 0; }
+}
 
 /* Folded corners for the Store panels, as for the others */
 .kit-card, .card, .fbar, .store-box {
