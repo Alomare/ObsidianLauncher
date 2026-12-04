@@ -124,8 +124,11 @@ function E.new(opts)
 		})
 	end
 
-	-- Keys held down, by name; pressed() stays true while a key is held, the worst case for keybinds.
+	-- Keys held down, by name. As in the game: button() is 1 while a key is held, pressed() is true only
+	-- on the frame it went down (e:frames moves the frame on).
 	e.held = {}
+	local was = {}
+	e.edge = {}
 	local names = { "f8", "f9", "g" }
 	rawset(_G, "Keyboard", {
 		button_index = function(name)
@@ -134,8 +137,20 @@ function E.new(opts)
 			end
 			return nil
 		end,
-		pressed = function(i) return e.held[names[i]] == true end,
+		button = function(i) return e.held[names[i]] == true and 1 or 0 end,
+		pressed = function(i)
+			local n = names[i]
+			if e.edge[n] == nil then return e.held[n] == true end
+			return e.edge[n]
+		end,
 	})
+	function e:key_frame()
+		for _, n in ipairs(names) do
+			local now = e.held[n] == true
+			e.edge[n] = now and not was[n]
+			was[n] = now
+		end
+	end
 
 	function e:boot()
 		assert(loadfile(SRC .. "boot.lua"))("foundation/lua/build_date_information")
@@ -159,7 +174,10 @@ function E.new(opts)
 	end
 
 	function e:frames(n)
-		for _ = 1, n do rawget(_G, "update")(0.016) end
+		for _ = 1, n do
+			e:key_frame()
+			rawget(_G, "update")(0.016)
+		end
 	end
 
 	function e:log(name)

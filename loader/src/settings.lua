@@ -301,15 +301,14 @@ local function key_source(b)
 	return (ok and i) or false
 end
 
--- Whether the key of a bind is down. Keyboard.pressed stays true while a key is held; a mouse button
--- is read by its level.
+-- Whether the key of a bind is down, by its level: Keyboard.button is 1 while a key is held, and
+-- Keyboard.pressed is true only on the frame it goes down (checked in game, 2026-12-04), so release,
+-- tap, double tap and long press need the level. pressed is the fallback for a device without button.
 local function key_down(b)
-	if b.device == B.rawget(B.G, "Mouse") then
-		local ok, level = B.pcall(b.device.button, b.index)
-		return ok and B.type(level) == "number" and level > 0.5
-	end
-	local ok, down = B.pcall(b.device.pressed, b.index)
-	return ok and down and true or false
+	local ok, level = B.pcall(b.device.button, b.index)
+	if ok and B.type(level) == "number" then return level > 0.5 end
+	local fine, down = B.pcall(b.device.pressed, b.index)
+	return fine and down and true or false
 end
 
 local function fire(b, device)
@@ -320,8 +319,8 @@ local function fire(b, device)
 	end
 end
 
--- From the frame hook. Keyboard.pressed stays true while a key is held, so each input is followed
--- from frame to frame and the mode says when it fires. Session mods react only in a cleared session,
+-- From the frame hook. Each input is followed from frame to frame by its level, and the mode says
+-- when it fires. Session mods react only in a cleared session,
 -- as their hooks do.
 function M.tick()
 	if #M.binds == 0 then return end
