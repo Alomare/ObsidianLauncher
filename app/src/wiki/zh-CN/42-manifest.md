@@ -56,7 +56,7 @@ summary: 描述模组的文件中的每个字段。
 | `options` | 否 | 玩家在应用中更改的设置（[选项和按键](wiki:options-and-keys)）。 |
 | `option_groups` | 否 | 可折叠的标题，用于给选项分组（[选项分组](wiki:options-and-keys#option-groups)）。 |
 | `option_previews` | 否 | 根据 SVG 模板绘制的选项值预览图（[选项预览](wiki:options-and-keys#option-previews)）。 |
-| `keybinds` | 否 | 玩家可以在应用中重新绑定的按键。按键绑定的 `pad` 指定一个选择型选项，其中保存同一操作的手柄输入（[手柄输入](wiki:options-and-keys#controller-input)）。 |
+| `keybinds` | 否 | 玩家可以在应用中重新绑定的按键。按键绑定的 `pad` 指定一个选择型选项，其中保存同一操作的手柄输入（[手柄输入](wiki:options-and-keys#controller-input)）；`mode` 设置它开始时的[输入方式](wiki:options-and-keys#input-modes)。 |
 | `resources` | 否 | 模组替换或添加的游戏文件（[替换游戏文件](wiki:resources)）。 |
 | `save_editor` | 否 | 模组在[存档编辑器](wiki:saves)模组标签页中显示的内容（[存档编辑器](#save-editor)）。 |
 

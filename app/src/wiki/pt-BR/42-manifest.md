@@ -56,7 +56,7 @@ summary: Cada campo do arquivo que descreve um mod.
 | `options` | não | Configurações que os jogadores mudam no app ([Opções e teclas](wiki:options-and-keys)). |
 | `option_groups` | não | Títulos recolhíveis para agrupar as opções ([Grupos de opções](wiki:options-and-keys#option-groups)). |
 | `option_previews` | não | Imagens dos valores das opções, a partir de modelos SVG ([Prévias de opções](wiki:options-and-keys#option-previews)). |
-| `keybinds` | não | Teclas que os jogadores podem remapear no app. O `pad` de um atalho cita a opção de escolha com a entrada de controle para a mesma ação ([Entrada de controle](wiki:options-and-keys#controller-input)). |
+| `keybinds` | não | Teclas que os jogadores podem remapear no app. O `pad` de um atalho cita a opção de escolha com a entrada de controle para a mesma ação ([Entrada de controle](wiki:options-and-keys#controller-input)); `mode` define o [modo de entrada](wiki:options-and-keys#input-modes) com que ele começa. |
 | `resources` | não | Arquivos do jogo que o mod substitui ou adiciona ([Substituir arquivos do jogo](wiki:resources)). |
 | `save_editor` | não | O que o mod mostra na aba Mods do [editor de saves](wiki:saves) ([O editor de saves](#save-editor)). |
 

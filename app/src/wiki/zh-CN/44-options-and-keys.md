@@ -156,6 +156,8 @@ end)
 
 输入方式由加载器处理，模组无需为此编写代码。
 
+按键绑定可以指定开始时的输入方式，用于需要按住的操作：`{ "id": "wheel", "default": "b", "mode": "long_press" }`。玩家仍然可以更改。要在按住的绑定松开时执行操作，请每帧读取 `obsidian.keybind_held(id)`（[加载器 API](wiki:loader-api#obsidian-keybind-held-id)）。在读取 `mode` 的加载器中，`obsidian.capabilities.keybind_modes` 为 `true`；较旧的加载器使用按下。
+
 ### 手柄输入 {#controller-input}
 
 按键标签页有一列用于鼠标和键盘，一列用于手柄。如果某个操作也有手柄输入，请把该输入声明为 `choice` 选项，并在按键绑定的 `pad` 中指定该选项：

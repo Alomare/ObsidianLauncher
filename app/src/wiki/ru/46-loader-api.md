@@ -51,6 +51,10 @@ end)
 
 Вызывает `fn(device)` при каждом срабатывании привязки `id`, по [режиму ввода](wiki:options-and-keys#input-modes), который выбрал игрок (нажатие, если не выбран). Клавиша берётся из приложения или из значения по умолчанию в `obsidian.json`. `device` равен `"key"` или `"pad"`, если сработал ввод с контроллера: заданный игроком в приложении, иначе `opts.pad`, функция, которая возвращает, удерживается ли ввод с контроллера этой привязки в текущем кадре. Клавиши сессионного мода ждут лобби с разрешением, а клавиши расширения ждут контента, как и хуки мода. `opts.always` оставляет клавишу в покое, как `obsidian.wrap` делает с хуком, для клавиши, которая действует только на экране этого игрока. `opts.secondary_scope` помещает клавишу в [дополнительную область](#hybrid-scopes) мода.
 
+### obsidian.keybind_held(id) {#obsidian-keybind-held-id}
+
+`"key"` или `"pad"`, пока привязка `id` этого мода удерживается, иначе `false`. Учитываются только привязки, зарегистрированные через `obsidian.keybind`. Используйте, чтобы закрыть меню, открытое долгим нажатием, когда игрок отпускает кнопку (`obsidian.capabilities.keybind_held`).
+
 ## Сетевая игра {#multiplayer}
 
 ### obsidian.session.cleared(id)
@@ -385,7 +389,7 @@ kit:text("HELLDIVERS", 100, 200, { font = "title" })
 
 `obsidian.version` является версией API, сейчас `1`. Мод, которому нужен более новый API, задаёт `loader_api` в `obsidian.json`, и старые загрузчики отказываются его запускать.
 
-`obsidian.capabilities` является таблицей только для чтения с тем, что поддерживает работающий загрузчик, по записи на возможность: `hook`, `wrap`, `on_require`, `on_frame`, `on_session`, `after_startup`, `settings`, `keybind`, `input_modes`, `pad_binds`, `session`, `guardrails`, `war`, `scope`, `text`, `log`, `profiler`, `module`, `import`, `caller`, `info`, `menu`, `toast`, `notify`, `storage`, `save_data`, `ui`, `expansion`, `language`, `game_text`, `secondary_scopes` (а также `parts`, старое имя). Проверяйте возможность по имени, прежде чем использовать появившуюся позже:
+`obsidian.capabilities` является таблицей только для чтения с тем, что поддерживает работающий загрузчик, по записи на возможность: `hook`, `wrap`, `on_require`, `on_frame`, `on_session`, `after_startup`, `settings`, `keybind`, `keybind_held`, `keybind_modes`, `input_modes`, `pad_binds`, `session`, `guardrails`, `war`, `scope`, `text`, `log`, `profiler`, `module`, `import`, `caller`, `info`, `menu`, `toast`, `notify`, `storage`, `save_data`, `ui`, `expansion`, `language`, `game_text`, `secondary_scopes` (а также `parts`, старое имя). Проверяйте возможность по имени, прежде чем использовать появившуюся позже:
 
 ```lua
 if obsidian.capabilities.on_frame then

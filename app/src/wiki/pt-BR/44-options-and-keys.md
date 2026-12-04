@@ -156,6 +156,8 @@ Os jogadores também escolhem como cada atalho dispara, em **Mudar atalhos** na 
 
 O carregador aplica o modo, então o mod não precisa de código para isso.
 
+Um atalho pode citar o modo com que começa, para ações feitas para segurar: `{ "id": "wheel", "default": "b", "mode": "long_press" }`. Os jogadores ainda podem mudá-lo. Para agir quando um atalho segurado é solto, leia `obsidian.keybind_held(id)` a cada frame ([API do carregador](wiki:loader-api#obsidian-keybind-held-id)). `obsidian.capabilities.keybind_modes` é `true` em carregadores que leem `mode`; carregadores mais antigos usam pressionar.
+
 ### Entrada de controle {#controller-input}
 
 A aba Teclas tem uma coluna para mouse e teclado e uma para controle. Quando uma ação também tem uma entrada de controle, declare essa entrada como uma opção `choice` e cite a opção no `pad` do atalho:

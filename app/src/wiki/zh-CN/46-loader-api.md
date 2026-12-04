@@ -51,6 +51,10 @@ end)
 
 每次绑定 `id` 按玩家选择的[输入方式](wiki:options-and-keys#input-modes)（未选择时为按下）触发时，调用 `fn(device)`。按键来自应用，或来自 `obsidian.json` 中的默认值。`device` 为 `"key"`，或在手柄输入触发时为 `"pad"`：手柄输入是玩家在应用中设置的那个，否则为 `opts.pad`，即一个返回该绑定的手柄输入在本帧是否被按住的函数。会话模组的按键要等房间获准，扩展的按键要等内容开始，与模组的挂钩一样。`opts.always` 让按键不受限制，就像 `obsidian.wrap` 之于挂钩，适用于只作用于本玩家画面的按键。`opts.secondary_scope` 把按键放进模组的某个[次要作用范围](#hybrid-scopes)。
 
+### obsidian.keybind_held(id) {#obsidian-keybind-held-id}
+
+当此模组的绑定 `id` 被按住时为 `"key"` 或 `"pad"`，否则为 `false`。只有用 `obsidian.keybind` 注册的绑定才算。可用于在玩家松开时关闭长按打开的菜单（`obsidian.capabilities.keybind_held`）。
+
 ## 联机 {#multiplayer}
 
 ### obsidian.session.cleared(id)
@@ -385,7 +389,7 @@ kit:text("HELLDIVERS", 100, 200, { font = "title" })
 
 `obsidian.version` 是 API 版本，目前为 `1`。需要更新 API 的模组在 `obsidian.json` 中设置 `loader_api`，旧版加载器会拒绝启动它。
 
-`obsidian.capabilities` 是一个只读表，列出正在运行的加载器支持的功能，每项功能一个条目：`hook`、`wrap`、`on_require`、`on_frame`、`on_session`、`after_startup`、`settings`、`keybind`、`input_modes`、`pad_binds`、`session`、`guardrails`、`war`、`scope`、`text`、`log`、`profiler`、`module`、`import`、`caller`、`info`、`menu`、`toast`、`notify`、`storage`、`save_data`、`ui`、`expansion`、`language`、`game_text`、`secondary_scopes`（以及旧名称 `parts`）。使用较晚加入的功能之前，请按名称检查：
+`obsidian.capabilities` 是一个只读表，列出正在运行的加载器支持的功能，每项功能一个条目：`hook`、`wrap`、`on_require`、`on_frame`、`on_session`、`after_startup`、`settings`、`keybind`、`keybind_held`、`keybind_modes`、`input_modes`、`pad_binds`、`session`、`guardrails`、`war`、`scope`、`text`、`log`、`profiler`、`module`、`import`、`caller`、`info`、`menu`、`toast`、`notify`、`storage`、`save_data`、`ui`、`expansion`、`language`、`game_text`、`secondary_scopes`（以及旧名称 `parts`）。使用较晚加入的功能之前，请按名称检查：
 
 ```lua
 if obsidian.capabilities.on_frame then

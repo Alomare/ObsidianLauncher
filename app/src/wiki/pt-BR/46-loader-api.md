@@ -51,6 +51,10 @@ O valor da opção `id` deste mod: o que o jogador escolheu no app, ou o padrão
 
 Chama `fn(device)` a cada vez que o atalho `id` dispara, pelo [modo de entrada](wiki:options-and-keys#input-modes) que o jogador escolheu (pressionar quando nenhum). A tecla vem do app, ou do padrão em `obsidian.json`. `device` é `"key"`, ou `"pad"` quando foi a entrada de controle que disparou: a que o jogador definiu no app, senão `opts.pad`, uma função que retorna se a entrada de controle do atalho está pressionada neste quadro. As teclas de um mod de sessão esperam um lobby liberado, e as de uma expansão esperam o conteúdo, como os ganchos do mod. `opts.always` deixa a tecla em paz, como `obsidian.wrap` faz com um gancho, para uma tecla que só age na tela deste jogador. `opts.secondary_scope` põe a tecla num [escopo secundário](#hybrid-scopes) do mod.
 
+### obsidian.keybind_held(id) {#obsidian-keybind-held-id}
+
+`"key"` ou `"pad"` enquanto o atalho `id` deste mod está segurado, senão `false`. Só contam atalhos registrados com `obsidian.keybind`. Use para fechar um menu que uma pressão longa abriu quando o jogador solta (`obsidian.capabilities.keybind_held`).
+
 ## Multijogador {#multiplayer}
 
 ### obsidian.session.cleared(id)
@@ -385,7 +389,7 @@ Valores que um jogador deve poder editar no editor de saves vão na [chave `save
 
 `obsidian.version` é a versão da API, `1` hoje. Um mod que precisa de uma API mais nova define `loader_api` no `obsidian.json`, e carregadores mais antigos se recusam a iniciá-lo.
 
-`obsidian.capabilities` é uma tabela somente leitura do que o carregador em execução suporta, uma entrada por recurso: `hook`, `wrap`, `on_require`, `on_frame`, `on_session`, `after_startup`, `settings`, `keybind`, `input_modes`, `pad_binds`, `session`, `guardrails`, `war`, `scope`, `text`, `log`, `profiler`, `module`, `import`, `caller`, `info`, `menu`, `toast`, `notify`, `storage`, `save_data`, `ui`, `expansion`, `language`, `game_text`, `secondary_scopes` (também `parts`, o nome antigo). Teste um recurso pelo nome antes de usar um que veio depois:
+`obsidian.capabilities` é uma tabela somente leitura do que o carregador em execução suporta, uma entrada por recurso: `hook`, `wrap`, `on_require`, `on_frame`, `on_session`, `after_startup`, `settings`, `keybind`, `keybind_held`, `keybind_modes`, `input_modes`, `pad_binds`, `session`, `guardrails`, `war`, `scope`, `text`, `log`, `profiler`, `module`, `import`, `caller`, `info`, `menu`, `toast`, `notify`, `storage`, `save_data`, `ui`, `expansion`, `language`, `game_text`, `secondary_scopes` (também `parts`, o nome antigo). Teste um recurso pelo nome antes de usar um que veio depois:
 
 ```lua
 if obsidian.capabilities.on_frame then
