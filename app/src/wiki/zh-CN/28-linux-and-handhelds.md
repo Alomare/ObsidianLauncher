@@ -23,7 +23,7 @@ Steam Deck 游戏模式和 DroidDeck 在 gamescope 中运行应用，这是一�
 2. 在**设置** > **系统** > **Steam** 中点击**添加到 Steam**。在桌面模式中，Obsidian 会在询问后重启 Steam。在 gamescope 中关闭 Steam 会结束会话，所以请先关闭 Steam，再在 Steam 之外启动 Obsidian。
 3. 之后 Obsidian 就会出现在 Steam 库中，带有图片，可以像游戏一样从游戏模式启动。
 
-在 gamescope 中，Obsidian 会以屏幕大小全屏打开。由于没有窗口边框，状态栏中的**退出**按钮用于关闭它；Obsidian 关闭时 HELLDIVERS 会继续运行。在[设置](app:settings)的主题标签页中选择界面缩放之前，缩放会跟随屏幕高度，让应用在小屏幕上也清晰可读。
+在 gamescope 中，Obsidian 会全屏打开。由于没有窗口边框，用状态栏中的**退出**按钮关闭它，HELLDIVERS 会继续运行。如果没有在[设置](app:settings)的主题标签页中设置界面缩放，Obsidian 会按屏幕高度选择缩放，让文字在小屏幕上也清晰可读。
 
 ## 触摸屏和掌机 {#touch-screens-and-handhelds}
 

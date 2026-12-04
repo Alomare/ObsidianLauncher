@@ -23,7 +23,7 @@ Steam Deck Game Mode, and DroidDeck, run apps under gamescope, a session with no
 2. In **Settings** > **System** > **Steam**, click **Add to Steam**. In Desktop Mode, Obsidian restarts Steam after asking. Under gamescope, closing Steam would end the session, so close Steam first and start Obsidian outside it.
 3. Obsidian is then in the Steam library, with art, and starts from Game Mode like a game.
 
-Under gamescope Obsidian opens full screen, at the size of the screen. A **Quit** button in the status bar closes it, since there is no window frame; HELLDIVERS stays open when Obsidian closes. Until a UI scale is chosen in the Theme tab of [Settings](app:settings), the scale follows the screen height, so the app is readable on a small screen.
+Under gamescope Obsidian opens full screen. Since there is no window frame, the **Quit** button in the status bar closes it, and HELLDIVERS stays open. If no UI scale is set in the Theme tab of [Settings](app:settings), Obsidian picks the scale from the screen height, so text stays readable on small screens.
 
 ## Touch screens and handhelds
 

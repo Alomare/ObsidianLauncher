@@ -23,7 +23,7 @@ O Modo Jogo do Steam Deck e o DroidDeck rodam apps no gamescope, uma sessão sem
 2. Em **Configurações** > **Sistema** > **Steam**, clique em **Adicionar à Steam**. No Modo Desktop, o Obsidian reinicia a Steam depois de perguntar. No gamescope, fechar a Steam encerraria a sessão, então feche a Steam antes e abra o Obsidian fora dela.
 3. O Obsidian fica então na biblioteca da Steam, com arte, e abre pelo Modo Jogo como um jogo.
 
-No gamescope o Obsidian abre em tela cheia, no tamanho da tela. Um botão **Sair** na barra de status o fecha, já que não há borda de janela; o HELLDIVERS continua aberto quando o Obsidian fecha. Até uma escala da interface ser escolhida na aba Tema das [Configurações](app:settings), a escala segue a altura da tela, para o app ficar legível numa tela pequena.
+No gamescope o Obsidian abre em tela cheia. Como não há borda de janela, o botão **Sair** na barra de status o fecha, e o HELLDIVERS continua aberto. Se nenhuma escala da interface estiver definida na aba Tema das [Configurações](app:settings), o Obsidian escolhe a escala pela altura da tela, para o texto ficar legível em telas pequenas.
 
 ## Telas de toque e portáteis {#touch-screens-and-handhelds}
 
