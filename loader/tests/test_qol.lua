@@ -4,11 +4,12 @@ local T = {}
 local function test(name, fn) T[#T + 1] = { name, fn } end
 
 local IDS = { "skip_intro", "skip_login", "skip_war_briefs", "skip_planet_scanning", "solo_pause", "widescreen", "aim_cursor", "toggle_map", "recoil_fix", "dive_sprint_fix", "rumbler_echo_fix", "borderless_fix",
-	"edge_sprint", "edge_fire", "one_stick_drive", "stick_stratagems", "sticky_laser_beams" }
+	"edge_sprint", "edge_fire", "one_stick_drive", "right_stick_stratagems", "sticky_laser_beams" }
 
 -- off: option ids switched off in settings.txt; every other option keeps the default (on).
 -- expedite: the mission end choice, off when not given.
--- others: ids of other mods started before it, each with an entry that returns a table.
+-- others: other mods started before it, each an id (an entry that returns an empty table) or
+-- { id, source }.
 local function engine(off, expedite, others)
 	local options, lines = {}, {}
 	for _, id in ipairs(IDS) do options[#options + 1] = { id = id, type = "toggle", default = true } end
@@ -16,9 +17,11 @@ local function engine(off, expedite, others)
 	for _, id in ipairs(off or {}) do lines[#lines + 1] = "option\tobsidian.qol\t" .. id .. "\ttoggle\t0\n" end
 	if expedite then lines[#lines + 1] = "option\tobsidian.qol\texpedite_mission_end\tchoice\t" .. expedite .. "\n" end
 	local list, sources = {}, { ["obsidian/mods/obsidian.qol/main"] = E.read("bundled/obsidian.qol/main.lua") }
-	for _, id in ipairs(others or {}) do
+	for _, other in ipairs(others or {}) do
+		local id, source = other, "return {}"
+		if type(other) == "table" then id, source = other[1], other[2] end
 		list[#list + 1] = E.mod(id)
-		sources["obsidian/mods/" .. id .. "/main"] = "return {}"
+		sources["obsidian/mods/" .. id .. "/main"] = source
 	end
 	list[#list + 1] = E.mod("obsidian.qol", { options = options })
 	local e = E.new({
@@ -954,9 +957,11 @@ local VEHICLES = {
 
 local function pad_game(e)
 	rawset(_G, "KEYBOARD_MOUSE_PAD_NUMBER", 7)
-	local g = { diver = { name = "diver" }, character = {}, seats = {}, read = {}, main = 1 }
+	-- Pads 1 and 2 have a controller connected; 7 is keyboard and mouse.
+	local g = { diver = { name = "diver" }, character = {}, seats = {}, read = {}, active = { [1] = true, [2] = true } }
 	g.input = { pad_number = 1, input_data = { move = { x = 0, y = 0 }, aim = { x = 0, y = 0 } }, output_table = {} }
-	rawset(_G, "GameSettings", { max_aspect_ratio = 16 / 9, get_main_pad_number = function() return g.main end })
+	rawset(_G, "GameSettings", { max_aspect_ratio = 16 / 9 })
+	rawset(_G, "PadManager", { is_pad_active = function(_, pad) return g.active[pad] == true end })
 	rawset(_G, "EntityAux", {
 		state_master = function(u, c) if c == "input" and u == g.diver then return g.input end end,
 		state = function(u, c)
@@ -1050,50 +1055,76 @@ test("edge_fire_leaves_the_bastions_right_track_without_one_stick_driving", func
 	E.eq(pad_frame(g, { x = 0, y = 0 }, { x = 0, y = 1 }).fire, false)
 end)
 
-test("adaptations_leave_keyboard_and_mouse_other_pads_bots_and_resets_alone", function()
+test("adaptations_reach_every_player_at_a_pad_and_leave_keyboard_and_mouse_bots_and_resets_alone", function()
 	local e = engine()
 	local g = pad_game(e)
 	g.input.pad_number = 7
-	local out = pad_frame(g, { x = 0, y = 1 }, { x = 1, y = 0 }, { stratagems = true })
+	local out = pad_frame(g, { x = 0, y = 1 }, { x = 1, y = 0 })
 	E.eq(out.sprint, false, "keyboard and mouse")
 	E.eq(out.fire, false)
 	g.input.pad_number = nil
 	E.eq(pad_frame(g, { x = 0, y = 1 }).sprint, false, "no controller")
-	-- A bot of the Obsidian API, or a second local player: a pad other than the main one.
 	g.input.pad_number = 2
-	out = pad_frame(g, { x = 0, y = 1 }, { x = 1, y = 0 }, { stratagems = true })
-	E.eq(out.sprint, false, "a pad other than player 1's")
+	out = pad_frame(g, { x = 0, y = 1 }, { x = 1, y = 0 })
+	E.eq(out.sprint, true, "a second local player")
+	E.eq(out.fire, true)
+	-- A bot plays on a free pad, with no controller connected.
+	g.input.pad_number = 3
+	out = pad_frame(g, { x = 0, y = 1 }, { x = 1, y = 0 })
+	E.eq(out.sprint, false, "a bot on a free pad")
 	E.eq(out.fire, false)
-	g.main = 2
-	E.eq(pad_frame(g, { x = 0, y = 1 }).sprint, true, "player 1 on pad 2")
-	g.main, g.input.pad_number = 1, 1
+	g.input.pad_number = 1
 	local reset = { sprint = false }
 	rawget(_G, "InputComponent").queue_command_master({}, g.diver, "character", "input", reset)
 	E.eq(reset.sprint, false, "the empty input of a reset")
 	E.eq(g.sent.data, reset, "the game sends what it sent")
 end)
 
-test("stick_stratagems_turns_each_flick_into_one_arrow", function()
+test("right_stick_stratagems_turns_each_flick_into_one_arrow", function()
 	local g = pad_game(engine())
 	local s = { stratagems = true }
-	E.eq(pad_frame(g, { x = 0, y = 0.9 }, nil, s).stratagem_up, nil, "a stick already pushed enters nothing")
-	pad_frame(g, { x = 0, y = 0 }, nil, s)
-	E.eq(pad_frame(g, { x = 0.8, y = 0.1 }, nil, s).stratagem_right, true, "right")
-	E.eq(pad_frame(g, { x = 0.9, y = 0 }, nil, s).stratagem_right, nil, "one press per flick")
-	pad_frame(g, { x = 0.2, y = 0 }, nil, s)
-	E.eq(pad_frame(g, { x = 0, y = -0.75 }, nil, s).stratagem_down, true, "down")
-	pad_frame(g, { x = 0, y = 0 }, nil, s)
-	E.eq(pad_frame(g, { x = -0.1, y = 0.8 }, nil, s).stratagem_up, true, "up")
-	pad_frame(g, { x = 0, y = 0 }, nil, s)
-	E.eq(pad_frame(g, { x = -1, y = 0 }, nil, s).stratagem_left, true, "left")
-	pad_frame(g, { x = 0, y = 0 })
-	E.eq(pad_frame(g, { x = 1, y = 0 }).stratagem_right, nil, "only while the button is held")
+	local still = { x = 0, y = 0 }
+	E.eq(pad_frame(g, still, { x = 0, y = 0.9 }, s).stratagem_up, nil, "a stick already pushed enters nothing")
+	pad_frame(g, still, still, s)
+	E.eq(pad_frame(g, still, { x = 0.8, y = 0.1 }, s).stratagem_right, true, "right")
+	E.eq(pad_frame(g, still, { x = 0.9, y = 0 }, s).stratagem_right, nil, "one press per flick")
+	pad_frame(g, still, { x = 0.2, y = 0 }, s)
+	E.eq(pad_frame(g, still, { x = 0, y = -0.75 }, s).stratagem_down, true, "down")
+	pad_frame(g, still, still, s)
+	E.eq(pad_frame(g, still, { x = -0.1, y = 0.8 }, s).stratagem_up, true, "up")
+	pad_frame(g, still, still, s)
+	local out = pad_frame(g, still, { x = -1, y = 0 }, s)
+	E.eq(out.stratagem_left, true, "left")
+	E.eq(out.fire, false, "the rim enters a code and holds no fire")
+	pad_frame(g, still, still, s)
+	E.eq(pad_frame(g, { x = 1, y = 0 }, still, s).stratagem_right, nil, "the left stick enters nothing")
+	pad_frame(g, still, still)
+	E.eq(pad_frame(g, still, { x = 1, y = 0 }).stratagem_right, nil, "only while the button is held")
 	sit(g, "apc", true)
-	pad_frame(g, { x = 0, y = 0 }, nil, s)
-	E.eq(pad_frame(g, { x = 1, y = 0 }, nil, s).stratagem_right, nil, "not in a vehicle that takes no stratagems")
+	pad_frame(g, still, still, s)
+	E.eq(pad_frame(g, still, { x = 1, y = 0 }, s).stratagem_right, nil, "not in a vehicle that takes no stratagems")
 	sit(g, "exosuit", true)
-	pad_frame(g, { x = 0, y = 0 }, nil, s)
-	E.eq(pad_frame(g, { x = 1, y = 0 }, nil, s).stratagem_right, true, "an exosuit")
+	pad_frame(g, still, still, s)
+	E.eq(pad_frame(g, still, { x = 1, y = 0 }, s).stratagem_right, true, "an exosuit")
+end)
+
+-- The Obsidian API with one bot, whose unit is the Helldiver of the pad game.
+local function api_with_bot()
+	return { "obsidian.api", [[
+local bot = {}
+function bot:unit() return rawget(_G, "TEST_BOT_UNIT") end
+return { bots = { all = function() return { bot } end } }
+]] }
+end
+
+test("adaptations_leave_bots_of_the_obsidian_api_alone_on_a_pad_with_a_controller", function()
+	local g = pad_game(engine(nil, nil, { api_with_bot() }))
+	rawset(_G, "TEST_BOT_UNIT", g.diver)
+	local out = pad_frame(g, { x = 0, y = 1 }, { x = 1, y = 0 })
+	E.eq(out.sprint, false)
+	E.eq(out.fire, false)
+	rawset(_G, "TEST_BOT_UNIT", nil)
+	E.eq(pad_frame(g, { x = 0, y = 1 }, { x = 1, y = 0 }).sprint, true, "a player again once the bot is gone")
 end)
 
 -- The vehicle as VehicleComponent.update_masters gets it, driven by the Helldiver.
@@ -1176,9 +1207,12 @@ test("one_stick_drive_leaves_other_drivers_the_map_and_the_option_off_alone", fu
 	g.input.pad_number = 7
 	pad_frame(g, { x = 0, y = 1 })
 	near(drive(g, v).fire, 0, "keyboard and mouse")
+	g.input.pad_number = 3
+	pad_frame(g, { x = 0, y = 1 })
+	near(drive(g, v).fire, 0, "a bot, on a free pad")
 	g.input.pad_number = 2
 	pad_frame(g, { x = 0, y = 1 })
-	near(drive(g, v).fire, 0, "a bot or a second local player, on a pad other than player 1's")
+	near(drive(g, v).fire, 1, "a second local player")
 	g = pad_game(engine({ "one_stick_drive" }))
 	v = sit(g, "bastion", true)
 	pad_frame(g, { x = 0, y = 1 }, { x = 0, y = -1 })
