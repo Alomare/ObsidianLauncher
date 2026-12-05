@@ -780,6 +780,20 @@ test("borderless_fix_takes_the_frame_off_the_game_window_and_fits_it_to_the_moni
 	if not ok then error(err, 0) end
 end)
 
+test("borderless_fix_stays_off_beside_a_mod_with_a_window_fix_of_the_same_kind", function()
+	local g = borderless_game()
+	local ok, err = pcall(function()
+		local e = engine(nil, nil, { "aisquad.ai-squad" })
+		rawset(_G, "Application", { user_setting = function(k) return k == "borderless_fullscreen" end })
+		e:frames(130)
+		E.eq(g.set_style, nil, "the window left to the other mod")
+		E.eq(g.pos, nil)
+		E.has(e:log("obsidianqol"), "borderless fix: off for this launch, aisquad.ai-squad fixes the window")
+	end)
+	package.loaded.ffi = g.real
+	if not ok then error(err, 0) end
+end)
+
 test("borderless_fix_leaves_other_windows_and_modes_alone", function()
 	local real = package.loaded.ffi
 	local g = borderless_game(99)
