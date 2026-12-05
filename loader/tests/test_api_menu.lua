@@ -591,27 +591,36 @@ test("a_toast_stays_on_screen_beside_a_wide_window", function()
 	E.eq((t.pos.x + #t.text * t.size * 0.5) / M.kit.scale < 1280, true)
 end)
 
-test("long_labels_are_cut_to_the_row_and_never_through_a_letter", function()
+test("long_labels_scroll_inside_the_row_and_never_through_a_letter", function()
 	local e, ui = start([[
 		local api = obsidian.import("obsidian.api")
+		local words = {}
+		for i = 1, 80 do words[i] = tostring(i) end
 		api.menu.add("P", function(page)
 			page:action(string.rep("é", 200), function() end)
+			page:action(table.concat(words, " "), function() end)
 		end)
 	]])
 	open_player(e, ui)
 	ui.frame()
-	local M, cut = menu_of(e), false
-	for _, t in ipairs(ui.texts) do
-		local _, letters = string.gsub(t.text, "é", "é")
-		if letters > 0 then
-			cut = true
-			E.eq(letters < 200, true, "cut")
-			E.eq(string.sub(t.text, -3), "...", "marked as cut")
-			E.eq(#t.text, letters * 2 + 3, "whole letters only")
-			E.eq((t.pos.x + #t.text * t.size * 0.5) / M.kit.scale < M.win.x + M.win.w, true, "inside the window")
+	local M = menu_of(e)
+	local function drawn(pattern)
+		for _, t in ipairs(ui.texts) do
+			if string.find(t.text, pattern) then return t end
 		end
 	end
-	E.eq(cut, true)
+	local t = drawn("é")
+	local _, letters = string.gsub(t.text, "é", "é")
+	E.eq(letters < 200, true, "only what the row has room for shows")
+	E.eq(string.find(t.text, "...", 1, true), nil, "no dots")
+	E.eq(#t.text, letters * 2, "whole letters only")
+	E.eq((t.pos.x + #t.text * t.size * 0.5) / M.kit.scale < M.win.x + M.win.w, true, "inside the window")
+	local first = drawn("^1 2 3").text
+	M.clock = M.SCROLL_REST + 3
+	ui.frame()
+	local later = drawn("%d")
+	E.eq(string.find(later.text, "^1 2 3") == nil, true, "a while later the start has scrolled away")
+	E.eq(#later.text > 0 and later.text ~= first, true)
 end)
 
 -- A long page, for scrolling and resizing.
@@ -624,6 +633,21 @@ local LONG = [[
 		end
 	end)
 ]]
+
+test("values_line_up_in_one_column", function()
+	local e, ui = start(PAGE)
+	open_root(ui)
+	local speed, mode = row_named(e, "Speed"), row_named(e, "Mode")
+	E.eq(speed.minus.x, mode.minus.x, "every stepper starts at the same place")
+	E.eq(speed.plus.x, mode.plus.x, "and ends at the same place")
+	local M = menu_of(e)
+	local left = M.win.x + M.win.nav
+	local _, width = M.value_column(left + 20, speed.plus.x + speed.plus.w)
+	near(speed.plus.x + speed.plus.w - speed.minus.x, width, "the stepper fills the value column")
+	E.eq(M.scroll_offset(0, 5), 0, "a text that fits stays put")
+	E.eq(M.scroll_offset(100, 0), 0, "a long one rests at the start")
+	E.eq(M.scroll_offset(100, M.SCROLL_REST + 100 / M.SCROLL_SPEED + 0.1), 100, "then rests at the end")
+end)
 
 test("a_click_opens_a_page_flips_a_toggle_and_runs_an_action", function()
 	local e, ui = start(PAGE)
