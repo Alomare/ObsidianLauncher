@@ -4,7 +4,7 @@ local T = {}
 local function test(name, fn) T[#T + 1] = { name, fn } end
 
 local IDS = { "skip_intro", "skip_login", "skip_war_briefs", "skip_planet_scanning", "solo_pause", "widescreen", "aim_cursor", "toggle_map", "recoil_fix", "dive_sprint_fix", "rumbler_echo_fix", "borderless_fix",
-	"edge_sprint", "edge_fire", "one_stick_drive", "right_stick_stratagems", "sticky_laser_beams", "one_missile_per_press", "all_local_players" }
+	"edge_sprint", "edge_fire", "one_stick_drive", "right_stick_stratagems", "sticky_laser_beams", "single_fire_patriot_missile", "all_local_players" }
 
 -- off: option ids switched off in settings.txt; every other option keeps the default (on).
 -- expedite: the mission end choice, off when not given.
@@ -954,6 +954,7 @@ local VEHICLES = {
 	bastion = { path = "gameobjects/gameobject_tankdestroyer_01", info = { vehicle_type = "apc", input_type = "tank" } },
 	exosuit = { path = "gameobjects/gameobject_mechsuit_02", info = { vehicle_type = "exosuit" } },
 	patriot = { path = "gameobjects/gameobject_mechsuit_01", info = { vehicle_type = "exosuit", has_grenade_launcher = true } },
+	lumberer = { path = "gameobjects/gameobject_mechsuit_03", info = { vehicle_type = "exosuit" } },
 }
 
 local function pad_game(e)
@@ -963,6 +964,8 @@ local function pad_game(e)
 	g.input = { pad_number = 1, input_data = { move = { x = 0, y = 0 }, aim = { x = 0, y = 0 } }, output_table = {} }
 	rawset(_G, "GameSettings", { max_aspect_ratio = 16 / 9, get_main_pad_number = function() return g.main end })
 	rawset(_G, "PadManager", { is_pad_active = function(_, pad) return g.active[pad] == true end })
+	g.t = 0
+	rawset(_G, "Application", { time_since_launch = function() return g.t end })
 	rawset(_G, "EntityAux", {
 		state_master = function(u, c)
 			if c == "input" and u == g.diver then return g.input end
@@ -1053,6 +1056,58 @@ test("edge_fire_holds_fire_at_the_rim_on_foot_and_at_guns_and_never_for_a_thrott
 	E.eq(pad_frame(g, { x = 0, y = 0 }, { x = 0, y = 1 }).fire, true, "the Bastion cannon, with the right stick free")
 end)
 
+test("edge_fire_in_exosuits_follows_the_weapons_of_each_suit", function()
+	local g = pad_game(engine())
+	local still = { x = 0, y = 0 }
+	local function at(tilt) return pad_frame(g, still, { x = 0, y = tilt }) end
+	sit(g, "exosuit", true)
+	local out = at(0.97)
+	E.eq(out.fire_auto, true, "Obsidian: the right autocannon")
+	E.eq(out.throw, true, "and the left one")
+	E.eq(at(0.5).throw, nil, "let go")
+
+	-- The Lumberer: the flamethrower (right trigger) in the middle band, the cannon (left) at the rim.
+	sit(g, "lumberer", true)
+	local function weapon(tilt)
+		local o = at(tilt)
+		return (o.fire_auto and "flame" or "") .. (o.throw and "cannon" or "")
+	end
+	E.eq(weapon(0.5), "", "short of the band")
+	E.eq(weapon(0.75), "flame")
+	E.eq(weapon(0.92), "flame", "between the bands: the flame goes on")
+	E.eq(weapon(0.96), "cannon", "the rim")
+	E.eq(weapon(0.92), "cannon", "between the bands: the cannon goes on")
+	E.eq(weapon(0.8), "flame", "back in the band")
+	E.eq(weapon(0.68), "flame", "a little under the band once burning")
+	E.eq(weapon(0.6), "")
+	E.eq(weapon(0.93), "", "between the bands from below the band")
+
+	-- The Patriot: the rim held fires the minigun, a flick to the rim and back one missile.
+	local v = sit(g, "patriot", true)
+	out = at(0.97)
+	E.eq(out.fire, true, "the minigun")
+	E.eq(out.throw, nil, "no missile while at the rim")
+	g.t = 0.1
+	out = at(0.2)
+	E.eq(out.throw, true, "back within a quarter second: a missile")
+	E.eq(out.fire, false)
+	g.t = 0.15
+	E.eq(at(0).throw, true, "held for the pod")
+	v.pod.num_grenades = 7
+	E.eq(at(0).throw, nil, "one missile left")
+	g.t = 1
+	at(1)
+	g.t = 1.5
+	E.eq(at(1).fire, true, "the minigun held")
+	g.t = 1.6
+	E.eq(at(0).throw, nil, "a long hold asks for no missile")
+	v.pod.num_grenades = 0
+	g.t = 2
+	at(1)
+	g.t = 2.1
+	E.eq(at(0).throw, nil, "an empty pod")
+end)
+
 test("edge_fire_leaves_the_bastions_right_track_without_one_stick_driving", function()
 	local g = pad_game(engine({ "one_stick_drive" }))
 	sit(g, "bastion", true)
@@ -1135,7 +1190,7 @@ test("adaptations_reach_player_1_alone_unless_all_local_players_is_on", function
 	E.eq(pad_frame(g, { x = 0, y = 1 }).sprint, false, "player 1 on keyboard and mouse")
 end)
 
-test("one_missile_per_press_fires_one_patriot_missile_for_each_press", function()
+test("single_fire_patriot_missile_fires_one_missile_for_each_press", function()
 	local g = pad_game(engine())
 	local v = sit(g, "patriot", true)
 	local still = { x = 0, y = 0 }
@@ -1155,7 +1210,7 @@ test("one_missile_per_press_fires_one_patriot_missile_for_each_press", function(
 	E.eq(pad_frame(g, still, still, { throw = true }).throw, true, "not the driver")
 end)
 
-test("one_missile_per_press_reaches_keyboard_and_mouse_and_stays_off_when_off", function()
+test("single_fire_patriot_missile_reaches_keyboard_and_mouse_and_stays_off_when_off", function()
 	local g = pad_game(engine())
 	g.input.pad_number = 7
 	local v = sit(g, "patriot", true)
@@ -1163,7 +1218,7 @@ test("one_missile_per_press_reaches_keyboard_and_mouse_and_stays_off_when_off", 
 	pad_frame(g, still, still, { throw = true })
 	v.pod.num_grenades = 7
 	E.eq(pad_frame(g, still, still, { throw = true }).throw, false, "keyboard and mouse")
-	g = pad_game(engine({ "one_missile_per_press" }))
+	g = pad_game(engine({ "single_fire_patriot_missile" }))
 	v = sit(g, "patriot", true)
 	pad_frame(g, still, still, { throw = true })
 	v.pod.num_grenades = 7
