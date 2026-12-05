@@ -3,19 +3,27 @@ local E = require "fake_engine"
 local T = {}
 local function test(name, fn) T[#T + 1] = { name, fn } end
 
-local IDS = { "skip_intro", "skip_login", "skip_war_briefs", "skip_planet_scanning", "solo_pause", "widescreen", "aim_cursor", "toggle_map", "recoil_fix", "dive_sprint_fix", "rumbler_echo_fix", "borderless_fix" }
+local IDS = { "skip_intro", "skip_login", "skip_war_briefs", "skip_planet_scanning", "solo_pause", "widescreen", "aim_cursor", "toggle_map", "recoil_fix", "dive_sprint_fix", "rumbler_echo_fix", "borderless_fix",
+	"edge_sprint", "edge_fire", "one_stick_drive", "stick_stratagems", "sticky_laser_beams" }
 
 -- off: option ids switched off in settings.txt; every other option keeps the default (on).
 -- expedite: the mission end choice, off when not given.
-local function engine(off, expedite)
+-- others: ids of other mods started before it, each with an entry that returns a table.
+local function engine(off, expedite, others)
 	local options, lines = {}, {}
 	for _, id in ipairs(IDS) do options[#options + 1] = { id = id, type = "toggle", default = true } end
 	options[#options + 1] = { id = "expedite_mission_end", type = "choice", default = "off", choices = { "off", "faster", "instant" } }
 	for _, id in ipairs(off or {}) do lines[#lines + 1] = "option\tobsidian.qol\t" .. id .. "\ttoggle\t0\n" end
 	if expedite then lines[#lines + 1] = "option\tobsidian.qol\texpedite_mission_end\tchoice\t" .. expedite .. "\n" end
+	local list, sources = {}, { ["obsidian/mods/obsidian.qol/main"] = E.read("bundled/obsidian.qol/main.lua") }
+	for _, id in ipairs(others or {}) do
+		list[#list + 1] = E.mod(id)
+		sources["obsidian/mods/" .. id .. "/main"] = "return {}"
+	end
+	list[#list + 1] = E.mod("obsidian.qol", { options = options })
 	local e = E.new({
-		deploy = E.deploy({ mods = { E.mod("obsidian.qol", { options = options }) } }),
-		mods = { ["obsidian/mods/obsidian.qol/main"] = E.read("bundled/obsidian.qol/main.lua") },
+		deploy = E.deploy({ mods = list }),
+		mods = sources,
 		settings = table.concat(lines),
 	})
 	e:boot()
@@ -918,6 +926,363 @@ test("widescreen_moves_the_galaxy_map_panels_to_their_sides_and_leaves_the_middl
 	rawget(_G, "MenuScreenCampaign").draw_scanlines({}, 0.016, 0, gm)
 	E.eq(drawn.scan[1], 2560, "the overlay as wide as the screen while it draws")
 	E.eq(gm.gui_settings.design_width, 1280, "and back")
+end)
+
+-- Adaptations: a Helldiver of this machine on a gamepad (pad 1; keyboard and mouse are pad 7), the
+-- input code sending the character input, and VehicleComponent noting what a vehicle reads.
+local VEHICLES = {
+	apc = { path = "gameobjects/gameobject_infantryvehicle", info = { vehicle_type = "apc" } },
+	hav = { path = "gameobjects/gameobject_infantryvehicle_cannon", info = { vehicle_type = "apc" } },
+	hammer = { path = "gameobjects/gameobject_bike_01", info = { vehicle_type = "bike", reverse_speed_multiplier = 0.5 } },
+	bastion = { path = "gameobjects/gameobject_tankdestroyer_01", info = { vehicle_type = "apc", input_type = "tank" } },
+	exosuit = { path = "gameobjects/gameobject_mechsuit_01", info = { vehicle_type = "exosuit" } },
+}
+
+local function pad_game(e)
+	rawset(_G, "KEYBOARD_MOUSE_PAD_NUMBER", 7)
+	local g = { diver = { name = "diver" }, character = {}, seats = {}, read = {}, main = 1 }
+	g.input = { pad_number = 1, input_data = { move = { x = 0, y = 0 }, aim = { x = 0, y = 0 } }, output_table = {} }
+	rawset(_G, "GameSettings", { max_aspect_ratio = 16 / 9, get_main_pad_number = function() return g.main end })
+	rawset(_G, "EntityAux", {
+		state_master = function(u, c) if c == "input" and u == g.diver then return g.input end end,
+		state = function(u, c)
+			if c == "character" then return g.character end
+			if c == "seat" then return g.seats[u] end
+		end,
+		owned = function() return true end,
+	})
+	rawset(_G, "Unit", { alive = function(u) return u ~= nil and u.alive ~= false end, is_a = function(u, path) return u.path == path end })
+	rawset(_G, "LoadoutSettings", { get_upgraded_settings = function(u) return { vehicle_info = u.info } end })
+	rawset(_G, "InputComponent", { queue_command_master = function(_, unit, component, command, data)
+		g.sent = { unit = unit, component = component, command = command, data = data }
+	end })
+	rawset(_G, "VehicleComponent", { update_masters = function(_, masters)
+		for _, ctx in pairs(masters) do
+			local d = g.input.output_table
+			g.read = { mx = d.movement.x, my = d.movement.y, ax = d.aim and d.aim.x, ay = d.aim and d.aim.y,
+				fire = d.fire_amount, throw = d.throw_amount }
+		end
+	end })
+	e.opts.modules["lua/components/input_component"] = true
+	rawget(_G, "require")("lua/components/input_component")
+	return g
+end
+
+-- One frame of input: the sticks as read, and the table the game sends, the movement and aim turned
+-- into the world by spin (radians, counterclockwise).
+local function pad_frame(g, move, aim, extra, spin)
+	local c, s = math.cos(spin or 0), math.sin(spin or 0)
+	local function turn(v) return { x = c * v.x - s * v.y, y = s * v.x + c * v.y, z = 0 } end
+	g.input.input_data.move, g.input.input_data.aim = move, aim or { x = 0, y = 0 }
+	local out = g.input.output_table
+	for k in pairs(out) do out[k] = nil end
+	out.movement, out.aim = turn(move), turn(aim or { x = 0, y = 0 })
+	out.sprint, out.fire, out.fire_auto, out.fire_amount, out.throw_amount = false, false, false, 0, 0
+	for k, v in pairs(extra or {}) do out[k] = v end
+	rawget(_G, "InputComponent").queue_command_master({}, g.diver, "character", "input", out)
+	return out
+end
+
+-- The Helldiver in a seat of a vehicle: the first seat drives.
+local function sit(g, kind, driver)
+	local v = VEHICLES[kind]
+	local vehicle = { path = v.path, info = v.info }
+	g.seats[vehicle] = { seated_units = { driver and g.diver or { name = "someone" }, not driver and g.diver or nil } }
+	g.character.current_seat_unit = vehicle
+	return vehicle
+end
+
+local function near(a, b, what) E.eq(math.abs((a or 0) - b) < 1e-6, true, (what or "value") .. ": " .. tostring(a) .. " near " .. b) end
+
+test("edge_sprint_sprints_at_the_rim_and_stops_as_the_stick_eases_off", function()
+	local g = pad_game(engine())
+	E.eq(pad_frame(g, { x = 0, y = 0.9 }).sprint, false, "short of the rim")
+	local out = pad_frame(g, { x = 0, y = 0.96 })
+	E.eq(out.sprint, true, "at the rim")
+	E.eq(out.sprint_amount, 1)
+	E.eq(pad_frame(g, { x = 0.6, y = 0.65 }).sprint, true, "a thumb resting near the rim keeps it")
+	E.eq(pad_frame(g, { x = 0, y = 0.8 }).sprint, false, "easing off stops it")
+	E.eq(pad_frame(g, { x = 0, y = 0.9 }).sprint, false, "and the rim again starts it")
+	E.eq(pad_frame(g, { x = 0, y = 1 }, nil, { map = true }).sprint, false, "not with the map open")
+	E.eq(pad_frame(g, { x = 0, y = 1 }, nil, { stratagems = true }).sprint, false, "not with the stratagem button held")
+	sit(g, "apc", false)
+	E.eq(pad_frame(g, { x = 0, y = 1 }).sprint, false, "not in a seat")
+end)
+
+test("edge_fire_holds_fire_at_the_rim_on_foot_and_at_guns_and_never_for_a_throttle", function()
+	local g = pad_game(engine())
+	local out = pad_frame(g, { x = 0, y = 0 }, { x = 0.97, y = 0 })
+	E.eq(out.fire, true, "on foot")
+	E.eq(out.fire_auto, true)
+	E.eq(out.fire_amount, 1)
+	E.eq(pad_frame(g, { x = 0, y = 0 }, { x = 0.9, y = 0 }).fire, true, "held down to the release point")
+	E.eq(pad_frame(g, { x = 0, y = 0 }, { x = 0.5, y = 0 }).fire, false, "let go")
+	sit(g, "hav", false)
+	E.eq(pad_frame(g, { x = 0, y = 0 }, { x = 0, y = 1 }).fire, true, "the HAV cannon")
+	sit(g, "exosuit", true)
+	E.eq(pad_frame(g, { x = 0, y = 0 }, { x = 0, y = 1 }).fire, true, "an exosuit")
+	for _, kind in ipairs({ "apc", "hav", "hammer" }) do
+		sit(g, kind, true)
+		local o = pad_frame(g, { x = 0, y = 0 }, { x = 0, y = 1 })
+		E.eq(o.fire_amount, 0, kind .. " driver: the trigger is the throttle")
+	end
+	sit(g, "bastion", true)
+	E.eq(pad_frame(g, { x = 0, y = 0 }, { x = 0, y = 1 }).fire, true, "the Bastion cannon, with the right stick free")
+end)
+
+test("edge_fire_leaves_the_bastions_right_track_without_one_stick_driving", function()
+	local g = pad_game(engine({ "one_stick_drive" }))
+	sit(g, "bastion", true)
+	E.eq(pad_frame(g, { x = 0, y = 0 }, { x = 0, y = 1 }).fire, false)
+end)
+
+test("adaptations_leave_keyboard_and_mouse_other_pads_bots_and_resets_alone", function()
+	local e = engine()
+	local g = pad_game(e)
+	g.input.pad_number = 7
+	local out = pad_frame(g, { x = 0, y = 1 }, { x = 1, y = 0 }, { stratagems = true })
+	E.eq(out.sprint, false, "keyboard and mouse")
+	E.eq(out.fire, false)
+	g.input.pad_number = nil
+	E.eq(pad_frame(g, { x = 0, y = 1 }).sprint, false, "no controller")
+	-- A bot of the Obsidian API, or a second local player: a pad other than the main one.
+	g.input.pad_number = 2
+	out = pad_frame(g, { x = 0, y = 1 }, { x = 1, y = 0 }, { stratagems = true })
+	E.eq(out.sprint, false, "a pad other than player 1's")
+	E.eq(out.fire, false)
+	g.main = 2
+	E.eq(pad_frame(g, { x = 0, y = 1 }).sprint, true, "player 1 on pad 2")
+	g.main, g.input.pad_number = 1, 1
+	local reset = { sprint = false }
+	rawget(_G, "InputComponent").queue_command_master({}, g.diver, "character", "input", reset)
+	E.eq(reset.sprint, false, "the empty input of a reset")
+	E.eq(g.sent.data, reset, "the game sends what it sent")
+end)
+
+test("stick_stratagems_turns_each_flick_into_one_arrow", function()
+	local g = pad_game(engine())
+	local s = { stratagems = true }
+	E.eq(pad_frame(g, { x = 0, y = 0.9 }, nil, s).stratagem_up, nil, "a stick already pushed enters nothing")
+	pad_frame(g, { x = 0, y = 0 }, nil, s)
+	E.eq(pad_frame(g, { x = 0.8, y = 0.1 }, nil, s).stratagem_right, true, "right")
+	E.eq(pad_frame(g, { x = 0.9, y = 0 }, nil, s).stratagem_right, nil, "one press per flick")
+	pad_frame(g, { x = 0.2, y = 0 }, nil, s)
+	E.eq(pad_frame(g, { x = 0, y = -0.75 }, nil, s).stratagem_down, true, "down")
+	pad_frame(g, { x = 0, y = 0 }, nil, s)
+	E.eq(pad_frame(g, { x = -0.1, y = 0.8 }, nil, s).stratagem_up, true, "up")
+	pad_frame(g, { x = 0, y = 0 }, nil, s)
+	E.eq(pad_frame(g, { x = -1, y = 0 }, nil, s).stratagem_left, true, "left")
+	pad_frame(g, { x = 0, y = 0 })
+	E.eq(pad_frame(g, { x = 1, y = 0 }).stratagem_right, nil, "only while the button is held")
+	sit(g, "apc", true)
+	pad_frame(g, { x = 0, y = 0 }, nil, s)
+	E.eq(pad_frame(g, { x = 1, y = 0 }, nil, s).stratagem_right, nil, "not in a vehicle that takes no stratagems")
+	sit(g, "exosuit", true)
+	pad_frame(g, { x = 0, y = 0 }, nil, s)
+	E.eq(pad_frame(g, { x = 1, y = 0 }, nil, s).stratagem_right, true, "an exosuit")
+end)
+
+-- The vehicle as VehicleComponent.update_masters gets it, driven by the Helldiver.
+local function drive(g, vehicle)
+	rawget(_G, "VehicleComponent").update_masters({}, { [vehicle] = { state = { seat_state = g.seats[vehicle], vehicle_info = vehicle.info } } })
+	return g.read
+end
+
+test("one_stick_drive_gives_the_apc_hav_and_hammer_throttle_from_the_left_stick", function()
+	local e = engine()
+	local g = pad_game(e)
+	for _, kind in ipairs({ "apc", "hav", "hammer" }) do
+		local v = sit(g, kind, true)
+		local out = pad_frame(g, { x = 0.6, y = 0.8 }, nil, { fire_amount = 0, throw_amount = 0 })
+		local read = drive(g, v)
+		near(read.fire, 1, kind .. " throttle: the round stick stretched to a square")
+		near(read.throw, 0, kind)
+		near(read.mx, 0.75, kind .. " turn")
+		near(read.my, 1, kind)
+		E.eq(out.fire_amount, 0, kind .. ": the character's input put back")
+		near(out.movement.x, 0.6, kind)
+		pad_frame(g, { x = 0, y = -1 })
+		read = drive(g, v)
+		near(read.fire, 0, kind .. " reverse")
+		near(read.throw, 1, kind)
+	end
+	E.has(e:log("obsidianqol"), "one stick driving: HAV, throttle")
+	E.has(e:log("obsidianqol"), "one stick driving: Hammer, throttle")
+end)
+
+test("one_stick_drive_keeps_the_triggers_and_follows_the_turn_of_the_view", function()
+	local g = pad_game(engine())
+	local v = sit(g, "apc", true)
+	pad_frame(g, { x = 0, y = 0.2 }, nil, { fire_amount = 0.9 })
+	E.eq(drive(g, v).fire, 0.9, "the trigger, when the stick asks for less")
+	-- The top-down view turned a quarter: the stick up is the world's left, and the vehicle turns the
+	-- movement back by the same quarter.
+	pad_frame(g, { x = 1, y = 0 }, nil, nil, math.pi / 2)
+	local read = drive(g, v)
+	near(read.mx, 0, "the turn in the world, as the game turned it")
+	near(read.my, 1)
+	near(read.fire, 0, "across alone: no throttle")
+end)
+
+test("one_stick_drive_gives_the_bastion_both_tracks_from_the_left_stick", function()
+	local e = engine()
+	local g = pad_game(e)
+	local v = sit(g, "bastion", true)
+	-- Each case: the stick, then the left and right tracks the vehicle reads (the y of movement and aim
+	-- turned back).
+	local cases = {
+		{ { x = 0, y = 1 }, 1, 1, "ahead" },
+		{ { x = 0, y = -1 }, -1, -1, "back" },
+		{ { x = 1, y = 0 }, 1, -1, "turn right on the spot" },
+		{ { x = -1, y = 0 }, -1, 1, "turn left on the spot" },
+		{ { x = math.sqrt(0.5), y = math.sqrt(0.5) }, 1, 0, "ahead and right" },
+		{ { x = math.sqrt(0.5), y = -math.sqrt(0.5) }, -1, 0, "back and right: the nose goes left, as the APC's" },
+	}
+	for _, spin in ipairs({ 0, 1.1 }) do
+		for _, c in ipairs(cases) do
+			local out = pad_frame(g, c[1], { x = 0.3, y = -0.9 }, nil, spin)
+			local read = drive(g, v)
+			local cs, sn = math.cos(-spin), math.sin(-spin)
+			near(sn * read.mx + cs * read.my, c[2], c[4] .. ", left track")
+			near(sn * read.ax + cs * read.ay, c[3], c[4] .. ", right track")
+			near(out.aim.y, math.sin(spin) * 0.3 + math.cos(spin) * -0.9, "the aim put back")
+		end
+	end
+	pad_frame(g, { x = 0, y = 0 }, { x = 0, y = 1 })
+	local read = drive(g, v)
+	near(read.ay, 0, "the right stick no longer drives")
+	E.has(e:log("obsidianqol"), "one stick driving: Bastion, tracks")
+end)
+
+test("one_stick_drive_leaves_other_drivers_the_map_and_the_option_off_alone", function()
+	local g = pad_game(engine())
+	local v = sit(g, "apc", true)
+	pad_frame(g, { x = 0, y = 1 }, nil, { map = true })
+	near(drive(g, v).fire, 0, "with the map open")
+	g.input.pad_number = 7
+	pad_frame(g, { x = 0, y = 1 })
+	near(drive(g, v).fire, 0, "keyboard and mouse")
+	g.input.pad_number = 2
+	pad_frame(g, { x = 0, y = 1 })
+	near(drive(g, v).fire, 0, "a bot or a second local player, on a pad other than player 1's")
+	g = pad_game(engine({ "one_stick_drive" }))
+	v = sit(g, "bastion", true)
+	pad_frame(g, { x = 0, y = 1 }, { x = 0, y = -1 })
+	near(drive(g, v).ay, -1, "off: the right stick drives the right track")
+end)
+
+-- The beam weapons as BeamweaponComponent.update_slaves draws them: a shot creates one particle effect
+-- per pellet, listed in laserbeam_particles until the weapon forgets it (the next frame here, 0.04 s
+-- after the shot in the game), and the effect plays on for g.plays seconds. World keeps the last start
+-- written to each effect.
+local function beam_game(e)
+	local g = { next_id = 0, playing = {}, starts = {}, plays = 5, updates = 0 }
+	rawset(_G, "Unit", {
+		alive = function(u) return u.alive ~= false end,
+		has_node = function(u, name) return name == "j_muzzle" and u.muzzle ~= nil end,
+		node = function() return 4 end,
+		world_position = function(u, node) return { x = u.muzzle.x, y = u.muzzle.y, z = u.muzzle.z, node = node } end,
+	})
+	rawset(_G, "World", {
+		are_particles_playing = function(_, id) return (g.playing[id] or 0) > 0 end,
+		set_particles_variable = function(_, id, var, v) g.starts[id] = { var = var, x = v.x, node = v.node } end,
+	})
+	rawset(_G, "BeamweaponComponent", { update_slaves = function(_, slaves, dt)
+		g.updates = g.updates + 1
+		for id, t in pairs(g.playing) do g.playing[id] = t - dt end
+		for _, ctx in pairs(slaves) do
+			local st = ctx.state
+			for k in pairs(st.laserbeam_particles) do st.laserbeam_particles[k] = nil end
+			if st.fire then
+				st.shot = {}
+				for i = 1, st.pellets do
+					g.next_id = g.next_id + 1
+					st.laserbeam_particles[i], st.shot[i] = g.next_id, g.next_id
+					g.playing[g.next_id] = g.plays
+				end
+				st.fire = false
+			end
+		end
+	end })
+	g.component = { world_proxy = { get_world = function() return "world" end } }
+	e.opts.modules["lua/components/beamweapon_component"] = true
+	rawget(_G, "require")("lua/components/beamweapon_component")
+	return g
+end
+
+local function beam_weapon(effect, pellets)
+	return { muzzle = { x = 0, y = 0, z = 1 } }, { state = { laser_effect_name = "effects/generated/" .. effect,
+		laserbeam_particles = {}, laserbeam_particle_start_variable = 3, pellets = pellets or 1 } }
+end
+
+local function beam_frame(g, slaves, dt) rawget(_G, "BeamweaponComponent").update_slaves(g.component, slaves, dt or 0.25) end
+
+test("sticky_laser_beams_start_the_sickle_and_trident_beams_at_the_muzzle_while_they_play", function()
+	rawset(_G, "BeamweaponComponent", nil)
+	local e = engine()
+	local g = beam_game(e)
+	local sickle, s = beam_weapon("wep_laser_rifle_02_beam")
+	local trident, t = beam_weapon("wep_laser_shotgun_beam", 3)
+	local scythe, c = beam_weapon("wep_laser_rifle_01_beam")
+	local slaves = { [sickle] = s, [trident] = t, [scythe] = c }
+	s.state.fire, t.state.fire, c.state.fire = true, true, true
+	beam_frame(g, slaves)
+	local one, three, other = s.state.shot[1], t.state.shot, c.state.shot[1]
+	E.eq(g.starts[one] and g.starts[one].var, 3, "the start variable of the effect")
+	E.eq(g.starts[one].node, 4, "at the j_muzzle node")
+	sickle.muzzle.x, trident.muzzle.x, scythe.muzzle.x = 2, -1, 7
+	beam_frame(g, slaves)
+	E.eq(g.starts[one].x, 2, "the Sickle beam follows the barrel after the weapon forgets it")
+	E.eq(#three, 3)
+	for _, id in ipairs(three) do E.eq(g.starts[id].x, -1, "each Trident pellet " .. id) end
+	E.eq(g.starts[other], nil, "other beams are left to the game")
+	g.playing[one] = 0
+	sickle.muzzle.x = 3
+	beam_frame(g, slaves)
+	E.eq(g.starts[one].x, 2, "a beam that ended is left alone")
+	trident.muzzle.x = 4
+	beam_frame(g, slaves)
+	E.eq(g.starts[three[1]].x, 4, "the last frame within a second")
+	trident.muzzle.x = 5
+	beam_frame(g, slaves)
+	E.eq(g.starts[three[1]].x, 4, "after a second the beam is left to fade")
+	-- A new shot that gets the id of an old beam starts the time again.
+	s.state.fire, g.next_id = true, three[1] - 1
+	beam_frame(g, slaves)
+	E.eq(g.starts[three[1]].x, 3, "the id taken again by a new Sickle beam")
+	trident.alive, t.state.fire, g.next_id = false, true, 100
+	beam_frame(g, slaves)
+	E.eq(g.starts[101], nil, "a weapon gone leaves the beams alone")
+end)
+
+test("sticky_laser_beams_off_or_beside_another_beam_mod_write_nothing", function()
+	for _, case in ipairs({ { { "sticky_laser_beams" } }, { nil, "mensk.sickle-laser-follow" }, { nil, "aisquad.ai-squad" } }) do
+		rawset(_G, "BeamweaponComponent", nil)
+		local e = engine(case[1], nil, { case[2] })
+		local g = beam_game(e)
+		local sickle, s = beam_weapon("wep_laser_rifle_02_beam")
+		s.state.fire = true
+		beam_frame(g, { [sickle] = s })
+		sickle.muzzle.x = 2
+		beam_frame(g, { [sickle] = s })
+		E.eq(next(g.starts), nil, tostring(case[2] or "off"))
+		E.eq(g.updates, 2, "the game draws the beams")
+		if case[2] then E.has(e:log("obsidianqol"), "sticky laser beams: off for this launch, " .. case[2] .. " moves the laser beams") end
+	end
+end)
+
+test("sticky_laser_beams_stop_after_an_error_and_leave_the_beams_to_the_game", function()
+	rawset(_G, "BeamweaponComponent", nil)
+	local e = engine()
+	local g = beam_game(e)
+	rawget(_G, "World").are_particles_playing = function() error("no such call") end
+	local sickle, s = beam_weapon("wep_laser_rifle_02_beam")
+	s.state.fire = true
+	beam_frame(g, { [sickle] = s })
+	beam_frame(g, { [sickle] = s })
+	E.eq(g.updates, 2, "the game draws the beams")
+	E.eq(next(g.starts), nil)
+	E.has(e:log("obsidianqol"), "sticky laser beams: stopped after an error")
 end)
 
 return T

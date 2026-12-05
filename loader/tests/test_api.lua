@@ -5057,21 +5057,28 @@ test("mod_settings_rows_bound_to_options_start_from_obsidian_and_keep_changes_fo
 	core.current = own
 end)
 
--- Obsidian Patches' page: the four options that change how the game plays, each bound to its option.
-test("obsidian_patches_binds_four_options_to_the_mods_page", function()
+-- Obsidian Patches' page: the eight options that change how the game plays, each bound to the option
+-- with the same id, in the groups of obsidian.json.
+test("obsidian_patches_binds_eight_options_to_the_mods_page_in_groups", function()
 	local e = G.start({ "obsidian.api", "obsidian.qol" }, { scope = "client" })
 	e:core().current = e:core().mods_by_id["obsidian.api"]
 	local page = rawget(_G, "obsidian").import("obsidian.api").mod_settings.pages["obsidian.qol"]
-	E.eq(page ~= nil, true, "Patches made its page")
-	local ids = {}
+	E.eq(page ~= nil, true, "Patches made the page")
+	local groups, ids = {}, {}
 	for _, row in ipairs(page.rows) do
-		E.eq(row.option, true, row.id)
-		ids[#ids + 1] = row.id
+		E.eq(row.kind, "group", "every row in a group")
+		groups[#groups + 1] = row.label.en
+		for _, r in ipairs(row.group.rows) do
+			E.eq(r.option, true, r.id)
+			ids[#ids + 1] = r.id
+		end
 	end
-	E.eq(table.concat(ids, ","), "expedite_mission_end,solo_pause,aim_cursor,toggle_map")
+	E.eq(table.concat(groups, ","), "Skips,Quality of Life,Adaptations")
+	E.eq(table.concat(ids, ","), "expedite_mission_end,solo_pause,aim_cursor,toggle_map,edge_sprint,edge_fire,one_stick_drive,stick_stratagems")
 	E.eq(page.title, "Obsidian Patches", "the name in full")
-	E.eq(page.rows[1].kind, "choice")
-	E.eq(type(page.rows[2].label), "table", "words by language")
+	E.eq(page.rows[1].group.rows[1].kind, "choice")
+	E.eq(type(page.rows[2].group.rows[1].label), "table", "words by language")
+	E.eq(page:get("edge_sprint"), false, "adaptations start off")
 end)
 
 -- API 1.36.0: weapons by slot, one weapon on one target, fight's choices, launcher reloads and seats.
