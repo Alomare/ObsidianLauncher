@@ -4,7 +4,7 @@ local T = {}
 local function test(name, fn) T[#T + 1] = { name, fn } end
 
 local IDS = { "skip_intro", "skip_login", "skip_war_briefs", "skip_planet_scanning", "solo_pause", "widescreen", "aim_cursor", "toggle_map", "recoil_fix", "dive_sprint_fix", "rumbler_echo_fix", "borderless_fix",
-	"edge_sprint", "edge_fire", "one_stick_drive", "right_stick_stratagems", "sticky_laser_beams" }
+	"edge_sprint", "edge_fire", "one_stick_drive", "right_stick_stratagems", "sticky_laser_beams", "one_missile_per_press", "all_local_players" }
 
 -- off: option ids switched off in settings.txt; every other option keeps the default (on).
 -- expedite: the mission end choice, off when not given.
@@ -952,18 +952,22 @@ local VEHICLES = {
 	hav = { path = "gameobjects/gameobject_infantryvehicle_cannon", info = { vehicle_type = "apc" } },
 	hammer = { path = "gameobjects/gameobject_bike_01", info = { vehicle_type = "bike", reverse_speed_multiplier = 0.5 } },
 	bastion = { path = "gameobjects/gameobject_tankdestroyer_01", info = { vehicle_type = "apc", input_type = "tank" } },
-	exosuit = { path = "gameobjects/gameobject_mechsuit_01", info = { vehicle_type = "exosuit" } },
+	exosuit = { path = "gameobjects/gameobject_mechsuit_02", info = { vehicle_type = "exosuit" } },
+	patriot = { path = "gameobjects/gameobject_mechsuit_01", info = { vehicle_type = "exosuit", has_grenade_launcher = true } },
 }
 
 local function pad_game(e)
 	rawset(_G, "KEYBOARD_MOUSE_PAD_NUMBER", 7)
-	-- Pads 1 and 2 have a controller connected; 7 is keyboard and mouse.
-	local g = { diver = { name = "diver" }, character = {}, seats = {}, read = {}, active = { [1] = true, [2] = true } }
+	-- Pads 1 and 2 have a controller connected, 1 is player 1's; 7 is keyboard and mouse.
+	local g = { diver = { name = "diver" }, character = {}, seats = {}, read = {}, active = { [1] = true, [2] = true }, main = 1 }
 	g.input = { pad_number = 1, input_data = { move = { x = 0, y = 0 }, aim = { x = 0, y = 0 } }, output_table = {} }
-	rawset(_G, "GameSettings", { max_aspect_ratio = 16 / 9 })
+	rawset(_G, "GameSettings", { max_aspect_ratio = 16 / 9, get_main_pad_number = function() return g.main end })
 	rawset(_G, "PadManager", { is_pad_active = function(_, pad) return g.active[pad] == true end })
 	rawset(_G, "EntityAux", {
-		state_master = function(u, c) if c == "input" and u == g.diver then return g.input end end,
+		state_master = function(u, c)
+			if c == "input" and u == g.diver then return g.input end
+			if c == "exosuit_inventory" then return u.pod end
+		end,
 		state = function(u, c)
 			if c == "character" then return g.character end
 			if c == "seat" then return g.seats[u] end
@@ -1005,7 +1009,7 @@ end
 -- The Helldiver in a seat of a vehicle: the first seat drives.
 local function sit(g, kind, driver)
 	local v = VEHICLES[kind]
-	local vehicle = { path = v.path, info = v.info }
+	local vehicle = { path = v.path, info = v.info, pod = { num_grenades = 8 } }
 	g.seats[vehicle] = { seated_units = { driver and g.diver or { name = "someone" }, not driver and g.diver or nil } }
 	g.character.current_seat_unit = vehicle
 	return vehicle
@@ -1116,6 +1120,55 @@ function bot:unit() return rawget(_G, "TEST_BOT_UNIT") end
 return { bots = { all = function() return { bot } end } }
 ]] }
 end
+
+test("adaptations_reach_player_1_alone_unless_all_local_players_is_on", function()
+	local g = pad_game(engine({ "all_local_players" }))
+	E.eq(pad_frame(g, { x = 0, y = 1 }).sprint, true, "player 1")
+	g.input.pad_number = 2
+	local out = pad_frame(g, { x = 0, y = 1 }, { x = 1, y = 0 })
+	E.eq(out.sprint, false, "a second local player")
+	E.eq(out.fire, false)
+	g.main = 2
+	E.eq(pad_frame(g, { x = 0, y = 1 }).sprint, true, "player 1 on pad 2")
+	g.input.pad_number = 7
+	g.main = 7
+	E.eq(pad_frame(g, { x = 0, y = 1 }).sprint, false, "player 1 on keyboard and mouse")
+end)
+
+test("one_missile_per_press_fires_one_patriot_missile_for_each_press", function()
+	local g = pad_game(engine())
+	local v = sit(g, "patriot", true)
+	local still = { x = 0, y = 0 }
+	E.eq(pad_frame(g, still, still, { throw = true }).throw, true, "the press")
+	E.eq(pad_frame(g, still, still, { throw = true }).throw, true, "held until a missile leaves")
+	v.pod.num_grenades = 7
+	E.eq(pad_frame(g, still, still, { throw = true }).throw, false, "one missile left the pod")
+	v.pod.num_grenades = 8
+	E.eq(pad_frame(g, still, still, { throw = true }).throw, false, "still held: nothing more, a reload included")
+	pad_frame(g, still, still)
+	E.eq(pad_frame(g, still, still, { throw = true }).throw, true, "the next press")
+	sit(g, "exosuit", true)
+	pad_frame(g, still, still, { throw = true })
+	E.eq(pad_frame(g, still, still, { throw = true }).throw, true, "an exosuit with no missiles")
+	sit(g, "patriot", false)
+	pad_frame(g, still, still, { throw = true })
+	E.eq(pad_frame(g, still, still, { throw = true }).throw, true, "not the driver")
+end)
+
+test("one_missile_per_press_reaches_keyboard_and_mouse_and_stays_off_when_off", function()
+	local g = pad_game(engine())
+	g.input.pad_number = 7
+	local v = sit(g, "patriot", true)
+	local still = { x = 0, y = 0 }
+	pad_frame(g, still, still, { throw = true })
+	v.pod.num_grenades = 7
+	E.eq(pad_frame(g, still, still, { throw = true }).throw, false, "keyboard and mouse")
+	g = pad_game(engine({ "one_missile_per_press" }))
+	v = sit(g, "patriot", true)
+	pad_frame(g, still, still, { throw = true })
+	v.pod.num_grenades = 7
+	E.eq(pad_frame(g, still, still, { throw = true }).throw, true, "off")
+end)
 
 test("adaptations_leave_bots_of_the_obsidian_api_alone_on_a_pad_with_a_controller", function()
 	local g = pad_game(engine(nil, nil, { api_with_bot() }))

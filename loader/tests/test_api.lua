@@ -5057,28 +5057,44 @@ test("mod_settings_rows_bound_to_options_start_from_obsidian_and_keep_changes_fo
 	core.current = own
 end)
 
--- Obsidian Patches' page: the eight options that change how the game plays, each bound to the option
--- with the same id, in the groups of obsidian.json.
-test("obsidian_patches_binds_eight_options_to_the_mods_page_in_groups", function()
+-- Obsidian Patches' page mirrors obsidian.json: every option but the two that act only at launch, each
+-- bound to the option with the same id, with the same English label, in the same order and groups.
+test("obsidian_patches_page_mirrors_the_options_of_obsidian_json", function()
 	local e = G.start({ "obsidian.api", "obsidian.qol" }, { scope = "client" })
 	e:core().current = e:core().mods_by_id["obsidian.api"]
 	local page = rawget(_G, "obsidian").import("obsidian.api").mod_settings.pages["obsidian.qol"]
 	E.eq(page ~= nil, true, "Patches made the page")
-	local groups, ids = {}, {}
+	local json = E.read("bundled/obsidian.qol/obsidian.json")
+	local group_label = {}
+	for id, label in json:match('"option_groups": %[(.-)%]'):gmatch('{ "id": "([%w_]+)", "label": { "en": "([^"]+)"') do
+		group_label[id] = label
+	end
+	local want_groups, want = {}, {}
+	for id, group, label in json:gmatch('{ "id": "([%w_]+)", "type": "%w+", "default": [^,]+, "group": "([%w_]+)",.-\n%s+"label": { "en": "([^"]+)"') do
+		if id ~= "skip_intro" and id ~= "skip_login" then
+			local g = group_label[group]
+			if want_groups[#want_groups] ~= g then want_groups[#want_groups + 1] = g end
+			want[#want + 1] = id .. "=" .. label
+		end
+	end
+	E.eq(#want, 18, "every option of obsidian.json but two")
+	local groups, rows = {}, {}
 	for _, row in ipairs(page.rows) do
 		E.eq(row.kind, "group", "every row in a group")
 		groups[#groups + 1] = row.label.en
 		for _, r in ipairs(row.group.rows) do
 			E.eq(r.option, true, r.id)
-			ids[#ids + 1] = r.id
+			rows[#rows + 1] = r.id .. "=" .. r.label.en
 		end
 	end
-	E.eq(table.concat(groups, ","), "Skips,Quality of Life,Adaptations")
-	E.eq(table.concat(ids, ","), "expedite_mission_end,solo_pause,aim_cursor,toggle_map,edge_sprint,edge_fire,one_stick_drive,stick_stratagems")
+	E.eq(table.concat(groups, ","), table.concat(want_groups, ","))
+	E.eq(table.concat(groups, ","), "Skips,Quality of Life,Window Fixes,Gameplay Fixes,Accessibility")
+	E.eq(table.concat(rows, "|"), table.concat(want, "|"))
 	E.eq(page.title, "Obsidian Patches", "the name in full")
-	E.eq(page.rows[1].group.rows[1].kind, "choice")
+	E.eq(page.rows[1].group.rows[3].kind, "choice", "Expedite mission end")
 	E.eq(type(page.rows[2].group.rows[1].label), "table", "words by language")
-	E.eq(page:get("edge_sprint"), false, "adaptations start off")
+	E.eq(page:get("edge_sprint"), false, "accessibility options start off")
+	E.eq(page:get("all_local_players"), false)
 end)
 
 -- API 1.36.0: weapons by slot, one weapon on one target, fight's choices, launcher reloads and seats.
