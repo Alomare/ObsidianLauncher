@@ -114,13 +114,12 @@ fn run_compiler(sources: &[(&[u8], &str)]) -> Result<Vec<Vec<u8>>> {
     for (i, (source, _)) in sources.iter().enumerate() {
         std::fs::write(dir.path().join(format!("{i}.lua")), source)?;
     }
-    let mut command = Command::new(&luajit);
+    let mut command = crate::host::x86_64(&luajit);
     no_window(&mut command);
     let run = command.current_dir(dir.path()).arg("batch.lua").arg(sources.len().to_string()).output()?;
     if !run.status.success() {
         let raw = String::from_utf8_lossy(&run.stderr);
-        let failed = raw.split_once('\n').and_then(|(i, message)| Some((sources.get(i.trim().parse::<usize>().ok()?)?.1, message)));
-        let (chunk, message) = failed.unwrap_or(("luajit", &raw));
+        let (chunk, message) = failed_chunk(&raw, sources).unwrap_or(("luajit", &raw));
         return Err(ObsidianError::CompileFailed { chunk: chunk.to_string(), message: message.trim().to_string() });
     }
     (0..sources.len())
@@ -132,9 +131,31 @@ fn run_compiler(sources: &[(&[u8], &str)]) -> Result<Vec<Vec<u8>>> {
         .collect()
 }
 
+/// The chunk the batch stopped at and the message after the number line. An emulator (FEX on arm64)
+/// may write lines of its own before them, so the number is the first line that is only a number.
+fn failed_chunk<'a>(raw: &'a str, sources: &[(&[u8], &'a str)]) -> Option<(&'a str, &'a str)> {
+    let mut at = 0;
+    for line in raw.split_inclusive('\n') {
+        at += line.len();
+        if let Ok(i) = line.trim().parse::<usize>() {
+            return Some((sources.get(i)?.1, &raw[at..]));
+        }
+    }
+    None
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn emulator_lines_before_the_failed_chunk_are_skipped() {
+        let sources: [(&[u8], &str); 2] = [(b"", "a"), (b"", "b")];
+        let raw = "E Failed to remap /proc/pid/cmdline data\nD Hiding directory entry\n1\nb:1: unexpected symbol";
+        assert_eq!(failed_chunk(raw, &sources), Some(("b", "b:1: unexpected symbol")));
+        assert_eq!(failed_chunk("1\nmsg", &sources), Some(("b", "msg")));
+        assert_eq!(failed_chunk("no number", &sources), None);
+    }
 
     #[test]
     fn compile_produces_2_0_bytecode() {
@@ -161,7 +182,7 @@ mod tests {
         let source = b"local t = { 1, 2 }\nfunction f(x)\n  return x + #t, 'text'\nend\nreturn f\n";
         std::fs::write(&src, source).unwrap();
         let luajit = find_compiler().unwrap();
-        let mut flag = Command::new(&luajit);
+        let mut flag = crate::host::x86_64(&luajit);
         if cfg!(not(windows)) {
             flag.env("LUA_PATH", luajit.with_file_name("lua").join("?.lua"));
         }

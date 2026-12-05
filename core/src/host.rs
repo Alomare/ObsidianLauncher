@@ -16,6 +16,56 @@ pub fn command(program: impl AsRef<OsStr>) -> Command {
     cmd
 }
 
+/// A command for one of the x86_64 programs Obsidian ships or installs: the LuaJIT 2.0 compiler (the
+/// game reads only LuaJIT 2.0 bytecode, and LuaJIT 2.0 has no arm64 build) and the Commander server.
+/// On arm64 Linux they start through an x86_64 emulator: DroidDeck's `droiddeck-fex`, the system's
+/// binfmt entry, FEX or qemu, the first one found. On other systems the program starts directly.
+pub fn x86_64(program: impl AsRef<OsStr>) -> Command {
+    match emulator() {
+        Some(prefix) => {
+            let mut cmd = Command::new(&prefix[0]);
+            cmd.args(&prefix[1..]).arg(program);
+            cmd
+        }
+        None => Command::new(program),
+    }
+}
+
+#[cfg(all(target_os = "linux", target_arch = "aarch64"))]
+fn emulator() -> Option<&'static [OsString]> {
+    static FOUND: std::sync::OnceLock<Option<Vec<OsString>>> = std::sync::OnceLock::new();
+    FOUND.get_or_init(find_emulator).as_deref()
+}
+
+#[cfg(not(all(target_os = "linux", target_arch = "aarch64")))]
+fn emulator() -> Option<&'static [OsString]> {
+    None
+}
+
+#[cfg(all(target_os = "linux", target_arch = "aarch64"))]
+fn find_emulator() -> Option<Vec<OsString>> {
+    const DROIDDECK_FEX: &str = "/usr/local/bin/droiddeck-fex";
+    if Path::new(DROIDDECK_FEX).is_file() {
+        return Some(["run", "--mode", "auto", "--"].iter().fold(vec![OsString::from(DROIDDECK_FEX)], |mut v, a| {
+            v.push(a.into());
+            v
+        }));
+    }
+    // A binfmt entry for x86_64 (FEX's or qemu's) starts the program directly.
+    let binfmt = std::fs::read_dir("/proc/sys/fs/binfmt_misc").into_iter().flatten().flatten().any(|e| {
+        let name = e.file_name().to_string_lossy().to_lowercase();
+        name.contains("x86_64") || name.contains("x86-64") || name == "fex-x86_64"
+    });
+    if binfmt {
+        return None;
+    }
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    ["FEXInterpreter", "FEX", "qemu-x86_64-static", "qemu-x86_64"]
+        .iter()
+        .find_map(|name| std::env::split_paths(&path).map(|d| d.join(name)).find(|p| p.is_file()))
+        .map(|p| vec![p.into_os_string()])
+}
+
 /// Takes the AppImage's entries out of `cmd`'s environment. Nothing changes outside an AppImage.
 pub fn clean(cmd: &mut Command) {
     let Some(appdir) = std::env::var_os("APPDIR").filter(|d| !d.is_empty()) else { return };

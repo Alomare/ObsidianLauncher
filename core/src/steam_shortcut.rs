@@ -150,11 +150,18 @@ fn get<'a>(entry: &'a [(String, Value)], key: &str) -> Option<&'a Value> {
     entry.iter().find(|(k, _)| k.eq_ignore_ascii_case(key)).map(|(_, v)| v)
 }
 
-/// Whether an entry is this target's: the same app id, or the exe as Exe or as the wrapper's argument.
+/// Whether `inner` is a file inside the folder `dir` (DroidDeck: a binary inside the unpacked app).
+fn inside(inner: &str, dir: &str) -> bool {
+    let norm = |s: &str| s.trim().trim_matches('"').replace('\\', "/");
+    norm(inner).starts_with(&format!("{}/", norm(dir).trim_end_matches('/')))
+}
+
+/// Whether an entry is this target's: the same app id, the exe as Exe or as the wrapper's argument, or
+/// an Exe inside the exe's folder (older shortcuts to the binary of an unpacked DroidDeck app).
 fn is_ours(entry: &[(String, Value)], target: &Target) -> bool {
     let exe = target.exe_quoted();
     matches!(get(entry, "appid"), Some(Value::Int(id)) if *id == target.app_id())
-        || matches!(get(entry, "Exe"), Some(Value::Str(e)) if same_exe(e, &exe))
+        || matches!(get(entry, "Exe"), Some(Value::Str(e)) if same_exe(e, &exe) || inside(e, &exe))
         || matches!(get(entry, "LaunchOptions"), Some(Value::Str(o)) if same_exe(o, &exe))
 }
 
@@ -379,6 +386,22 @@ mod tests {
         assert!(has(&file, &target()), "the direct target still finds it, so a later switch replaces it");
         set(&mut file, &wrapped, false);
         assert!(!has(&file, &wrapped));
+    }
+
+    #[test]
+    fn an_unpacked_droiddeck_app_replaces_the_shortcut_to_the_binary_inside() {
+        let dir = PathBuf::from("/opt/appimages/user/obsidianlauncher");
+        let mut file = Vec::new();
+        let binary = Target { exe: dir.join("app/usr/bin/Obsidian"), ..target() };
+        set(&mut file, &binary, true);
+        let run = Target { exe: dir.clone(), wrapper: Some(PathBuf::from("/usr/local/bin/droiddeck-appimage-run")), ..target() };
+        set(&mut file, &run, true);
+        let Value::Map(list) = &file[0].1 else { panic!() };
+        assert_eq!(list.len(), 1);
+        let Value::Map(e) = &list[0].1 else { panic!() };
+        assert_eq!(get(e, "Exe"), Some(&Value::Str("\"/usr/local/bin/droiddeck-appimage-run\"".into())));
+        assert_eq!(get(e, "LaunchOptions"), Some(&Value::Str("\"/opt/appimages/user/obsidianlauncher\"".into())));
+        assert!(!inside("\"/opt/appimages/user/obsidianlauncher2/x\"", "\"/opt/appimages/user/obsidianlauncher\""));
     }
 
     #[test]

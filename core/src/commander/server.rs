@@ -48,7 +48,9 @@ pub fn server_data(data: &Path) -> PathBuf {
 /// Starts the installed server on `port` (0: any) and waits for the ready line.
 pub fn spawn(data: &Path, installed: &Installed, port: u16, token: &str) -> Result<Server> {
     let pkg = package::package_dir(data);
-    let mut cmd = crate::host::command(pkg.join(&installed.server));
+    // The Linux package holds an x86_64 server; on arm64 it starts through an emulator.
+    let mut cmd = crate::host::x86_64(pkg.join(&installed.server));
+    crate::host::clean(&mut cmd);
     cmd.arg("--data")
         .arg(server_data(data))
         .arg("--port")
