@@ -114,7 +114,7 @@ fn run_compiler(sources: &[(&[u8], &str)]) -> Result<Vec<Vec<u8>>> {
     for (i, (source, _)) in sources.iter().enumerate() {
         std::fs::write(dir.path().join(format!("{i}.lua")), source)?;
     }
-    let mut command = crate::host::x86_64(&luajit);
+    let mut command = crate::host::x86(&luajit);
     no_window(&mut command);
     let run = command.current_dir(dir.path()).arg("batch.lua").arg(sources.len().to_string()).output()?;
     if !run.status.success() {
@@ -182,7 +182,7 @@ mod tests {
         let source = b"local t = { 1, 2 }\nfunction f(x)\n  return x + #t, 'text'\nend\nreturn f\n";
         std::fs::write(&src, source).unwrap();
         let luajit = find_compiler().unwrap();
-        let mut flag = crate::host::x86_64(&luajit);
+        let mut flag = crate::host::x86(&luajit);
         if cfg!(not(windows)) {
             flag.env("LUA_PATH", luajit.with_file_name("lua").join("?.lua"));
         }

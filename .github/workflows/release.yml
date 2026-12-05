@@ -179,23 +179,50 @@ jobs:
           tagName: ${{ github.ref_name }}
           releaseBody: ${{ needs.draft.outputs.notes }}
 
-  # LuaJIT 2.0 has no arm64 build: the arm64 packages carry this x86_64 one, linked with no shared
-  # libraries, and Obsidian starts it through FEX or qemu.
-  luajit-x86_64:
+  # LuaJIT 2.0 has no arm64 build: the arm64 packages carry a 32-bit x86 one, linked with no shared
+  # libraries, and Obsidian starts it through FEX or qemu. The 64-bit LuaJIT 2.0 needs memory below
+  # 2 GB, which qemu doesn't give.
+  luajit-x86:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: The LuaJIT 2.0 compiler, static
-        run: LUAJIT_STATIC=1 sh tools/build-luajit.sh
+      - name: The 64-bit LuaJIT 2.0 compiler the x86_64 packages carry
+        run: |
+          sh tools/build-luajit.sh
+          cp -r target/luajit "$RUNNER_TEMP/luajit64"
+      - name: The 32-bit one, static
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-multilib
+          LUAJIT_X86=1 sh tools/build-luajit.sh
+          file target/luajit/luajit
+      # The game reads the bytecode, so both compilers must write the same bytes.
+      - name: Both write the same bytecode
+        run: |
+          n=0
+          while IFS= read -r f; do
+            # Test files with broken Lua on purpose must fail in both.
+            if "$RUNNER_TEMP/luajit64/luajit" -b -s "$f" "$RUNNER_TEMP/a.ljbc" 2>/dev/null; then
+              target/luajit/luajit -b -s "$f" "$RUNNER_TEMP/b.ljbc"
+              cmp "$RUNNER_TEMP/a.ljbc" "$RUNNER_TEMP/b.ljbc"
+              n=$((n + 1))
+            elif target/luajit/luajit -b -s "$f" "$RUNNER_TEMP/b.ljbc" 2>/dev/null; then
+              echo "$f compiles only in the 32-bit one"; exit 1
+            fi
+          done < <(git ls-files '*.lua')
+          echo "$n files, same bytes"
+        shell: bash
+        env:
+          LUA_PATH: ${{ github.workspace }}/target/luajit/lua/?.lua
       - uses: actions/upload-artifact@v4
         with:
-          name: luajit-x86_64
+          name: luajit-x86
           path: target/luajit/
           if-no-files-found: error
 
   # After the x86_64 Linux build, for the same reason as above: latest.json.
   linux-arm64:
-    needs: [draft, linux, luajit-x86_64]
+    needs: [draft, linux, luajit-x86]
     runs-on: ubuntu-24.04-arm
     defaults:
       run:
@@ -214,7 +241,7 @@ jobs:
           shared-key: linux-arm64
           save-if: false
 
-      # qemu runs the x86_64 compiler in the tests, as FEX does on the devices.
+      # qemu runs the x86 compiler in the tests, as FEX does on the devices.
       - name: System packages
         run: |
           sudo apt-get update
@@ -227,7 +254,7 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
-          name: luajit-x86_64
+          name: luajit-x86
           path: target/luajit/
 
       - name: The compiler starts through qemu
