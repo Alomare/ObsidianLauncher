@@ -14,10 +14,10 @@ const EXE: &str = "luajit";
 /// Turns `0.lua`, `1.lua`... in the working folder into `0.ljbc`, `1.ljbc`..., the bytes `luajit -b -s`
 /// writes. `chunks.txt` names them, one per line. A failure prints the file's number, then the message.
 const BATCH: &str = r#"
-local count, chunks = tonumber(arg[1]), {}
-for line in io.lines("chunks.txt") do chunks[#chunks + 1] = line end
+local count, dir, chunks = tonumber(arg[1]), arg[2] or "", {}
+for line in io.lines(dir .. "chunks.txt") do chunks[#chunks + 1] = line end
 for i = 0, count - 1 do
-  local file = assert(io.open(i .. ".lua", "rb"))
+  local file = assert(io.open(dir .. i .. ".lua", "rb"))
   local source = file:read("*a")
   file:close()
   local code, message = loadstring(source, "=" .. chunks[i + 1])
@@ -25,7 +25,7 @@ for i = 0, count - 1 do
     io.stderr:write(i, "\n", message)
     os.exit(1)
   end
-  file = assert(io.open(i .. ".ljbc", "wb"))
+  file = assert(io.open(dir .. i .. ".ljbc", "wb"))
   file:write(string.dump(code, true))
   file:close()
 end
@@ -116,11 +116,20 @@ fn run_compiler(sources: &[(&[u8], &str)]) -> Result<Vec<Vec<u8>>> {
     }
     let mut command = crate::host::x86(&luajit);
     no_window(&mut command);
-    let run = command.current_dir(dir.path()).arg("batch.lua").arg(sources.len().to_string()).output()?;
+    // On Windows the compiler works in the folder: LuaJIT opens files with the ANSI functions, which
+    // can't reach a temp folder under a user name outside the code page. Elsewhere the folder goes as
+    // an argument, since a spawn that changes folder fails under DroidDeck's proot (issue #5).
+    let run = if cfg!(windows) {
+        command.current_dir(dir.path()).arg("batch.lua").arg(sources.len().to_string()).output()?
+    } else {
+        let mut prefix = dir.path().as_os_str().to_owned();
+        prefix.push("/");
+        command.arg(dir.path().join("batch.lua")).arg(sources.len().to_string()).arg(prefix).output()?
+    };
     if !run.status.success() {
         let raw = String::from_utf8_lossy(&run.stderr);
         let (chunk, message) = failed_chunk(&raw, sources).unwrap_or(("luajit", &raw));
-        return Err(ObsidianError::CompileFailed { chunk: chunk.to_string(), message: message.trim().to_string() });
+        return Err(ObsidianError::CompileFailed { chunk: chunk.to_string(), message: crate::host::quiet(message).trim().to_string() });
     }
     (0..sources.len())
         .map(|i| {

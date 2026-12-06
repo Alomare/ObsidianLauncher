@@ -212,10 +212,33 @@ pub fn has(file: &[(String, Value)], target: &Target) -> bool {
         .is_some_and(|m| m.iter().any(|(_, e)| matches!(e, Value::Map(e) if is_ours(e, target))))
 }
 
+/// The app id of an entry: the one it holds, else the one Steam would give it.
+fn entry_id(entry: &[(String, Value)]) -> Option<u32> {
+    if let Some(Value::Int(id)) = get(entry, "appid") {
+        return Some(*id);
+    }
+    let (Some(Value::Str(exe)), Some(Value::Str(name))) = (get(entry, "Exe"), get(entry, "AppName")) else { return None };
+    let mut h = crc32fast::Hasher::new();
+    h.update(exe.as_bytes());
+    h.update(name.as_bytes());
+    Some(h.finalize() | 0x8000_0000)
+}
+
 /// Adds the target, replacing an older entry of it, or with `add` false removes it. Entries are
-/// numbered 0, 1, 2... again afterwards, as Steam writes them.
-pub fn set(file: &mut Vec<(String, Value)>, target: &Target, add: bool) {
+/// numbered 0, 1, 2... again afterwards, as Steam writes them. Returns the app ids of the entries
+/// replaced or removed other than the target's, whose art is left over (issue #4).
+pub fn set(file: &mut Vec<(String, Value)>, target: &Target, add: bool) -> Vec<u32> {
     let list = entries(file);
+    let mut gone: Vec<u32> = list
+        .iter()
+        .filter_map(|(_, e)| match e {
+            Value::Map(e) if is_ours(e, target) => entry_id(e),
+            _ => None,
+        })
+        .filter(|id| *id != target.app_id())
+        .collect();
+    gone.sort_unstable();
+    gone.dedup();
     // The first entry of ours stays (to be replaced) when adding; every other one goes.
     let mut kept = false;
     list.retain(|(_, e)| {
@@ -235,6 +258,15 @@ pub fn set(file: &mut Vec<(String, Value)>, target: &Target, add: bool) {
     for (i, (k, _)) in list.iter_mut().enumerate() {
         *k = i.to_string();
     }
+    gone
+}
+
+fn remove_art(grid: &Path, id: u32) {
+    for name in ["p", "", "_hero", "_logo"] {
+        for ext in ["png", "jpg"] {
+            let _ = std::fs::remove_file(grid.join(format!("{id}{name}.{ext}")));
+        }
+    }
 }
 
 /// Reads, changes and writes the shortcuts file of `account`, and the art in `config/grid` (file name
@@ -247,13 +279,16 @@ pub fn apply(root: &Path, account: &str, target: &Target, add: bool, art: &[(&st
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Vec::new(),
         Err(e) => return Err(e),
     };
-    set(&mut file, target, add);
+    let gone = set(&mut file, target, add);
     std::fs::create_dir_all(path.parent().unwrap())?;
     let tmp = path.with_extension("vdf.obsidian");
     std::fs::write(&tmp, write(&file))?;
     std::fs::rename(&tmp, &path)?;
     let grid = path.with_file_name("grid");
     let id = target.app_id();
+    for old in gone {
+        remove_art(&grid, old);
+    }
     if add {
         if !art.is_empty() {
             std::fs::create_dir_all(&grid)?;
@@ -262,11 +297,7 @@ pub fn apply(root: &Path, account: &str, target: &Target, add: bool, art: &[(&st
             std::fs::write(grid.join(format!("{id}{suffix}")), bytes)?;
         }
     } else {
-        for name in ["p", "", "_hero", "_logo"] {
-            for ext in ["png", "jpg"] {
-                let _ = std::fs::remove_file(grid.join(format!("{id}{name}.{ext}")));
-            }
-        }
+        remove_art(&grid, id);
     }
     Ok(())
 }
@@ -425,6 +456,21 @@ mod tests {
         assert!(has(&parse(&std::fs::read(shortcuts_file(dir.path(), "42")).unwrap()).unwrap(), &t));
         apply(dir.path(), "42", &t, false, &[]).unwrap();
         assert!(!grid.exists());
+    }
+
+    #[test]
+    fn replacing_an_entry_removes_the_art_of_the_old_one() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(dir.path().join("userdata/42/config")).unwrap();
+        let old = Target { name: "Obsidian".into(), ..target() };
+        apply(dir.path(), "42", &old, true, &[("p.jpg", b"jpg"), ("_hero.jpg", b"jpg")]).unwrap();
+        let grid = dir.path().join("userdata/42/config/grid");
+        assert!(grid.join(format!("{}p.jpg", old.app_id())).is_file());
+        let t = target();
+        apply(dir.path(), "42", &t, true, &[("p.jpg", b"jpg")]).unwrap();
+        assert!(!grid.join(format!("{}p.jpg", old.app_id())).exists());
+        assert!(!grid.join(format!("{}_hero.jpg", old.app_id())).exists());
+        assert!(grid.join(format!("{}p.jpg", t.app_id())).is_file());
     }
 
     #[test]

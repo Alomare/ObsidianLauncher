@@ -510,12 +510,9 @@ fn open_external(app: &tauri::AppHandle, target: &str, path: bool) -> Result<(),
     #[cfg(target_os = "linux")]
     {
         let _ = (app, path);
-        let out = obsidian_core::host::command("xdg-open").arg(target).stdin(std::process::Stdio::null()).output().map_err(|e| format!("xdg-open: {e}"))?;
-        if out.status.success() {
-            return Ok(());
-        }
-        let detail = String::from_utf8_lossy(&out.stderr).trim().chars().take(300).collect::<String>();
-        Err(format!("xdg-open {target} failed ({}){}{detail}", out.status, if detail.is_empty() { "" } else { ": " }))
+        let mut cmd = obsidian_core::host::command("xdg-open");
+        cmd.arg(target);
+        obsidian_core::host::run_briefly(cmd, std::time::Duration::from_secs(3))
     }
     #[cfg(not(target_os = "linux"))]
     {
@@ -880,10 +877,29 @@ pub async fn play(ctx: State<'_, Ctx>, app: tauri::AppHandle) -> CmdResult<Snaps
         obsidian_core::saves::prepare_play(&ctx.data, g, obsidian_core::game::is_running)?;
         Ok(())
     };
-    play_with(game.as_ref(), prepare, || {
-        open_external(&app, STEAM_LAUNCH, false).map_err(|message| CmdError { code: "Launch".into(), message })
-    })?;
+    play_with(game.as_ref(), prepare, || launch_steam(&app))?;
     fresh(&ctx)
+}
+
+/// Starts the game through Steam. On Linux steam:// links go to Steam itself where xdg-open would hand
+/// them to a browser (issue #3).
+fn launch_steam(app: &tauri::AppHandle) -> CmdResult<()> {
+    let failed = |message: String| CmdError { code: "Launch".into(), message };
+    #[cfg(target_os = "linux")]
+    {
+        use obsidian_core::host::{SteamLaunch, steam_launch_here};
+        match steam_launch_here() {
+            SteamLaunch::Steam(steam) => {
+                let mut cmd = obsidian_core::host::command(steam);
+                cmd.arg(STEAM_LAUNCH);
+                return obsidian_core::host::run_briefly(cmd, std::time::Duration::from_secs(5)).map_err(failed);
+            }
+            SteamLaunch::NeedsSteamShortcut => return Err(CmdError { code: "SteamShortcut".into(), message: String::new() }),
+            SteamLaunch::NoHandler => return Err(CmdError { code: "SteamLink".into(), message: String::new() }),
+            SteamLaunch::XdgOpen => {}
+        }
+    }
+    open_external(app, STEAM_LAUNCH, false).map_err(failed)
 }
 
 pub(crate) fn saves_of(ctx: &Ctx) -> CmdResult<obsidian_core::saves::Saves> {
