@@ -31,11 +31,11 @@ export function StatusBar({ version, updateFound, onUpdates }: { version: string
   const [frameless, setFrameless] = useState(false);
   const [quitting, setQuitting] = useState(false);
   useEffect(() => {
-    call<boolean>("frameless").then((f) => {
-      setFrameless(f);
-      // A handheld screen: small controls get bigger (styles.css, --tap).
+    call<boolean>("frameless").then(setFrameless, () => {});
+    call<boolean>("handheld").then((h) => {
+      // A handheld screen: small controls get bigger (styles.css, --tap), a drag scrolls (pan.ts).
       // Animations also start off there (theme.ts).
-      if (f) {
+      if (h) {
         document.documentElement.dataset.handheld = "";
         setHandheld(true);
         reapplySettings();

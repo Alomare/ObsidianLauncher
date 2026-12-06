@@ -18,6 +18,23 @@ use tauri::Manager;
 /// Checks every 2 seconds whether the game runs and tells the window when that changes, so the
 /// UI locks Deploy, Play and Purge while it runs. Tells it too when `obsidian-cli` changed the data
 /// folder (`paths::changed_elsewhere`), so the window shows the change without a click.
+/// A window larger than the screen's free area (the default 1280x800 on DroidDeck's 1564x720 desktop
+/// hid the bottom behind the taskbar) shrinks to fit it, at its top left corner.
+fn fit_work_area(window: &tauri::WebviewWindow) {
+    use tauri::PhysicalSize;
+    let Ok(Some(monitor)) = window.current_monitor().or_else(|_| window.primary_monitor()) else { return };
+    let area = *monitor.work_area();
+    let (Ok(outer), Ok(inner)) = (window.outer_size(), window.inner_size()) else { return };
+    if outer.width <= area.size.width && outer.height <= area.size.height {
+        return;
+    }
+    let frame = (outer.width.saturating_sub(inner.width), outer.height.saturating_sub(inner.height));
+    let fit = PhysicalSize::new(outer.width.min(area.size.width) - frame.0, outer.height.min(area.size.height) - frame.1);
+    let _ = window.set_min_size(None::<PhysicalSize<u32>>);
+    let _ = window.set_size(fit);
+    let _ = window.set_position(area.position);
+}
+
 fn watch_game(app: tauri::AppHandle, data: std::path::PathBuf) {
     use tauri::Emitter;
     std::thread::spawn(move || {
@@ -97,6 +114,8 @@ pub fn run() {
                     let _ = app_settings::AppSettings::fit_screen(&data, monitor.size().height);
                 }
                 let _ = window.set_fullscreen(true);
+            } else {
+                fit_work_area(&window);
             }
             // Linux packages keep the loader, the bundled mods and LuaJIT away from the exe. Windows
             // keeps them beside it, and Tauri's path there has a `\\?\` prefix that LuaJIT can't use.
@@ -148,6 +167,7 @@ pub fn run() {
             steam_cmds::steam_shortcut,
             steam_cmds::set_steam_shortcut,
             steam_cmds::frameless,
+            steam_cmds::handheld,
             steam_cmds::quit_app,
             github_cmds::github_verify,
             github_cmds::github_sign_in_start,

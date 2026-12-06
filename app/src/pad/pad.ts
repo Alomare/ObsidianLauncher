@@ -352,7 +352,7 @@ function back() {
   at.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true, cancelable: true }));
 }
 
-function scrollerAt(el: Element | null): Element | null {
+export function scrollerAt(el: Element | null): Element | null {
   for (let e = el; e && e !== document.documentElement; e = e.parentElement) {
     const s = getComputedStyle(e);
     const ys = /(auto|scroll|overlay)/.test(s.overflowY) && e.scrollHeight > e.clientHeight + 1;

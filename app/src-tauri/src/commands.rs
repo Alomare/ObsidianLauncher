@@ -894,7 +894,6 @@ fn launch_steam(app: &tauri::AppHandle) -> CmdResult<()> {
                 cmd.arg(STEAM_LAUNCH);
                 return obsidian_core::host::run_briefly(cmd, std::time::Duration::from_secs(5)).map_err(failed);
             }
-            SteamLaunch::NeedsSteamShortcut => return Err(CmdError { code: "SteamShortcut".into(), message: String::new() }),
             SteamLaunch::NoHandler => return Err(CmdError { code: "SteamLink".into(), message: String::new() }),
             SteamLaunch::XdgOpen => {}
         }

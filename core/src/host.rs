@@ -149,8 +149,6 @@ pub enum SteamLaunch {
     Steam(std::path::PathBuf),
     /// xdg-open, which has a real handler for steam:// links.
     XdgOpen,
-    /// DroidDeck without Steam running: only the Steam shortcut can start the game.
-    NeedsSteamShortcut,
     /// No handler for steam:// links, or a browser as the handler.
     NoHandler,
 }
@@ -179,9 +177,11 @@ pub fn steam_running() -> bool {
 }
 
 /// Picks how Play starts the game. `handler` is what `xdg-mime query default x-scheme-handler/steam` printed.
+/// On DroidDeck the wrapper always takes the link: with Steam down (the desktop session) it hands the
+/// launch to DroidDeck, which starts a Steam session with the game (issue #3).
 pub fn steam_launch(droiddeck: bool, steam_up: bool, handler: &str, steam_on_path: Option<std::path::PathBuf>) -> SteamLaunch {
     if droiddeck {
-        return if steam_up { SteamLaunch::Steam(DROIDDECK_STEAM.into()) } else { SteamLaunch::NeedsSteamShortcut };
+        return SteamLaunch::Steam(DROIDDECK_STEAM.into());
     }
     let handler = handler.trim();
     if !handler.is_empty() && !is_browser(handler) {
@@ -301,7 +301,7 @@ mod tests {
         use SteamLaunch::*;
         let steam = || Some(std::path::PathBuf::from("/usr/bin/steam"));
         assert_eq!(steam_launch(true, true, "", None), Steam("/usr/local/bin/steam".into()));
-        assert_eq!(steam_launch(true, false, "steam.desktop", steam()), NeedsSteamShortcut);
+        assert_eq!(steam_launch(true, false, "steam.desktop", steam()), Steam("/usr/local/bin/steam".into()));
         assert_eq!(steam_launch(false, false, "steam.desktop\n", None), XdgOpen);
         assert_eq!(steam_launch(false, true, "firefox.desktop", steam()), Steam("/usr/bin/steam".into()));
         assert_eq!(steam_launch(false, false, "firefox.desktop", steam()), NoHandler);

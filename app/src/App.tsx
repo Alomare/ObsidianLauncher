@@ -20,6 +20,8 @@ import { SettingsPage, type SettingsTab } from "./SettingsPage";
 import { AccountPage, type AccountTab } from "./account/AccountPage";
 import { startGitHub } from "./github";
 import { onPadAction, startPad } from "./pad/pad";
+import { installPan } from "./pan";
+import { onHandheld } from "./theme";
 import type { Tab } from "./nav";
 import { Notices } from "./NoticeList";
 import { asksBeforePlay, PlayPrompt } from "./PlayPrompt";
@@ -113,6 +115,7 @@ export default function App() {
     loadSnapshot();
     startGitHub();
     startPad();
+    installPan(onHandheld);
     // The browser menu (Back, Reload, Inspect) has no place in the app; text fields keep theirs.
     const menu = (e: MouseEvent) => !(e.target as Element).closest?.("input, textarea") && e.preventDefault();
     document.addEventListener("contextmenu", menu);

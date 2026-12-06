@@ -46,6 +46,13 @@ pub fn frameless() -> bool {
     gamescope()
 }
 
+/// A handheld screen: gamescope, or DroidDeck (its desktop session too), where a touch screen reaches
+/// the app as a mouse. The UI then gets larger controls and drag to scroll.
+#[tauri::command]
+pub fn handheld() -> bool {
+    gamescope() || (cfg!(target_os = "linux") && std::path::Path::new(DROIDDECK_RUN).is_file())
+}
+
 #[tauri::command]
 pub fn quit_app(app: tauri::AppHandle) {
     app.exit(0);
