@@ -50,4 +50,6 @@ An update downloads with a progress window in front of the app. Obsidian then cl
 
 **Data folder** in the System tab of [Settings](app:settings) opens the app data folder, and **Open logs** opens the logs. Portable copies also keep the window size and the browser cache in the `data` folder.
 
+If Obsidian stops because of an error, it shows the error in a message box and adds the details to `crash.log` in the app data folder. Attach that file to bug reports.
+
 The game folder carries the deployed mods with their options, keys and storage, so copies of it run them on other PCs without Obsidian. Copy the `saves` folder as well to keep the progress.

@@ -3,6 +3,7 @@
 mod app_settings;
 mod commander;
 mod commands;
+mod crash;
 mod github_cmds;
 #[cfg(target_os = "linux")]
 mod pad_linux;
@@ -79,8 +80,10 @@ pub fn run() {
     }
     // OBSIDIAN_DATA_DIR points the app at another data folder, for the performance suite.
     let data = obsidian_core::paths::data_dir(std::env::var_os("OBSIDIAN_DATA_DIR").map(std::path::PathBuf::from).as_deref());
+    crash::install(data.clone());
+    let crash_dir = data.clone();
     let portable = portable::is_portable();
-    let ctx = commands::Ctx { data, gate: Mutex::new(Default::default()), work: Mutex::new(()), commander: Mutex::new(Default::default()), installing: Mutex::new(Default::default()) };
+    let ctx = commands::Ctx { data,gate: Mutex::new(Default::default()), work: Mutex::new(()), commander: Mutex::new(Default::default()), installing: Mutex::new(Default::default()) };
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             // A second launch brings the open window forward instead.
@@ -94,7 +97,7 @@ pub fn run() {
     // restored there, and the screen's size is never saved over the desktop's.
     let gamescope = steam_cmds::gamescope();
     let builder = if portable || gamescope { builder } else { builder.plugin(tauri_plugin_window_state::Builder::default().build()) };
-    builder
+    let result = builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
@@ -276,6 +279,9 @@ pub fn run() {
             commander::commander_firewall,
             commander::commander_firewall_open,
         ])
-        .run(tauri::generate_context!())
-        .expect("Obsidian failed to start");
+        .run(tauri::generate_context!());
+    if let Err(e) = result {
+        crash::fatal(&e.to_string(), &crash_dir);
+        std::process::exit(1);
+    }
 }
