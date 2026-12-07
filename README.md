@@ -114,6 +114,8 @@ Linux support is new and still being tested, on desktop distributions and on Ste
 |---|---|
 | `Obsidian.Launcher_<version>_amd64.AppImage` | Runs on any distribution and on SteamOS (in Desktop Mode). Allow it to run as a program (`chmod +x`, or the Permissions tab of the file properties) and start it. New versions install from inside the app, as with the Windows installer. |
 | `Obsidian.Launcher_<version>_amd64.deb` | For Ubuntu, Linux Mint, Pop!_OS and Debian: `sudo apt install ./Obsidian.Launcher_<version>_amd64.deb`. New versions install from inside the app, which may ask for the system password. |
+| `Obsidian.Launcher_<version>_aarch64.AppImage` | The same AppImage for ARM64 devices: DroidDeck handhelds and phones, Asahi Linux, ARM laptops. On DroidDeck, add it from **Desktop** > **Add app**; DroidDeck then installs new versions. |
+| `Obsidian.Launcher_<version>_arm64.deb` | The same package for ARM64 devices running Ubuntu or Debian. |
 
 On Ubuntu 24.04 and later, the AppImage needs FUSE 2 first: `sudo apt install libfuse2t64`.
 
