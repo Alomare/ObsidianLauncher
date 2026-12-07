@@ -10,12 +10,12 @@ summary: What a deploy does, what a purge removes, and why Obsidian sometimes re
 
 Deploy puts the enabled mods of the active profile into the game. The **Deploy** icon turns green while changes wait that only a deploy puts in the game: mods switched on or off, the load order, an update, and the options whose tooltip says **Applies after Deploy**. Other option values and keys reach the game at the next launch without a deploy ([Options and keys](wiki:options-and-keys#reading-options-in-lua)).
 
-Every deploy replaces all the patches of the one before, so there's no need to purge first: a mod turned off or removed leaves the game at the next deploy. When only option values or keys changed, nothing is rebuilt and the deploy takes a moment. Each deploy runs these steps:
+Every deploy puts the game in step with the profile, so there's no need to purge first: a mod turned off or removed leaves the game at the next deploy. Each mod gets patches of its own, so a deploy writes only the patches of the mods that changed. Patches built before, for this profile or another, are linked into the game from the `patch-cache` folder beside it instead of written again, so turning a big mod off and on again, or switching profiles, takes a second. When only option values or keys changed, nothing is rebuilt. Each deploy runs these steps:
 
 1. Check whether the game is the build Obsidian knows (see below).
 2. Work out which mod wins each resource, following the load order.
 3. Compile the Lua of every mod, and the loader, into code the game can run.
-4. Write one patch per game bundle as a temporary file beside the game's, and the list of deployed mods for the loader.
+4. For each game bundle, write the patches of each mod that changed as temporary files beside the game's, or link them from the cache, and write the list of deployed mods for the loader.
 5. If the save folder changed since the last backup, back it up. The first backup and the 9 newest are kept, so the save from before any mod stays.
 6. Put the new patches in place of the old ones.
 
@@ -25,13 +25,15 @@ When a deploy takes a while, a window shows the progress and a **Cancel** button
 
 ## Purge
 
-Purge deletes every file Obsidian wrote and checks that none is left, so the game is the vanilla game again. The library and the profiles stay, and the next deploy brings the mods back.
+Purge deletes every patch Obsidian put in the game and checks that none is left, so the game is the vanilla game again. The library and the profiles stay, and the next deploy brings the mods back, linked from the cache in a moment.
+
+The cache in `ObsidianLauncher\patch-cache` in the game folder keeps up to 10 GB of patches that aren't in the game, the ones used last first. The game never reads that folder. Patches in the game take no extra space there, since each one is the same file under two names. The System tab of [Settings](app:settings) shows the size under **Data** and empties it with **Clear built patches**.
 
 > [!NOTE]
 > Patches that another tool or a person put in the game folder are listed under **Other patches** in the System tab of [Settings](app:settings), and Purge never deletes them. The patches Obsidian writes go above them. **Remove other patches** there moves them out of the game into the `removed-patches` folder in the data folder, where they can be copied back by hand.
 
 > [!WARNING]
-> Purge before uninstalling Obsidian. The patches stay in the game folder until something removes them, so the game would keep running the mods.
+> Purge and **Clear built patches** before uninstalling Obsidian. The patches stay in the game folder until something removes them, so the game would keep running the mods.
 
 ## The build check
 

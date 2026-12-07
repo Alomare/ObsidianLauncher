@@ -24,7 +24,7 @@ import { usePad } from "./pad/pad";
 type OtherPatch = { name: string; bundle: string; size: number; modified: number | null };
 type SystemInfo = {
   dataDir: string; backups: { name: string; path: string }[]; chosenGameDir: string | null; logsDir: string | null;
-  foreign: OtherPatch[]; removedPatches: string | null;
+  foreign: OtherPatch[]; removedPatches: string | null; patchCache: number | null;
 };
 type OtherPatchesRemoved = { snapshot: Snapshot; removed: number; keptIn: string | null };
 
@@ -106,6 +106,14 @@ function SystemTab({ snap }: { snap: Snapshot }) {
       const r = await withTask(taskText("remove_other_patches"), () => call<OtherPatchesRemoved>("remove_other_patches"));
       setSnapshot(r.snapshot);
       notify("info", tn("app.settings.otherRemoved", r.removed));
+    } catch (e) {
+      notify("error", errorText(e));
+    }
+  };
+  const clearCache = async () => {
+    try {
+      await call("clear_patch_cache");
+      setInfo(await call<SystemInfo>("system_info"));
     } catch (e) {
       notify("error", errorText(e));
     }
@@ -206,6 +214,14 @@ function SystemTab({ snap }: { snap: Snapshot }) {
         <div className="set-btns">
           {info && <button className="btn small" onClick={() => openFolder(info.dataDir)}><FolderIcon />{t("app.settings.openFolder")}</button>}
         </div>
+        {info?.patchCache != null && (
+          <>
+            <p className="set-note">{t("app.settings.patchCache", bytes(info.patchCache))}</p>
+            <div className="set-btns">
+              <button className="btn small" onClick={clearCache} disabled={info.patchCache === 0} data-tip={t("app.settings.patchCacheHint")}>{t("app.settings.patchCacheClear")}</button>
+            </div>
+          </>
+        )}
       </Group>
 
       <Group title={t("app.settings.backups")}>

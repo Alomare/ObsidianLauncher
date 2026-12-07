@@ -175,6 +175,7 @@ pub fn run() {
             commands::mod_releases,
             commands::install_mod_version,
             commands::remove_other_patches,
+            commands::clear_patch_cache,
             commands::update_mod,
             commands::store_index,
             commands::store_install,

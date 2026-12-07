@@ -408,6 +408,8 @@ pub struct SystemInfo {
     pub foreign: Vec<obsidian_core::deploy::ForeignPatch>,
     /// Where earlier removals of those patches left their copies.
     pub removed_patches: Option<PathBuf>,
+    /// Bytes of the patches kept beside the game for later deploys; `None` with no game.
+    pub patch_cache: Option<u64>,
 }
 
 /// The folder that holds the logs of the game in `settings`.
@@ -422,9 +424,19 @@ pub fn system_info(ctx: State<'_, Ctx>) -> SystemInfo {
         .map(|p| Backup { name: p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default(), path: p })
         .collect();
     let settings = AppSettings::load(&ctx.data);
-    let foreign = find(&settings).and_then(|g| obsidian_core::deploy::foreign_files(&g, &ctx.data).ok()).unwrap_or_default();
+    let game = find(&settings);
+    let foreign = game.as_ref().and_then(|g| obsidian_core::deploy::foreign_files(g, &ctx.data).ok()).unwrap_or_default();
+    let patch_cache = game.as_ref().map(|g| obsidian_core::patch_cache::size(&g.root));
     let kept = ctx.data.join(REMOVED_PATCHES);
-    SystemInfo { data_dir: ctx.data.clone(), backups, logs_dir: logs_dir(&settings), foreign, removed_patches: kept.is_dir().then_some(kept), chosen_game_dir: settings.game_dir }
+    SystemInfo { data_dir: ctx.data.clone(), backups, logs_dir: logs_dir(&settings), foreign, removed_patches: kept.is_dir().then_some(kept), chosen_game_dir: settings.game_dir, patch_cache }
+}
+
+/// Empties the cache of built patches beside the game. The patches in the game stay.
+#[tauri::command]
+pub async fn clear_patch_cache(ctx: State<'_, Ctx>) -> CmdResult<()> {
+    let _turn = ctx.turn();
+    obsidian_core::patch_cache::clear(&game_of(&ctx)?.root)?;
+    Ok(())
 }
 
 /// The folder in the data folder that keeps the patches taken out with `remove_other_patches`.

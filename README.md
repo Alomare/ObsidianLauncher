@@ -79,7 +79,7 @@ English, Portuguese (Brazil), Russian and Simplified Chinese, for the window, th
 
 ## How It Works
 
-- Next to each content bundle, the game also loads patch files. Obsidian reads every enabled mod, finds what each one really changes, and writes one patch per bundle, so two mods only clash when they change the same resource.
+- Next to each content bundle, the game also loads patch files. Obsidian reads every enabled mod, finds what each one really changes, and writes the patches of each mod, so two mods only clash when they change the same resource. Patches built before are linked back in instead of written again.
 - Game files are never edited. **Purge** deletes the patches, and the install is byte for byte vanilla again.
 - Mods that run code start through Obsidian Loader, a small script added to the game at every deploy.
 - Every mod has a scope. Client mods change only what you see, hear or press, and run in any lobby. Session mods can change the shared game, so they run alone, or in a lobby where every other player has agreed to them. Expansions add content that stands apart from the normal game, such as a new mode, and run as client mods until the host starts that content with every player in the lobby running the same expansion. Mods that don't say, such as older imported ones, run as client mods.
