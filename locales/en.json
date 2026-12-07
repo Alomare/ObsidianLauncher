@@ -348,6 +348,7 @@
   "app.settings.pickGame": "Choose HELLDIVERS folder",
   "app.settings.portable": "Portable copy: the data folder sits beside the app.",
   "app.settings.portableHint": "Portable copy: download new versions from the releases page.",
+  "app.settings.droiddeckHint": "Added from DroidDeck: update Obsidian from DroidDeck.",
   "app.settings.releases": "Releases page",
   "app.settings.report": "Problem report",
   "app.settings.reportHint": "Copies the versions, the mods that are on and the end of the game log for a bug report. The Windows account name is left out.",

@@ -50,7 +50,7 @@ pub fn frameless() -> bool {
 /// the app as a mouse. The UI then gets larger controls and drag to scroll.
 #[tauri::command]
 pub fn handheld() -> bool {
-    gamescope() || (cfg!(target_os = "linux") && std::path::Path::new(DROIDDECK_RUN).is_file())
+    gamescope() || obsidian_core::host::droiddeck()
 }
 
 #[tauri::command]
@@ -64,7 +64,7 @@ const DROIDDECK_RUN: &str = "/usr/local/bin/droiddeck-appimage-run";
 /// The import folder of an app DroidDeck added from Desktop > Add app. DroidDeck unpacks the AppImage
 /// into `/opt/appimages/user/<id>/app`, deletes the image and starts the app with `droiddeck-appimage-run
 /// <import folder>`, which unsets `APPIMAGE`.
-fn droiddeck_import() -> Option<std::path::PathBuf> {
+pub(crate) fn droiddeck_import() -> Option<std::path::PathBuf> {
     #[cfg(target_os = "linux")]
     {
         let app = std::path::PathBuf::from(std::env::var_os("APPDIR")?);

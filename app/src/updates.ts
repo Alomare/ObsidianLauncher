@@ -6,7 +6,7 @@
 import { check, type Update } from "@tauri-apps/plugin-updater";
 import { call } from "./api";
 import { createStore } from "./store";
-import type { AppSettings } from "./types";
+import type { AppSettings, Snapshot } from "./types";
 
 /** Where an update stands. Each phase carries only what it has: a version once one is found, the bytes
  *  while it downloads, the reason a check or an install failed. */
@@ -90,6 +90,10 @@ export async function installUpdate() {
     dispatch({ type: "installFailed", error: message(e) });
   }
 }
+
+/** Whether this copy installs new versions itself: not a portable copy, and not an app DroidDeck
+ *  unpacked (no AppImage file to replace, and DroidDeck updates it). */
+export const installs = (snap: Pick<Snapshot, "portable" | "droiddeckApp">) => !snap.portable && !snap.droiddeckApp;
 
 /** The check at startup. Returns "ask" when the window should ask before installing. */
 export async function startupUpdate(mode: AppSettings["updates"], portable: boolean): Promise<"ask" | null> {

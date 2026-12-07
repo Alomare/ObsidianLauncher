@@ -19,10 +19,22 @@ use tauri::Manager;
 /// UI locks Deploy, Play and Purge while it runs. Tells it too when `obsidian-cli` changed the data
 /// folder (`paths::changed_elsewhere`), so the window shows the change without a click.
 /// A window larger than the screen's free area (the default 1280x800 on DroidDeck's 1564x720 desktop
-/// hid the bottom behind the taskbar) shrinks to fit it, at its top left corner.
+/// hid the bottom behind the taskbar) shrinks to fit it, at its top left corner. On DroidDeck the
+/// window is native Wayland, where GDK knows neither the panel nor the place of the window, so it
+/// is maximized instead: KWin fits that to the real free area (issue #3).
 fn fit_work_area(window: &tauri::WebviewWindow) {
     use tauri::PhysicalSize;
-    let Ok(Some(monitor)) = window.current_monitor().or_else(|_| window.primary_monitor()) else { return };
+    if obsidian_core::host::droiddeck() {
+        // The minimum size goes too: it may not fit the free area, and KWin then refuses to maximize.
+        // The smaller size is what stays if the maximize is refused anyway.
+        let _ = window.set_min_size(None::<PhysicalSize<u32>>);
+        let _ = window.set_size(tauri::LogicalSize::new(1024.0, 600.0));
+        let _ = window.maximize();
+        return;
+    }
+    // Before the window is mapped there may be no current monitor yet.
+    let monitor = window.current_monitor().ok().flatten().or_else(|| window.primary_monitor().ok().flatten());
+    let Some(monitor) = monitor else { return };
     let area = *monitor.work_area();
     let (Ok(outer), Ok(inner)) = (window.outer_size(), window.inner_size()) else { return };
     if outer.width <= area.size.width && outer.height <= area.size.height {

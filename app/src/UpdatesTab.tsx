@@ -9,14 +9,14 @@ import { LINKS } from "./links";
 import { ReleaseEntry } from "./ReleaseEntry";
 import { useAppSettings } from "./settings";
 import type { Snapshot } from "./types";
-import { changelog, checkForUpdate, installUpdate, loadReleases, useReleases, useUpdates, type ChangelogEntry } from "./updates";
+import { changelog, checkForUpdate, installs, installUpdate, loadReleases, useReleases, useUpdates, type ChangelogEntry } from "./updates";
 
 export function UpdatesTab({ snap, onSystem }: { snap: Snapshot; onSystem: () => void }) {
   const settings = useAppSettings()!;
   return (
     <>
       <UpdateCard snap={snap} />
-      {!snap.portable && (
+      {installs(snap) && (
         <p className="upd-foot">
           {t(`app.settings.updates.${settings.updates}Hint`)} <button className="link" onClick={onSystem}>{t("app.settings.change")}</button>
         </p>
@@ -39,8 +39,8 @@ function UpdateCard({ snap }: { snap: Snapshot }) {
     tone = "new"; icon = <UpdateIcon />; line = u.phase === "installing" ? t("app.update.installing") : t("app.update.downloading", pct);
   } else if (u.phase === "found") {
     tone = "new"; icon = <UpdateIcon />; line = t("app.update.found", u.version);
-    detail = u.error ? t("app.update.failedInstall", u.error) : snap.portable ? t("app.settings.portableHint") : null;
-    if (!snap.portable) action = <button className="btn small play" onClick={installUpdate}>{t("app.update.install")}</button>;
+    detail = u.error ? t("app.update.failedInstall", u.error) : snap.portable ? t("app.settings.portableHint") : snap.droiddeckApp ? t("app.settings.droiddeckHint") : null;
+    if (installs(snap)) action = <button className="btn small play" onClick={installUpdate}>{t("app.update.install")}</button>;
   }
   return (
     <section className={`set-section upd-card ${tone}`}>

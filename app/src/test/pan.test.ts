@@ -38,6 +38,18 @@ describe("drag to scroll on a handheld", () => {
     at("pointerup", 200);
     row.click();
     expect(clicks).toBe(1);
+
+    // A pen that sends mouse events alongside the pointer ones, or only mouse events.
+    at("pointerdown", 300);
+    at("mousedown", 300);
+    at("pointermove", 280);
+    at("mousemove", 280);
+    at("mousemove", 260);
+    at("pointerup", 260);
+    at("mouseup", 260);
+    row.click();
+    expect(top).toBe(90);
+    expect(clicks).toBe(1);
     list.remove();
   });
 });

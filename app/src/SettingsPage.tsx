@@ -18,6 +18,7 @@ import { updateSettings, useAppSettings } from "./settings";
 import { motionOn, onHandheld, osReducesMotion, systemReducesMotion } from "./theme";
 import type { AppSettings, Snapshot } from "./types";
 import { UpdatesTab } from "./UpdatesTab";
+import { installs } from "./updates";
 import { usePad } from "./pad/pad";
 
 type OtherPatch = { name: string; bundle: string; size: number; modified: number | null };
@@ -179,7 +180,7 @@ function SystemTab({ snap }: { snap: Snapshot }) {
               options={[{ value: "", label: t("app.settings.systemLanguage") }, ...LANGUAGES.map(([value, label]) => ({ value, label }))]}
               onChange={(v) => updateSettings({ language: v || null })} />
           </Row>
-          {!snap.portable && (
+          {installs(snap) && (
             <Row title={t("app.settings.updateMode")} note={t(`app.settings.updates.${settings.updates}Hint`)} help="how-obsidian-works#updating-obsidian">
               <Segmented<AppSettings["updates"]> value={settings.updates} label={t("app.settings.updateMode")}
                 options={(["manual", "prompt", "auto"] as const).map((v) => [v, t(`app.settings.updates.${v}`)])}

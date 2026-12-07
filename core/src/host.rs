@@ -156,6 +156,11 @@ pub enum SteamLaunch {
 const DROIDDECK_RUN: &str = "/usr/local/bin/droiddeck-appimage-run";
 const DROIDDECK_STEAM: &str = "/usr/local/bin/steam";
 
+/// Running on DroidDeck: its app runner and Steam wrapper are there.
+pub fn droiddeck() -> bool {
+    cfg!(target_os = "linux") && Path::new(DROIDDECK_RUN).is_file() && Path::new(DROIDDECK_STEAM).is_file()
+}
+
 /// Whether the desktop file named as the steam:// handler is a web browser.
 pub fn is_browser(desktop: &str) -> bool {
     let d = desktop.to_ascii_lowercase();
@@ -195,7 +200,7 @@ pub fn steam_launch(droiddeck: bool, steam_up: bool, handler: &str, steam_on_pat
 
 /// `steam_launch` for this system.
 pub fn steam_launch_here() -> SteamLaunch {
-    let droiddeck = Path::new(DROIDDECK_RUN).is_file() && Path::new(DROIDDECK_STEAM).is_file();
+    let droiddeck = droiddeck();
     let handler = if droiddeck {
         String::new()
     } else {
