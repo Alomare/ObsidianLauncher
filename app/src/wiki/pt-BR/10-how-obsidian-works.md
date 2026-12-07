@@ -50,4 +50,6 @@ Uma atualização baixa com uma janela de progresso na frente do app. Depois o O
 
 **Pasta de dados**, na aba Sistema das [Configurações](app:settings), abre a pasta de dados do app, e **Abrir logs** abre os logs. Cópias portáteis também guardam o tamanho da janela e o cache do navegador na pasta `data`.
 
+Se o Obsidian parar por causa de um erro, ele mostra o erro numa caixa de mensagem e adiciona os detalhes ao `crash.log` na pasta de dados do app. Anexe esse arquivo aos relatos de bug.
+
 A pasta do jogo leva os mods aplicados com as opções, teclas e armazenamento, então cópias dela os rodam em outros PCs sem o Obsidian. Copie a pasta `saves` também para manter o progresso.

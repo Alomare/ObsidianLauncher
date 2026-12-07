@@ -33,11 +33,11 @@ Com login no GitHub ([Conta](wiki:tab-account)), a página de um mod também pod
 
 ## Colocar um mod na Loja {#adding-a-mod-to-the-store}
 
-A Loja lê uma lista pública, o [Obsidian Store Index](https://github.com/Alomare/ObsidianStoreIndex). Um mod entra quando o repositório dele está nessa lista:
+A Loja lê uma lista pública, o [Obsidian Store Index](https://github.com/Alomare/ObsidianStoreIndex). Um mod entra quando um administrador da Loja aprova o repositório:
 
 1. Publique o mod num repositório público do GitHub, com `obsidian.json` na raiz (veja [O manifesto](wiki:manifest)).
 2. Faça releases com a tag `v` mais a versão, como `v1.0.0`, com o zip do mod anexado. A Loja instala a release estável mais nova.
 3. Se quiser, adicione `thumbnail.jpg` (16:9) na raiz do repositório e um ícone indicado por `image` no manifesto. O README vira a descrição na página do mod.
-4. Clique em **Enviar mod** na Loja, com login na conta do GitHub dona do repositório. O Obsidian confere o repositório, lista qualquer problema e então abre um pull request no Store Index para revisão. Um pull request ou uma issue aberta à mão no Store Index também serve.
+4. Clique em **Enviar mod** na Loja, com login numa conta do GitHub que possa enviar alterações ao repositório. O Obsidian confere o repositório, lista qualquer problema e então adiciona a ele o tópico `obsidian-hd1-mod`. Adicionar o tópico à mão no GitHub também serve, e removê-lo retira um envio que ainda aguarda revisão.
 
 O índice é refeito a cada hora a partir das releases, então uma release nova aparece na Loja em até uma hora. O Store Index dá o Verificado pelo Obsidian às contas do GitHub em que confia: a etiqueta segue a conta dona do repositório, nunca os autores que um manifesto cita.
