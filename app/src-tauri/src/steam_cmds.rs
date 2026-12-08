@@ -46,13 +46,45 @@ pub fn frameless() -> bool {
     gamescope()
 }
 
+/// A handheld screen: gamescope, or DroidDeck (its desktop session too), where a touch screen reaches
+/// the app as a mouse. The UI then gets larger controls and drag to scroll.
+#[tauri::command]
+pub fn handheld() -> bool {
+    gamescope() || obsidian_core::host::droiddeck()
+}
+
 #[tauri::command]
 pub fn quit_app(app: tauri::AppHandle) {
     app.exit(0);
 }
 
-/// The file Steam runs: the AppImage itself rather than the folder it unpacks to.
+/// DroidDeck's runner for apps added from Desktop > Add app: it takes the import folder.
+const DROIDDECK_RUN: &str = "/usr/local/bin/droiddeck-appimage-run";
+
+/// The import folder of an app DroidDeck added from Desktop > Add app. DroidDeck unpacks the AppImage
+/// into `/opt/appimages/user/<id>/app`, deletes the image and starts the app with `droiddeck-appimage-run
+/// <import folder>`, which unsets `APPIMAGE`.
+pub(crate) fn droiddeck_import() -> Option<std::path::PathBuf> {
+    #[cfg(target_os = "linux")]
+    {
+        let app = std::path::PathBuf::from(std::env::var_os("APPDIR")?);
+        let dir = app.parent()?;
+        if app.file_name()? == "app"
+            && dir.parent()? == std::path::Path::new("/opt/appimages/user")
+            && std::path::Path::new(DROIDDECK_RUN).is_file()
+        {
+            return Some(dir.to_path_buf());
+        }
+    }
+    None
+}
+
+/// The file Steam runs: the AppImage itself rather than the folder it unpacks to, or the import folder
+/// of an app DroidDeck unpacked.
 fn exe() -> std::path::PathBuf {
+    if let Some(dir) = droiddeck_import() {
+        return dir;
+    }
     #[cfg(target_os = "linux")]
     if let Some(p) = std::env::var_os("APPIMAGE") {
         return p.into();
@@ -60,9 +92,12 @@ fn exe() -> std::path::PathBuf {
     std::env::current_exe().unwrap_or_default()
 }
 
-/// DroidDeck's Steam is an arm64 client that cannot start the x86_64 AppImage; this script of
-/// DroidDeck starts it under FEX.
+/// DroidDeck's scripts that start an app with the environment it needs (and an x86_64 AppImage under
+/// FEX, which DroidDeck's arm64 Steam client cannot start).
 fn wrapper() -> Option<std::path::PathBuf> {
+    if droiddeck_import().is_some() {
+        return Some(DROIDDECK_RUN.into());
+    }
     #[cfg(target_os = "linux")]
     if std::env::var_os("APPIMAGE").is_some() {
         let p = std::path::PathBuf::from("/usr/local/bin/droiddeck-appimage-exec");

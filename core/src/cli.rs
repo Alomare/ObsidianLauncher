@@ -244,7 +244,7 @@ fn run_command(cli: Cli, data: &std::path::Path) -> Result<()> {
             }
             for c in checked {
                 match c.result {
-                    Ok(Some(v)) => println!("{}: version {v} is available (run obsidian update {})", c.id, c.id),
+                    Ok(Some(v)) => println!("{}: version {v} is available (run obsidian-cli update {})", c.id, c.id),
                     Ok(None) => println!("{}: up to date", c.id),
                     Err(e) => println!("{}: {e}", c.id),
                 }
@@ -329,7 +329,7 @@ fn run_command(cli: Cli, data: &std::path::Path) -> Result<()> {
                 println!("Saves backed up to {}", b.display());
             }
             if !r.conflicts.is_empty() {
-                println!("{} conflicts resolved by load order (see: obsidian conflicts)", r.conflicts.len());
+                println!("{} conflicts resolved by load order (see: obsidian-cli conflicts)", r.conflicts.len());
             }
             if r.patches.is_empty() {
                 println!("No mods enabled, so the game is vanilla.");
@@ -597,21 +597,14 @@ fn run_saves(action: SavesAction, data: &std::path::Path, g: &GameInstall) -> Re
     Ok(())
 }
 
-/// Saves the profile and rewrites the settings file the loader reads at launch, so the change
-/// needs no redeploy once the loader is in the game.
+/// Saves the profile and rewrites the settings file the loader reads at launch, so option values,
+/// keys and guardrails need no redeploy once the loader is in the game. A change of which mods are
+/// in the game (another profile, a mod removed) still waits for a deploy, and says so.
 fn live_change(profile: &Profile, data: &std::path::Path, lib: &Library, g: &GameInstall, what: &str) -> Result<()> {
     profile.save(data)?;
     obsidian_core::edit::write_settings(lib, profile, &g)?;
-    // The loader lives in the boot bundle patch, so a deploy that wrote none has no loader in the game.
-    let loader_deployed = status(g, data, KNOWN_BUILDS)
-        .ok()
-        .and_then(|s| s.deployed)
-        .is_some_and(|d| d.files.iter().any(|f| f.path.file_name().is_some_and(|n| n.to_string_lossy().starts_with(obsidian_core::loader::BUNDLE))));
-    if loader_deployed {
-        println!("{what}. Applies at the next game launch.");
-    } else {
-        println!("{what}. Run obsidian-cli deploy to apply.");
-    }
+    let waiting = changes_waiting(lib, profile, data, Some(&g.contents())).map_or(true, |w| w == ChangesWaiting::Waiting);
+    println!("{what}. {}", if waiting { "Run obsidian-cli deploy to apply." } else { "Applies at the next game launch." });
     Ok(())
 }
 
@@ -619,7 +612,7 @@ fn live_change(profile: &Profile, data: &std::path::Path, lib: &Library, g: &Gam
 /// saying nothing would leave a mod out without a word.
 fn print_broken(lib: &Library) -> Result<()> {
     for b in lib.broken()? {
-        println!("Left out, can't be read: {} ({}). Fix it or remove it: obsidian remove {}", b.folder, b.reason, b.folder);
+        println!("Left out, can't be read: {} ({}). Fix it or remove it: obsidian-cli remove {}", b.folder, b.reason, b.folder);
     }
     Ok(())
 }

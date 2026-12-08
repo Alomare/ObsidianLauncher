@@ -82,3 +82,14 @@ button.pt-row.acc-report { width: 100%; border: 0; border-top: 1px solid var(--l
 .acc-import input:focus { border-color: var(--gold); }
 .confirm .share-seg { width: max-content; min-width: 16rem; margin-top: 0.3rem; }
 .confirm .share-seg + .set-note { margin-top: 0.5rem; }
+
+/* Review: a row a submission, the repository and the result of the check at the left, the decisions at the right. */
+.patch-table.acc-review { max-height: none; }
+.acc-review .pt-row { grid-template-columns: minmax(0, 1fr) auto; align-items: start; padding: 0.6rem 0.7rem; }
+.acc-review-text { display: flex; flex-direction: column; align-items: flex-start; gap: 0.2rem; color: var(--tx); }
+.acc-review-text small { max-width: 40rem; font-size: var(--fs-sm); line-height: 1.45; color: var(--mu); }
+button.link.acc-review-repo { font-size: var(--fs-base); font-weight: 650; color: var(--tx); text-decoration: none; }
+button.link.acc-review-repo:hover { color: var(--goldtx); filter: none; }
+.acc-review-text .sub-problems { margin: 0.3rem 0 0; }
+.acc-review-text .acc-granted { margin-top: 0.3rem; }
+.acc-review-ctl { display: flex; gap: 0.4rem; }

@@ -10,7 +10,7 @@ O Obsidian é um launcher e gerenciador de mods para HELLDIVERS (2015). Os mods 
 
 O jogo guarda o conteúdo em bundles, na pasta `contents` da instalação. Ao lado de cada bundle, o motor também carrega arquivos chamados `<bundle>.patch_0`, `.patch_1` e assim por diante, e um recurso num patch toma o lugar do recurso no bundle.
 
-Mods feitos à mão costumam substituir bundles inteiros, então dois deles se sobrescrevem mesmo quando mudam coisas diferentes. O Obsidian lê cada mod ligado, guarda só os recursos que cada um muda de fato e os escreve num patch por bundle. Os bundles originais ficam como estavam, e depois de [limpar](wiki:deploy-and-purge#purge) a instalação é o jogo vanilla, byte por byte.
+Mods feitos à mão costumam substituir bundles inteiros, então dois deles se sobrescrevem mesmo quando mudam coisas diferentes. O Obsidian lê cada mod ligado, guarda só os recursos que cada um muda de fato e escreve os que cada mod vence em patches desse mod. Cada recurso fica em um patch só, então o jogo recebe o mesmo resultado em qualquer ordem de patches, e uma mudança em um mod deixa os patches dos outros como estão. Os bundles originais ficam como estavam, e depois de [limpar](wiki:deploy-and-purge#purge) a instalação é o jogo vanilla, byte por byte.
 
 ## Obsidian Loader {#obsidian-loader}
 
@@ -49,5 +49,7 @@ Uma atualização baixa com uma janela de progresso na frente do app. Depois o O
 | Backups dos saves | `backups` na pasta de dados do app | O mesmo |
 
 **Pasta de dados**, na aba Sistema das [Configurações](app:settings), abre a pasta de dados do app, e **Abrir logs** abre os logs. Cópias portáteis também guardam o tamanho da janela e o cache do navegador na pasta `data`.
+
+Se o Obsidian parar por causa de um erro, ele mostra o erro numa caixa de mensagem e adiciona os detalhes ao `crash.log` na pasta de dados do app. Anexe esse arquivo aos relatos de bug.
 
 A pasta do jogo leva os mods aplicados com as opções, teclas e armazenamento, então cópias dela os rodam em outros PCs sem o Obsidian. Copie a pasta `saves` também para manter o progresso.

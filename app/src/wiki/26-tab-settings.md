@@ -8,7 +8,7 @@ summary: The game folder, the language, updates, Steam, the controller and the l
 
 | Subtab | Groups |
 |---|---|
-| System | **Game**: the game folder and the [build check](wiki:deploy-and-purge#the-build-check). **Other patches**: patches from other tools, when there are any. **General**: **Ask before playing vanilla**, **App language** and **When a new version is out**. **Steam**: **Add to Steam**. **Controller**. **Data**: the data folder and the logs. **Save backups**. **Problem report** |
+| System | **Game**: the game folder and the [build check](wiki:deploy-and-purge#the-build-check). **Other patches**: patches from other tools, when there are any. **General**: **Ask before playing vanilla**, **App language** and **When a new version is out**. **Steam**: **Add to Steam**. **Controller**. **Data**: the data folder and the logs. **Built patches**: what the cache beside the game holds, how much it keeps, and **Clear built patches**. **Save backups**. **Problem report** |
 | Updates | The installed version, new versions, and what each version changed ([Updating Obsidian](wiki:how-obsidian-works#updating-obsidian)) |
 | Theme | **Appearance**: colors, **Mod folder tint**, UI scale (up to 200 %) and **Text size**, which changes all text in the window. **Motion**: **Animations** |
 

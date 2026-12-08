@@ -1,5 +1,6 @@
 // The Account tab: the GitHub sign-in and the access it holds, the reports filed from this PC with
-// their replies, and sync of profiles and appearance between PCs.
+// their replies, sync of profiles and appearance between PCs, and for Store admins the review of
+// submissions (core/src/submit.rs).
 // Built from the Settings parts: groups under headings, a status card per group with the buttons under it,
 // the reports as a table like the Other patches table, and a report as boxes like a Store mod page.
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -10,7 +11,8 @@ import {
   cancelSignIn, copyCode, ensureScope, hasScope, refreshReports, setReports, signIn, signOut, unread, useGitHub,
   type Message, type Report, type SyncState,
 } from "../github";
-import { CheckIcon, ChevronIcon, CopyIcon, ExportIcon, GitHubIcon, ImportIcon, OutboundIcon } from "../Icons";
+import { CheckIcon, ChevronIcon, CopyIcon, ExportIcon, GitHubIcon, ImportIcon, OutboundIcon, WarnIcon } from "../Icons";
+import { problemText } from "../store/SubmitDialog";
 import { language, t, tn } from "../i18n";
 import { Markdown, parse } from "../Markdown";
 import { notify } from "../notices";
@@ -21,20 +23,36 @@ import type { AppSettings, Snapshot } from "../types";
 import "./account.css";
 import { PadGlyph } from "../pad/PadGlyph";
 
-export type AccountTab = "github" | "reports" | "sync";
+export type AccountTab = "github" | "reports" | "sync" | "review";
 const TABS: AccountTab[] = ["github", "reports", "sync"];
+
+/** Whether the signed-in account reviews Store submissions; asked once a sign-in. */
+function useAdmin() {
+  const { account } = useGitHub();
+  const [admin, setAdmin] = useState(false);
+  useEffect(() => {
+    if (!account) { setAdmin(false); return; }
+    let live = true;
+    call<boolean>("review_admin").then((a) => live && setAdmin(a), () => live && setAdmin(false));
+    return () => { live = false; };
+  }, [account?.login]);
+  return admin;
+}
 
 const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(language(), { dateStyle: "medium" }) : "");
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString(language(), { dateStyle: "medium", timeStyle: "short" }) : "");
 const open = (url: string) => openUrl(url).catch((e) => notify("error", errorText(e)));
 
 export function AccountPage({ tab, onTab }: { tab: AccountTab; onTab: (t: AccountTab) => void }) {
+  const admin = useAdmin();
+  const tabs: AccountTab[] = admin ? [...TABS, "review"] : TABS;
+  if (tab === "review" && !admin) tab = "github";
   return (
     <div className="settings account">
       <div className="head">
         <h1 className="cap">{t("app.account.title")}</h1>
         <div className="subtabs" role="tablist">
-          {TABS.map((id) => (
+          {tabs.map((id) => (
             <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? "cap cur" : "cap"} onClick={() => onTab(id)}>
               {t(`app.account.${id}`)}
             </button>
@@ -42,7 +60,7 @@ export function AccountPage({ tab, onTab }: { tab: AccountTab; onTab: (t: Accoun
         </div>
       </div>
       <div className="view settings-body" key={tab}>
-        {tab === "github" ? <GitHubTab /> : tab === "reports" ? <ReportsTab /> : <SyncTab />}
+        {tab === "github" ? <GitHubTab /> : tab === "reports" ? <ReportsTab /> : tab === "review" ? <ReviewTab /> : <SyncTab />}
       </div>
     </div>
   );
@@ -360,6 +378,76 @@ function SyncTab() {
       {asking && (
         <Confirm title={t("app.account.downloadTitle")} text={t("app.account.downloadText")} confirm={t("app.account.download")}
           onCancel={() => setAsking(false)} onConfirm={download} />
+      )}
+    </div>
+  );
+}
+
+type Pending = { id: number; repo: string; owner: string; description: string; updated: string };
+type Checked = { repo: string; problems: { code: string; detail: string }[] };
+
+/** Store submissions waiting for review: repositories with the topic, not yet approved or blocked. */
+function ReviewTab() {
+  const [list, setList] = useState<Pending[] | null>(null);
+  const [checks, setChecks] = useState<Record<number, Checked | "busy">>({});
+  const [blocking, setBlocking] = useState<Pending | null>(null);
+  useEffect(() => {
+    let live = true;
+    call<Pending[]>("review_pending").then((l) => live && setList(l), (e) => { if (live) { setList([]); notify("error", errorText(e)); } });
+    return () => { live = false; };
+  }, []);
+  const check = async (p: Pending) => {
+    setChecks((c) => ({ ...c, [p.id]: "busy" }));
+    try {
+      const r = await call<Checked>("review_check", { repo: p.repo });
+      setChecks((c) => ({ ...c, [p.id]: r }));
+    } catch (e) {
+      setChecks((c) => { const n = { ...c }; delete n[p.id]; return n; });
+      notify("error", errorText(e));
+    }
+  };
+  const decide = async (p: Pending, approve: boolean) => {
+    setBlocking(null);
+    try {
+      await withTask(t(approve ? "app.review.approve" : "app.review.block"), () => call("review_decide", { id: p.id, repo: p.repo, approve }));
+      setList((l) => l && l.filter((x) => x.id !== p.id));
+      notify("info", t(approve ? "app.review.approved" : "app.review.blocked", p.repo));
+    } catch (e) {
+      notify("error", errorText(e));
+    }
+  };
+  return (
+    <div className="set-page">
+      <section className="set-sec">
+        {!list ? <p className="acc-wait"><span className="upd-spin" aria-hidden="true" />{t("app.review.loading")}</p>
+          : !list.length ? <p className="set-note">{t("app.review.empty")}</p> : (
+          <div className="patch-table acc-review" role="table" aria-label={t("app.account.review")}>
+            {list.map((p) => {
+              const c = checks[p.id];
+              return (
+                <div key={p.id} className="pt-row" role="row">
+                  <span className="acc-review-text" role="cell">
+                    <button className="link acc-review-repo" onClick={() => open(`https://github.com/${p.repo}`)}>{p.repo}</button>
+                    {p.description && <small>{p.description}</small>}
+                    <small className="acc-meta">{t("app.review.updated", day(p.updated))}</small>
+                    {c && c !== "busy" && (c.problems.length
+                      ? <ul className="sub-problems">{c.problems.map((x, i) => <li key={i}><WarnIcon />{problemText(x)}</li>)}</ul>
+                      : <span className="acc-granted"><CheckIcon />{t("app.review.passed")}</span>)}
+                  </span>
+                  <span className="acc-review-ctl" role="cell">
+                    <button className="btn small" onClick={() => check(p)} disabled={c === "busy"}>{c === "busy" ? <span className="upd-spin" aria-hidden="true" /> : null}{t("app.review.check")}</button>
+                    <button className="btn small play" onClick={() => decide(p, true)}>{t("app.review.approve")}</button>
+                    <button className="btn small" onClick={() => setBlocking(p)}>{t("app.review.block")}</button>
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+      {blocking && (
+        <Confirm title={t("app.review.blockTitle", blocking.repo)} text={t("app.review.blockText")} confirm={t("app.review.block")}
+          onCancel={() => setBlocking(null)} onConfirm={() => decide(blocking, false)} />
       )}
     </div>
   );

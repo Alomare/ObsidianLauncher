@@ -14,10 +14,10 @@ const EXE: &str = "luajit";
 /// Turns `0.lua`, `1.lua`... in the working folder into `0.ljbc`, `1.ljbc`..., the bytes `luajit -b -s`
 /// writes. `chunks.txt` names them, one per line. A failure prints the file's number, then the message.
 const BATCH: &str = r#"
-local count, chunks = tonumber(arg[1]), {}
-for line in io.lines("chunks.txt") do chunks[#chunks + 1] = line end
+local count, dir, chunks = tonumber(arg[1]), arg[2] or "", {}
+for line in io.lines(dir .. "chunks.txt") do chunks[#chunks + 1] = line end
 for i = 0, count - 1 do
-  local file = assert(io.open(i .. ".lua", "rb"))
+  local file = assert(io.open(dir .. i .. ".lua", "rb"))
   local source = file:read("*a")
   file:close()
   local code, message = loadstring(source, "=" .. chunks[i + 1])
@@ -25,7 +25,7 @@ for i = 0, count - 1 do
     io.stderr:write(i, "\n", message)
     os.exit(1)
   end
-  file = assert(io.open(i .. ".ljbc", "wb"))
+  file = assert(io.open(dir .. i .. ".ljbc", "wb"))
   file:write(string.dump(code, true))
   file:close()
 end
@@ -114,14 +114,22 @@ fn run_compiler(sources: &[(&[u8], &str)]) -> Result<Vec<Vec<u8>>> {
     for (i, (source, _)) in sources.iter().enumerate() {
         std::fs::write(dir.path().join(format!("{i}.lua")), source)?;
     }
-    let mut command = Command::new(&luajit);
+    let mut command = crate::host::x86(&luajit);
     no_window(&mut command);
-    let run = command.current_dir(dir.path()).arg("batch.lua").arg(sources.len().to_string()).output()?;
+    // On Windows the compiler works in the folder: LuaJIT opens files with the ANSI functions, which
+    // can't reach a temp folder under a user name outside the code page. Elsewhere the folder goes as
+    // an argument, since a spawn that changes folder fails under DroidDeck's proot (issue #5).
+    let run = if cfg!(windows) {
+        command.current_dir(dir.path()).arg("batch.lua").arg(sources.len().to_string()).output()?
+    } else {
+        let mut prefix = dir.path().as_os_str().to_owned();
+        prefix.push("/");
+        command.arg(dir.path().join("batch.lua")).arg(sources.len().to_string()).arg(prefix).output()?
+    };
     if !run.status.success() {
         let raw = String::from_utf8_lossy(&run.stderr);
-        let failed = raw.split_once('\n').and_then(|(i, message)| Some((sources.get(i.trim().parse::<usize>().ok()?)?.1, message)));
-        let (chunk, message) = failed.unwrap_or(("luajit", &raw));
-        return Err(ObsidianError::CompileFailed { chunk: chunk.to_string(), message: message.trim().to_string() });
+        let (chunk, message) = failed_chunk(&raw, sources).unwrap_or(("luajit", &raw));
+        return Err(ObsidianError::CompileFailed { chunk: chunk.to_string(), message: crate::host::quiet(message).trim().to_string() });
     }
     (0..sources.len())
         .map(|i| {
@@ -132,9 +140,31 @@ fn run_compiler(sources: &[(&[u8], &str)]) -> Result<Vec<Vec<u8>>> {
         .collect()
 }
 
+/// The chunk the batch stopped at and the message after the number line. An emulator (FEX on arm64)
+/// may write lines of its own before them, so the number is the first line that is only a number.
+fn failed_chunk<'a>(raw: &'a str, sources: &[(&[u8], &'a str)]) -> Option<(&'a str, &'a str)> {
+    let mut at = 0;
+    for line in raw.split_inclusive('\n') {
+        at += line.len();
+        if let Ok(i) = line.trim().parse::<usize>() {
+            return Some((sources.get(i)?.1, &raw[at..]));
+        }
+    }
+    None
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn emulator_lines_before_the_failed_chunk_are_skipped() {
+        let sources: [(&[u8], &str); 2] = [(b"", "a"), (b"", "b")];
+        let raw = "E Failed to remap /proc/pid/cmdline data\nD Hiding directory entry\n1\nb:1: unexpected symbol";
+        assert_eq!(failed_chunk(raw, &sources), Some(("b", "b:1: unexpected symbol")));
+        assert_eq!(failed_chunk("1\nmsg", &sources), Some(("b", "msg")));
+        assert_eq!(failed_chunk("no number", &sources), None);
+    }
 
     #[test]
     fn compile_produces_2_0_bytecode() {
@@ -161,7 +191,7 @@ mod tests {
         let source = b"local t = { 1, 2 }\nfunction f(x)\n  return x + #t, 'text'\nend\nreturn f\n";
         std::fs::write(&src, source).unwrap();
         let luajit = find_compiler().unwrap();
-        let mut flag = Command::new(&luajit);
+        let mut flag = crate::host::x86(&luajit);
         if cfg!(not(windows)) {
             flag.env("LUA_PATH", luajit.with_file_name("lua").join("?.lua"));
         }

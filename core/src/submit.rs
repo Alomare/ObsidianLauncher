@@ -1,16 +1,19 @@
-//! Checks a repository before Obsidian sends it to the Store (`github::open_submission`). The Store
-//! index runs the same checks on the pull request (`tools/validate.py` there), since a pull request
-//! can also come from elsewhere; keep the two in step.
+//! Store submissions. A player submits a repository by giving it the `TOPIC` topic (`send`), after
+//! the checks here pass. The Store index finds repositories with the topic, checks them again
+//! (`tools/validate.py` there, since the topic can be added from anywhere; keep the two in step) and
+//! lists them in `pending.json`. Admins (`admins` in the index's mods.json, with write access to the
+//! index repository) approve or block each one, which adds it to `approved.json` or `blocked.json`.
 //!
-//! A submission must be the player's own public repository, with a newest stable release holding one
-//! mod ZIP whose manifest Obsidian accepts, a declared scope, and readable text: a name, a summary and
-//! a README written in words, not keyboard mashing or placeholders.
+//! A submission must be a public repository the player may push to, with a newest stable release
+//! holding one mod ZIP whose manifest Obsidian accepts, a declared scope, and readable text: a name, a
+//! summary and a README written in words, not keyboard mashing or placeholders.
 
 use std::path::Path;
 
 use serde::Serialize;
+use serde_json::{Value, json};
 
-use crate::github::{self, Client};
+use crate::github::{self, Client, INDEX_REPO};
 use crate::manifest::Scope;
 use crate::updates::{GitHub, github_repo, stage_latest};
 use crate::{ObsidianError, Result};
@@ -151,8 +154,9 @@ fn en(map: &std::collections::BTreeMap<String, String>) -> String {
     map.get("en").or_else(|| map.values().next()).cloned().unwrap_or_default()
 }
 
-/// Runs every check on `repo` as the signed-in player. `store` is the Store as read now.
-pub fn check(data: &Path, c: &Client, releases: &GitHub, repo: &str) -> Result<Checked> {
+/// Runs every check on `repo` as the signed-in player. `review`: an admin checks someone else's
+/// submission, so whether the player may push to it doesn't count.
+pub fn check(data: &Path, c: &Client, releases: &GitHub, repo: &str, review: bool) -> Result<Checked> {
     if !c.signed_in() {
         return Err(ObsidianError::GitHubSignIn);
     }
@@ -176,7 +180,7 @@ pub fn check(data: &Path, c: &Client, releases: &GitHub, repo: &str) -> Result<C
     if info.archived {
         out.problems.push(problem("repoArchived", ""));
     }
-    if !info.push {
+    if !info.push && !review {
         out.problems.push(problem("notAuthor", &info.owner));
     }
     let store = crate::store::fetch(data)?;
@@ -248,9 +252,133 @@ pub fn check(data: &Path, c: &Client, releases: &GitHub, repo: &str) -> Result<C
     Ok(out)
 }
 
+/// The GitHub topic that submits a repository (`TOPIC` in the index's tools/build.py).
+pub const TOPIC: &str = "obsidian-hd1-mod";
+/// GitHub allows this many topics on a repository.
+const MAX_TOPICS: usize = 20;
+
+/// Submits `repo`: adds `TOPIC` to the topics it has. Returns the address of the repository.
+pub fn send(c: &Client, repo: &str) -> Result<String> {
+    let r = github::repo_name(repo).ok_or_else(|| ObsidianError::GitHub(repo.to_string()))?;
+    let mut names: Vec<String> =
+        c.get(&format!("/repos/{r}/topics"))?["names"].as_array().into_iter().flatten().filter_map(|v| v.as_str().map(str::to_string)).collect();
+    if !names.iter().any(|n| n == TOPIC) {
+        if names.len() >= MAX_TOPICS {
+            return Err(ObsidianError::GitHub(format!("{r} has {MAX_TOPICS} topics, the most GitHub allows: remove one first")));
+        }
+        names.push(TOPIC.to_string());
+        c.call("PUT", &format!("/repos/{r}/topics"), Some(&json!({ "names": names })))?.ok()?;
+    }
+    Ok(format!("https://github.com/{r}"))
+}
+
+// ---- Review ----
+
+/// A file of the index repository as it is on main: the parsed JSON and the blob sha to write it back.
+fn index_file(c: &Client, file: &str) -> Result<(Value, String)> {
+    let v = c.get(&format!("/repos/{INDEX_REPO}/contents/{file}?ref=main"))?;
+    let text = github::decode_b64(v["content"].as_str().unwrap_or_default())?;
+    Ok((serde_json::from_str(&text)?, v["sha"].as_str().unwrap_or_default().to_string()))
+}
+
+/// Whether `login` reviews submissions: listed in `admins` of the index's mods.json, and allowed to
+/// write to the index repository (GitHub refuses the approval otherwise).
+pub fn is_admin(c: &Client, login: &str) -> Result<bool> {
+    if !c.signed_in() || login.is_empty() {
+        return Ok(false);
+    }
+    let (mods, _) = index_file(c, "mods.json")?;
+    let listed = mods["admins"].as_array().into_iter().flatten().any(|a| a.as_str().is_some_and(|a| a.eq_ignore_ascii_case(login)));
+    Ok(listed && github::repo(c, INDEX_REPO)?.is_some_and(|r| r.push))
+}
+
+/// A submission waiting for review.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Pending {
+    pub id: u64,
+    pub repo: String,
+    pub owner: String,
+    pub description: String,
+    /// The last push, as GitHub dates it.
+    pub updated: String,
+}
+
+fn ids(list: &Value) -> Vec<u64> {
+    list.as_array().into_iter().flatten().filter_map(|e| e["id"].as_u64()).collect()
+}
+
+/// The repositories with `TOPIC` that are neither approved, blocked nor in the Kit, newest push first.
+pub fn pending(c: &Client) -> Result<Vec<Pending>> {
+    let (approved, _) = index_file(c, "approved.json")?;
+    let (blocked, _) = index_file(c, "blocked.json")?;
+    let (mods, _) = index_file(c, "mods.json")?;
+    let kit: Vec<String> = mods["kit"].as_array().into_iter().flatten().filter_map(|r| r.as_str().map(str::to_lowercase)).collect();
+    let done: Vec<u64> = ids(&approved).into_iter().chain(ids(&blocked)).collect();
+    let found = c.get(&format!("/search/repositories?q=topic:{TOPIC}+archived:false&sort=updated&per_page=100"))?;
+    Ok(found["items"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|r| !r["private"].as_bool().unwrap_or(false))
+        .filter_map(|r| {
+            let id = r["id"].as_u64()?;
+            let repo = r["full_name"].as_str()?.to_string();
+            (!done.contains(&id) && !kit.contains(&repo.to_lowercase())).then(|| Pending {
+                id,
+                owner: r["owner"]["login"].as_str().unwrap_or_default().to_string(),
+                description: r["description"].as_str().unwrap_or_default().to_string(),
+                updated: r["pushed_at"].as_str().unwrap_or_default().to_string(),
+                repo,
+            })
+        })
+        .collect())
+}
+
+/// `list` (approved.json or blocked.json) with the repository added, one entry a line as the index
+/// keeps them. None when the id is there already.
+pub fn add_entry(list: &Value, id: u64, repo: &str) -> Option<String> {
+    let mut items: Vec<Value> = list.as_array().cloned().unwrap_or_default();
+    if items.iter().any(|e| e["id"].as_u64() == Some(id)) {
+        return None;
+    }
+    items.push(json!({ "id": id, "repo": repo }));
+    let lines: Vec<String> = items.iter().map(|e| format!(" {}", serde_json::to_string(e).unwrap_or_default())).collect();
+    Some(if lines.is_empty() { "[]\n".to_string() } else { format!("[\n{}\n]\n", lines.join(",\n")) })
+}
+
+/// Approves (`approve`) or blocks a submission: adds it to approved.json or blocked.json on main,
+/// which starts a build of the index. Tries again once when another change landed in between.
+pub fn decide(c: &Client, id: u64, repo: &str, approve: bool) -> Result<()> {
+    let file = if approve { "approved.json" } else { "blocked.json" };
+    let verb = if approve { "Approve" } else { "Block" };
+    for attempt in 0..2 {
+        let (list, sha) = index_file(c, file)?;
+        let Some(text) = add_entry(&list, id, repo) else { return Ok(()) };
+        let body = json!({ "message": format!("{verb} {repo}"), "content": github::encode_b64(text.as_bytes()), "sha": sha, "branch": "main" });
+        let a = c.call("PUT", &format!("/repos/{INDEX_REPO}/contents/{file}"), Some(&body))?;
+        if a.status == 409 && attempt == 0 {
+            continue;
+        }
+        a.ok()?;
+        return Ok(());
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_decision_adds_one_line_and_never_twice() {
+        let list = json!([{ "id": 1, "repo": "a/b" }]);
+        assert_eq!(add_entry(&list, 2, "c/d").unwrap(), "[\n {\"id\":1,\"repo\":\"a/b\"},\n {\"id\":2,\"repo\":\"c/d\"}\n]\n");
+        assert_eq!(add_entry(&list, 1, "a/renamed"), None);
+        assert_eq!(add_entry(&json!([]), 5, "e/f").unwrap(), "[\n {\"id\":5,\"repo\":\"e/f\"}\n]\n");
+        let parsed: Value = serde_json::from_str(&add_entry(&list, 2, "c/d").unwrap()).unwrap();
+        assert_eq!(ids(&parsed), vec![1, 2]);
+    }
 
     #[test]
     fn real_text_passes() {

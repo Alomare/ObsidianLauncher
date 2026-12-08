@@ -8,7 +8,7 @@ As [Configurações](app:settings) têm três subabas. As configurações do app
 
 | Subaba | Grupos |
 |---|---|
-| Sistema | **Jogo**: a pasta do jogo e a [verificação da versão](wiki:deploy-and-purge#the-build-check). **Outros patches**: patches de outras ferramentas, quando houver. **Geral**: **Perguntar antes de jogar sem mods**, **Idioma do aplicativo** e **Quando sair uma nova versão**. **Steam**: **Adicionar à Steam**. **Controle**. **Dados**: a pasta de dados e os logs. **Backups dos saves**. **Relatório de problema** |
+| Sistema | **Jogo**: a pasta do jogo e a [verificação da versão](wiki:deploy-and-purge#the-build-check). **Outros patches**: patches de outras ferramentas, quando houver. **Geral**: **Perguntar antes de jogar sem mods**, **Idioma do aplicativo** e **Quando sair uma nova versão**. **Steam**: **Adicionar à Steam**. **Controle**. **Dados**: a pasta de dados e os logs. **Patches prontos**: o que o cache ao lado do jogo guarda, quanto ele guarda, e **Apagar patches prontos**. **Backups dos saves**. **Relatório de problema** |
 | Atualizações | A versão instalada, as novas versões e o que cada versão mudou ([Atualizar o Obsidian](wiki:how-obsidian-works#updating-obsidian)) |
 | Tema | **Aparência**: cores, **Cor das pastas de mods**, escala da interface (até 200 %) e **Tamanho do texto**, que muda todo o texto da janela. **Movimento**: **Animações** |
 

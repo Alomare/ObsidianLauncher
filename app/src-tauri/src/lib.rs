@@ -3,6 +3,7 @@
 mod app_settings;
 mod commander;
 mod commands;
+mod crash;
 mod github_cmds;
 #[cfg(target_os = "linux")]
 mod pad_linux;
@@ -18,6 +19,35 @@ use tauri::Manager;
 /// Checks every 2 seconds whether the game runs and tells the window when that changes, so the
 /// UI locks Deploy, Play and Purge while it runs. Tells it too when `obsidian-cli` changed the data
 /// folder (`paths::changed_elsewhere`), so the window shows the change without a click.
+/// A window larger than the screen's free area (the default 1280x800 on DroidDeck's 1564x720 desktop
+/// hid the bottom behind the taskbar) shrinks to fit it, at its top left corner. On DroidDeck the
+/// window is native Wayland, where GDK knows neither the panel nor the place of the window, so it
+/// is maximized instead: KWin fits that to the real free area (issue #3).
+fn fit_work_area(window: &tauri::WebviewWindow) {
+    use tauri::PhysicalSize;
+    if obsidian_core::host::droiddeck() {
+        // The minimum size goes too: it may not fit the free area, and KWin then refuses to maximize.
+        // The smaller size is what stays if the maximize is refused anyway.
+        let _ = window.set_min_size(None::<PhysicalSize<u32>>);
+        let _ = window.set_size(tauri::LogicalSize::new(1024.0, 600.0));
+        let _ = window.maximize();
+        return;
+    }
+    // Before the window is mapped there may be no current monitor yet.
+    let monitor = window.current_monitor().ok().flatten().or_else(|| window.primary_monitor().ok().flatten());
+    let Some(monitor) = monitor else { return };
+    let area = *monitor.work_area();
+    let (Ok(outer), Ok(inner)) = (window.outer_size(), window.inner_size()) else { return };
+    if outer.width <= area.size.width && outer.height <= area.size.height {
+        return;
+    }
+    let frame = (outer.width.saturating_sub(inner.width), outer.height.saturating_sub(inner.height));
+    let fit = PhysicalSize::new(outer.width.min(area.size.width) - frame.0, outer.height.min(area.size.height) - frame.1);
+    let _ = window.set_min_size(None::<PhysicalSize<u32>>);
+    let _ = window.set_size(fit);
+    let _ = window.set_position(area.position);
+}
+
 fn watch_game(app: tauri::AppHandle, data: std::path::PathBuf) {
     use tauri::Emitter;
     std::thread::spawn(move || {
@@ -50,8 +80,10 @@ pub fn run() {
     }
     // OBSIDIAN_DATA_DIR points the app at another data folder, for the performance suite.
     let data = obsidian_core::paths::data_dir(std::env::var_os("OBSIDIAN_DATA_DIR").map(std::path::PathBuf::from).as_deref());
+    crash::install(data.clone());
+    let crash_dir = data.clone();
     let portable = portable::is_portable();
-    let ctx = commands::Ctx { data, gate: Mutex::new(Default::default()), work: Mutex::new(()), commander: Mutex::new(Default::default()), installing: Mutex::new(Default::default()) };
+    let ctx = commands::Ctx { data,gate: Mutex::new(Default::default()), work: Mutex::new(()), commander: Mutex::new(Default::default()), installing: Mutex::new(Default::default()) };
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             // A second launch brings the open window forward instead.
@@ -65,7 +97,7 @@ pub fn run() {
     // restored there, and the screen's size is never saved over the desktop's.
     let gamescope = steam_cmds::gamescope();
     let builder = if portable || gamescope { builder } else { builder.plugin(tauri_plugin_window_state::Builder::default().build()) };
-    builder
+    let result = builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
@@ -97,6 +129,8 @@ pub fn run() {
                     let _ = app_settings::AppSettings::fit_screen(&data, monitor.size().height);
                 }
                 let _ = window.set_fullscreen(true);
+            } else {
+                fit_work_area(&window);
             }
             // Linux packages keep the loader, the bundled mods and LuaJIT away from the exe. Windows
             // keeps them beside it, and Tauri's path there has a `\\?\` prefix that LuaJIT can't use.
@@ -141,6 +175,8 @@ pub fn run() {
             commands::mod_releases,
             commands::install_mod_version,
             commands::remove_other_patches,
+            commands::clear_patch_cache,
+            commands::set_patch_cache_keep,
             commands::update_mod,
             commands::store_index,
             commands::store_install,
@@ -148,6 +184,7 @@ pub fn run() {
             steam_cmds::steam_shortcut,
             steam_cmds::set_steam_shortcut,
             steam_cmds::frameless,
+            steam_cmds::handheld,
             steam_cmds::quit_app,
             github_cmds::github_verify,
             github_cmds::github_sign_in_start,
@@ -172,6 +209,10 @@ pub fn run() {
             github_cmds::sync_download,
             github_cmds::submit_check,
             github_cmds::submit_send,
+            github_cmds::review_admin,
+            github_cmds::review_pending,
+            github_cmds::review_check,
+            github_cmds::review_decide,
             commands::deploy,
             commands::deploy_loader,
             commands::cancel_deploy,
@@ -240,6 +281,45 @@ pub fn run() {
             commander::commander_firewall,
             commander::commander_firewall_open,
         ])
-        .run(tauri::generate_context!())
-        .expect("Obsidian failed to start");
+        .run(tauri::generate_context!());
+    if let Err(e) = result {
+        let text = e.to_string();
+        #[cfg(target_os = "linux")]
+        if single_instance_gone(&text) && std::env::var_os(SINGLE_INSTANCE_RETRY).is_none() {
+            // On Linux a second launch hands over to the running copy through D-Bus. A copy that ended
+            // while it was asked (closing, or ended by a tool) answers nothing, and this launch used to
+            // stop there. Started again once this process has ended, the new copy is the one that runs.
+            crash::write(&crash_dir, &format!("the running copy ended during the start, starting again: {text}"));
+            let env = tauri::Env::default();
+            if let Ok(exe) = tauri::process::current_binary(&env) {
+                let args: Vec<_> = env.args_os.iter().skip(1).cloned().collect();
+                if obsidian_core::host::relaunch_after_exit(&exe, &args, &[(SINGLE_INSTANCE_RETRY, "1")]).is_ok() {
+                    std::process::exit(0);
+                }
+            }
+        }
+        crash::fatal(&text, &crash_dir);
+        std::process::exit(1);
+    }
+}
+
+/// Set in a copy started again by `run` after the single-instance handover failed, so it tries once.
+#[cfg(target_os = "linux")]
+const SINGLE_INSTANCE_RETRY: &str = "OBSIDIAN_SINGLE_INSTANCE_RETRY";
+
+/// Whether Tauri failed to start because the running copy it handed the launch to went away.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+fn single_instance_gone(error: &str) -> bool {
+    error.contains("single-instance") && (error.contains("NoReply") || error.contains("ServiceUnknown") || error.contains("Remote peer disconnected"))
+}
+
+#[cfg(test)]
+mod start_tests {
+    #[test]
+    fn only_a_handover_to_a_copy_that_ended_starts_again() {
+        let gone = "failed to initialize plugin `single-instance`: failed to forward arguments to the running instance: org.freedesktop.DBus.Error.NoReply: Remote peer disconnected";
+        assert!(super::single_instance_gone(gone));
+        assert!(!super::single_instance_gone("failed to initialize plugin `window-state`: NoReply"));
+        assert!(!super::single_instance_gone("WebKit failed to start"));
+    }
 }

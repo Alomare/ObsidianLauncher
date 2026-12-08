@@ -240,7 +240,7 @@ describe("Hybrid Scopes in the Store", () => {
     await act(async () => root!.render(<StorePage snap={snap([row("cam", "1.0.0")])} home={0} />));
     const card = [...host.querySelectorAll(".card")].find((c) => c.textContent?.includes("CAM"))!;
     const tag = card.querySelector(".store-scope")!;
-    expect(tag.className).toBe("store-scope session split to-client");
+    expect(tag.className).toBe("store-scope session dual to-client");
     expect(tag.getAttribute("aria-label")).toBe(t("app.store.scopeWith", t("app.scope.session"), t("app.scope.client")));
     expect(card.querySelector(".c-flag.upd svg")).not.toBeNull();
     const chip = [...host.querySelectorAll(".chip")].find((b) => b.getAttribute("aria-label") === t("app.scope.client"))!;

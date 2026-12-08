@@ -1,6 +1,6 @@
-// Submit a mod: the player names a repository of their own, Obsidian checks it (core/src/submit.rs)
-// and, when nothing is wrong, opens a pull request to the Store index. The index runs the same
-// checks on the pull request, and the maintainer merges it.
+// Submit a mod: the player names a repository they can push to, Obsidian checks it (core/src/submit.rs)
+// and, when nothing is wrong, adds the obsidian-hd1-mod topic to it. The Store index finds the topic,
+// runs the same checks, and an admin approves the mod in the Review tab of the Account page.
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { call, errorText } from "../api";
@@ -18,7 +18,7 @@ type Problem = { code: string; detail: string };
 type Checked = { repo: string; problems: Problem[]; preview: { id: string; name: string; summary: string; version: string; scope: string; authors: string[] } | null };
 
 /** A problem in words: the catalog line, with the detail where it names something. */
-function problemText(p: Problem) {
+export function problemText(p: Problem) {
   const key = `app.submit.problem.${p.code}`;
   const why = p.code.endsWith("Text") ? t(`app.submit.why.${p.detail}`) : p.detail;
   const text = t(key, why);
@@ -30,7 +30,6 @@ export function SubmitDialog({ onClose }: { onClose: () => void }) {
   const [repo, setRepo] = useState("");
   const [checked, setChecked] = useState<Checked | null>(null);
   const [checking, setChecking] = useState(false);
-  const [note, setNote] = useState("");
   const [sending, setSending] = useState(false);
   const [done, setDone] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -54,7 +53,7 @@ export function SubmitDialog({ onClose }: { onClose: () => void }) {
     if (!checked || checked.problems.length || sending) return;
     setSending(true);
     try {
-      setDone(await withTask(t("app.submit.sending"), () => call<string>("submit_send", { repo: checked.repo, note })));
+      setDone(await withTask(t("app.submit.sending"), () => call<string>("submit_send", { repo: checked.repo })));
     } catch (e) {
       notify("error", errorText(e));
     }
@@ -78,7 +77,7 @@ export function SubmitDialog({ onClose }: { onClose: () => void }) {
       <>
         <p>{t("app.submit.done")}</p>
         <div className="modal-foot">
-          <button className="btn" onClick={() => openUrl(done).catch(() => {})}><GitHubIcon />{t("app.submit.openPr")}</button>
+          <button className="btn" onClick={() => openUrl(done).catch(() => {})}><GitHubIcon />{t("app.submit.openRepo")}</button>
           <button className="btn play" onClick={onClose}>{t("app.close")}</button>
         </div>
       </>
@@ -103,12 +102,6 @@ export function SubmitDialog({ onClose }: { onClose: () => void }) {
             <b>{ok && <CheckIcon />}{checked.preview.name}<small>{checked.preview.version} · {t(`app.scope.${checked.preview.scope}`)}</small></b>
             <p>{checked.preview.summary}</p>
           </div>
-        )}
-        {ok && (
-          <label className="rf-field">
-            <span className="rf-label">{t("app.submit.note")}<small>{t("app.submit.noteHint")}</small></span>
-            <textarea value={note} rows={3} maxLength={2000} onChange={(e) => setNote(e.target.value)} />
-          </label>
         )}
         <div className="modal-foot">
           <button data-pad-back className="btn" onClick={onClose}><PadGlyph role="east" />{t("app.cancel")}</button>

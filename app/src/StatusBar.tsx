@@ -4,7 +4,7 @@
 // In a window with no frame (gamescope), Quit comes last, larger and in red.
 import { useEffect, useRef, useState } from "react";
 import { AboutDialog } from "./About";
-import { call } from "./api";
+import { call, useSnapshot } from "./api";
 import { Confirm } from "./Confirm";
 import { useBusy } from "./busy";
 import { useLayer } from "./Modal";
@@ -24,17 +24,18 @@ function shownTime(at: number) {
 }
 
 export function StatusBar({ version, updateFound, onUpdates }: { version: string | null; updateFound: boolean; onUpdates: () => void }) {
+  const gameRunning = useSnapshot()?.game === "running";
   const [about, setAbout] = useState(false);
   const [log, setLog] = useState(false);
   const busy = useBusy();
   const [frameless, setFrameless] = useState(false);
   const [quitting, setQuitting] = useState(false);
   useEffect(() => {
-    call<boolean>("frameless").then((f) => {
-      setFrameless(f);
-      // A handheld screen: small controls get bigger (styles.css, --tap).
+    call<boolean>("frameless").then(setFrameless, () => {});
+    call<boolean>("handheld").then((h) => {
+      // A handheld screen: small controls get bigger (styles.css, --tap), a drag scrolls (pan.ts).
       // Animations also start off there (theme.ts).
-      if (f) {
+      if (h) {
         document.documentElement.dataset.handheld = "";
         setHandheld(true);
         reapplySettings();
@@ -68,7 +69,7 @@ export function StatusBar({ version, updateFound, onUpdates }: { version: string
           <PowerIcon />
         </button>
       )}
-      {quitting && <Confirm title={t("app.nav.quit")} text={t("app.nav.quitText")} confirm={t("app.nav.quit")} onCancel={() => setQuitting(false)} onConfirm={() => void call("quit_app")} />}
+      {quitting && <Confirm title={t("app.nav.quit")} text={gameRunning ? t("app.nav.quitText") : t("app.nav.quitTextIdle")} confirm={t("app.nav.quit")} onCancel={() => setQuitting(false)} onConfirm={() => void call("quit_app")} />}
       {log && <NotificationList onClose={() => setLog(false)} />}
       {about && version && <AboutDialog version={version} onClose={() => setAbout(false)} />}
     </footer>

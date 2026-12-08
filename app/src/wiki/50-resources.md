@@ -64,7 +64,7 @@ Resources the game has in several languages list each one under `variants`, with
 | Italian | 8192 |
 | German | 16384 |
 
-At deploy, Obsidian writes the streamed parts into a `.stream` file beside the patch (`<bundle>.patch_0.stream`), in the order the patch lists them, as the game lays out the original ones. Sound changes stay on one PC, so mods of sound banks can be [client mods](wiki:scopes).
+At deploy, Obsidian writes the streamed parts into a `.stream` file beside the patch (`<bundle>.patch_N.stream`), in the order the patch lists them, as the game lays out the original ones. Sound changes stay on one PC, so mods of sound banks can be [client mods](wiki:scopes).
 
 ## Single clips of a sound bank {#sound-bank-clips}
 

@@ -33,11 +33,11 @@ summary: 一键安装的模组，以及如何让模组进入商店。
 
 ## 将模组加入商店 {#adding-a-mod-to-the-store}
 
-商店读取一个公开列表，即 [Obsidian Store Index](https://github.com/Alomare/ObsidianStoreIndex)。仓库出现在该列表中时，模组就会进入商店：
+商店读取一个公开列表，即 [Obsidian Store Index](https://github.com/Alomare/ObsidianStoreIndex)。商店管理员批准仓库后，模组就会进入商店：
 
 1. 在公开的 GitHub 仓库中发布模组，根目录放置 `obsidian.json`（见[obsidian.json 文件](wiki:manifest)）。
 2. 创建以 `v` 加版本号为标签的发布版本，例如 `v1.0.0`，并附上模组 zip。商店会安装最新的稳定版。
 3. 可选：在仓库根目录添加 `thumbnail.jpg`（16:9），并在清单中用 `image` 指定图标。README 会成为模组页面上的描述。
-4. 使用拥有该仓库的 GitHub 账号登录，在商店中点击**提交模组**。Obsidian 会检查仓库、列出所有问题，然后向 Store Index 提交 pull request 等待审核。手动在 Store Index 上提交 pull request 或 issue 也可以。
+4. 使用能向该仓库推送的 GitHub 账号登录，在商店中点击**提交模组**。Obsidian 会检查仓库、列出所有问题，然后为它添加 `obsidian-hd1-mod` 主题。也可以在 GitHub 上手动添加该主题；移除主题会撤回仍在等待审核的提交。
 
 索引每小时根据发布版本重新生成一次，所以新发布的版本会在一小时内出现在商店中。Obsidian 认证由 Store Index 授予它信任的 GitHub 账号：标签跟随拥有仓库的账号，而不是清单中列出的作者。

@@ -1,8 +1,14 @@
-// The Commander icons. The tab icon: three fronts around Super Earth, the shape of the in-game war map.
+// The Commander icons. The tab icon: three fronts around Super Earth, the shape of the in-game war map:
+// three 90° arcs on the outer ring, two on top and one below as on the map, each with a dot under its middle.
 export const CommanderIcon = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <circle cx="12" cy="12" r="3.2" />
-    <path d="M3.84 7.32A9.6 9.6 0 0 1 10.32 2.52M13.68 2.52A9.6 9.6 0 0 1 20.16 7.32M21.12 10.32A9.6 9.6 0 0 1 18.24 18.84M15.12 21.12A9.6 9.6 0 0 1 8.88 21.12M5.76 18.84A9.6 9.6 0 0 1 2.88 10.32" />
+    <path d="M2.73 14.48A9.6 9.6 0 0 1 9.52 2.73M14.48 2.73A9.6 9.6 0 0 1 21.27 14.48M18.79 18.79A9.6 9.6 0 0 1 5.21 18.79" />
+    <g fill="currentColor" stroke="none">
+      <circle cx="6.46" cy="8.8" r="1.2" />
+      <circle cx="17.54" cy="8.8" r="1.2" />
+      <circle cx="12" cy="18.4" r="1.2" />
+    </g>
   </svg>
 );
 

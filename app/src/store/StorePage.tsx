@@ -76,7 +76,7 @@ function ScopeTag({ m }: { m: StoreMod }) {
   const name = scopeName(m);
   const hint = second ? `${t(`app.scope.${scope}Hint`)} ${t("app.store.scopeSecondHint", t(`app.scope.${second}`))}` : t(`app.scope.${scope}Hint`);
   return (
-    <span className={`store-scope ${scope}${second ? ` split to-${second}` : ""}`} role="img" aria-label={name} data-tip-title={name} data-tip={hint} />
+    <span className={`store-scope ${scope}${second ? ` dual to-${second}` : ""}`} role="img" aria-label={name} data-tip-title={name} data-tip={hint} />
   );
 }
 

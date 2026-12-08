@@ -242,6 +242,8 @@ pub struct Snapshot {
     /// The last launch stopped without closing normally. Never set while the game runs.
     pub unclean_end: Option<UncleanEnd>,
     pub portable: bool,
+    /// An app DroidDeck unpacked: DroidDeck updates it, and Obsidian can't replace itself there.
+    pub droiddeck_app: bool,
     pub version: &'static str,
 }
 
@@ -467,7 +469,10 @@ pub fn snapshot(data: &Path, settings: &AppSettings, gate: &mut GateCache) -> Re
         Some(_) => GameState::Unknown,
     };
     // The loader log, read once for both.
-    let (crash_culprit, unclean_end) = game_install.as_ref().map(|g| log_report(g, game != GameState::Running)).unwrap_or((None, None));
+    // DroidDeck ends the game by stopping the process (Steam's Exit Game, the end of a session), so
+    // there every end looks unclean and the banner would show at each launch (issue #5).
+    let unclean = game != GameState::Running && !obsidian_core::host::droiddeck();
+    let (crash_culprit, unclean_end) = game_install.as_ref().map(|g| log_report(g, unclean)).unwrap_or((None, None));
     let names = profiles::list(data)?;
     let contents = game_install.as_ref().map(|g| g.contents());
     let changes = match changes_waiting_in(&comp, &profile, &settings_digest(&obsidian_core::loader::settings_with(&profile, &manifests)?), record.as_ref().ok().and_then(Option::as_ref), contents.as_deref()) {
@@ -514,6 +519,7 @@ pub fn snapshot(data: &Path, settings: &AppSettings, gate: &mut GateCache) -> Re
         damaged_profiles: profiles::damaged(data),
         unclean_end,
         portable,
+        droiddeck_app: crate::steam_cmds::droiddeck_import().is_some(),
         version: env!("CARGO_PKG_VERSION"),
     })
 }

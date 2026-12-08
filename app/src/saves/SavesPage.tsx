@@ -4,7 +4,8 @@
 // DeleteOfficial.tsx, never for the save in the game files); everything else is for Sandbox saves.
 // Sandbox saves take a check, as mods do, and the checked ones get a bar to export or delete them
 // together; Ctrl+A checks every Sandbox save shown. Official saves never take a check.
-import { open, save } from "@tauri-apps/plugin-dialog";
+import { open } from "@tauri-apps/plugin-dialog";
+import { saveZip } from "../profileZip";
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { deployLoader } from "../actions";
 import { call, errorText, setSnapshot, taskText } from "../api";
@@ -140,7 +141,7 @@ export function SavesPage({ snap, visible, home = 0 }: { snap: Snapshot; visible
   const askActivate = (row: SaveRow) => (row.kind === "official" && !row.live ? setAsk({ kind: "activate", row }) : activate(row));
 
   const exportSave = async (row: SaveRow) => {
-    const dest = await save({ defaultPath: `${fileSafe(row.name)}.zip`, filters: [{ name: t("app.saves.zipFilter"), extensions: ["zip"] }] });
+    const dest = await saveZip(fileSafe(row.name), t("app.saves.zipFilter"));
     if (!dest) return;
     try {
       await withTask(taskText("saves_export"), () => call("saves_export", { id: row.id, dest }), true);

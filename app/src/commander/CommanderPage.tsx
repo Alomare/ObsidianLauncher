@@ -68,6 +68,9 @@ export function CommanderPage({ snap, visible, onPlay, home }: Props) {
   const [newer, setNewer] = useState<string | null>(null);
   const choices = useChoices();
   const [starting, setStarting] = useState(false);
+  // The server on this PC failed to start; `retry` counts the tries the player asked for.
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
   const [menu, setMenu] = useState<{ x: number; y: number; opener: HTMLElement } | null>(null);
   // One dialog at a time: the question to uninstall or wipe, the LAN join, or the firewall. Only the
   // join dialog opens the firewall one over itself (the Allow button), and closing that one goes back.
@@ -131,13 +134,14 @@ export function CommanderPage({ snap, visible, onPlay, home }: Props) {
     if (!installed) { setFrameUrl(null); return; }
     let live = true;
     setStarting(true);
+    setFailed(false);
     call<ServerInfo>("commander_server_start")
       .then((s) => { if (live) setFrameUrl(`http://127.0.0.1:${s.port}/?token=${s.token}`); })
-      .catch((e) => notify("error", errorText(e)))
+      .catch((e) => { if (live) setFailed(true); notify("error", errorText(e)); })
       .finally(() => live && setStarting(false));
     // A source changed while the server started: this start no longer shows, and neither does its wait.
     return () => { live = false; setStarting(false); };
-  }, [source, installed]);
+  }, [source, installed, retry]);
 
   const frameOrigin = frameUrl ? new URL(frameUrl).origin : null;
   const post = useCallback((msg: object) => {
@@ -432,7 +436,14 @@ export function CommanderPage({ snap, visible, onPlay, home }: Props) {
         {frameUrl ? (
           <iframe ref={frame} key={`${frameKey}:${frameUrl}`} className="cmd-frame" src={frameUrl} title={t("app.nav.commander")} sandbox="allow-scripts allow-same-origin allow-forms allow-downloads" />
         ) : (
-          <div className="cmd-wait">{starting ? t("app.commander.starting") : t("app.commander.nothing")}</div>
+          <div className="cmd-wait">
+            {starting ? t("app.commander.starting") : failed && source?.kind === "local" ? (
+              <>
+                <span>{t("app.commander.serverFailed")}</span>
+                <button className="btn" onClick={() => setRetry((n) => n + 1)}>{t("app.commander.retry")}</button>
+              </>
+            ) : t("app.commander.nothing")}
+          </div>
         )}
       </div>
       {dialogs}

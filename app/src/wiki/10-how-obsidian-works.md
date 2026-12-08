@@ -10,7 +10,7 @@ Obsidian is a launcher and mod manager for HELLDIVERS (2015). Mods live in a lib
 
 The game keeps content in bundles, in the `contents` folder of the install. Beside each bundle, the engine also loads files named `<bundle>.patch_0`, `.patch_1` and so on, and a resource in a patch takes the place of the one in the bundle.
 
-Mods made by hand usually replace whole bundles, so two of them overwrite each other even when they change different things. Obsidian reads every enabled mod, keeps only the resources each one really changes, and writes them into one patch per bundle. The original bundles stay as they were, and after a [purge](wiki:deploy-and-purge#purge) the install is the vanilla game, byte for byte.
+Mods made by hand usually replace whole bundles, so two of them overwrite each other even when they change different things. Obsidian reads every enabled mod, keeps only the resources each one really changes, and writes the ones each mod wins into patches of that mod. Each resource is in one patch only, so the game gets the same result in any patch order, and a change to one mod leaves the patches of the others as they are. The original bundles stay as they were, and after a [purge](wiki:deploy-and-purge#purge) the install is the vanilla game, byte for byte.
 
 ## Obsidian Loader
 
@@ -49,5 +49,7 @@ An update downloads with a progress window in front of the app. Obsidian then cl
 | Save backups | `backups` in the app data folder | The same |
 
 **Data folder** in the System tab of [Settings](app:settings) opens the app data folder, and **Open logs** opens the logs. Portable copies also keep the window size and the browser cache in the `data` folder.
+
+If Obsidian stops because of an error, it shows the error in a message box and adds the details to `crash.log` in the app data folder. Attach that file to bug reports.
 
 The game folder carries the deployed mods with their options, keys and storage, so copies of it run them on other PCs without Obsidian. Copy the `saves` folder as well to keep the progress.

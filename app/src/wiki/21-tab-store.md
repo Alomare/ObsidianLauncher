@@ -33,11 +33,11 @@ With a GitHub sign-in ([Account](wiki:tab-account)), the page of a mod can also:
 
 ## Adding a mod to the Store
 
-The Store reads a public list, the [Obsidian Store Index](https://github.com/Alomare/ObsidianStoreIndex). A mod gets in when the repository is on that list:
+The Store reads a public list, the [Obsidian Store Index](https://github.com/Alomare/ObsidianStoreIndex). A mod gets in when an admin of the Store approves the repository:
 
 1. Publish the mod in a public GitHub repository, with `obsidian.json` at the root (see [The manifest](wiki:manifest)).
 2. Make releases tagged `v` and the version, such as `v1.0.0`, with the mod zip attached. The Store installs the newest stable release.
 3. Optionally, add `thumbnail.jpg` (16:9) at the root of the repository and an icon named by `image` in the manifest. The README becomes the description on the page of the mod.
-4. Click **Submit Mod** in the Store, signed in with the GitHub account that owns the repository. Obsidian checks the repository, lists any problems, then opens a pull request to the Store Index for review. A pull request or an issue opened on the Store Index by hand works too.
+4. Click **Submit Mod** in the Store, signed in with a GitHub account that can push to the repository. Obsidian checks the repository, lists any problems, then adds the `obsidian-hd1-mod` topic to it. Adding the topic on GitHub by hand works too, and removing it withdraws a submission still waiting for review.
 
 The index is rebuilt every hour from the releases, so new releases show in the Store within the hour. Obsidian Verified is given by the Store Index to the GitHub accounts it trusts: the tag follows the account that owns the repository, never the authors manifests name.

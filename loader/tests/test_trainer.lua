@@ -118,7 +118,7 @@ test("the_menu_opens_on_every_page_with_the_key", function()
 	local menu = rawget(_G, "obsidian").menu
 	E.eq(menu.is_open(), true, "F6 opens it")
 	ui.frame()
-	for _, name in ipairs({ "Player", "Weapons", "Stratagems", "Vehicles", "Spawn", "Enemies", "Mission", "World", "Editor", "Console", "Changes" }) do
+	for _, name in ipairs({ "Player", "Gear", "Stratagems", "Spawn", "Enemies", "Mission", "World", "Editor", "Console", "Changes" }) do
 		E.eq(ui.shown(name), true, name)
 	end
 	E.eq(ui.shown("Progress"), false, "the save's values are out of its reach")
@@ -127,7 +127,7 @@ test("the_menu_opens_on_every_page_with_the_key", function()
 end)
 
 test("no_page_writes_the_players_progression", function()
-	for _, p in ipairs({ "ui", "player", "weapons", "stratagems", "vehicles", "bots", "spawn", "enemies", "mission", "world", "editor", "console", "changes" }) do
+	for _, p in ipairs({ "ui", "player", "gear", "stratagems", "bots", "spawn", "enemies", "mission", "world", "editor", "console", "changes" }) do
 		local src = assert(E.read("bundled/obsidian.trainer/pages/" .. p .. ".lua"))
 		for _, call in ipairs({ "progress%.", "api%.progress", "user_set", "SaveManager" }) do
 			E.eq(src:find(call) == nil, true, p .. " has " .. call)
@@ -275,8 +275,11 @@ test("the_new_pages_list_what_the_runtime_offers", function()
 	local seen = {}
 	walk_all(M, ui, seen, false)
 	local all = table.concat(seen, "\n")
-	for _, row in ipairs({ "root/Vehicles / Speed", "root/Spawn / Supply crates", "root/Spawn/Pickups / Jumppack", "root/Weapons/Backpack / Jumppack",
-		"root/Stratagems / Ignore no-stratagem zones", "root/Enemies / Spawn a wave", "root/Enemies/Spawn a wave / Wave scouts",
+	for _, row in ipairs({ "root/Gear / Speed", "root/Spawn / Supply crates", "root/Spawn/Pickups / Jumppack", "root/Gear/Backpack / Jumppack",
+		"root/Stratagems / Ignore no-stratagem zones", "root/Spawn / Spawn a wave", "root/Spawn/Spawn a wave / Wave scouts",
+		"root/Player / Auto-respawn", "root/Player / Infinite respawns (alone)", "root/Player/Immunities / Fire", "root/Player / Sprint speed",
+		"root/Gear / Extra perk", "root/Gear / Remove extra perks", "root/Enemies / Status at the cursor", "root/Spawn / Missile at the cursor",
+		"root/Spawn / Explode at the cursor",
 		"root/Mission / Protect convoys and escorts", "root/Mission / Proving grounds modifier", "root/Mission / Players here",
 		"root/Editor/Vehicles/Exosuit / Top speed", "root/Editor/Strikes/Airstrike / Bombs", "root/Editor/Mines/Minedrop / Mines per drop",
 		"root/Editor/Mines/Explosive mine / Arming delay", "root/Editor/Sentries/Turret / Detection radius", "root/Editor/Grenades/Frag / Fuse time",
@@ -304,10 +307,18 @@ test("every_new_row_changes_what_it_says", function()
 	E.eq(api.effects.get("mutator"), "super_boots")
 	E.eq(rows["Proving grounds modifier"].choices[2].label, "Super boots", "the game's name, or a readable form of it")
 	rows["Proving grounds modifier"].set(false)
+	E.eq(rows["Auto-respawn"], nil, "lives and respawns moved to the Player page")
+	page_of("player")(page)
 	rows["Auto-respawn"].set(true)
 	E.eq(api.effects.is_on("auto_respawn"), true)
 	E.eq(rows["Auto-respawn"].get(), true)
 	rows["Auto-respawn"].set(false)
+	rows["Immunities"](page)
+	rows["Fire"].set(true)
+	E.eq(api.effects.is_on("immune_fire"), true, "an immunity is the runtime's")
+	rows["Fire"].set(false)
+	E.eq(api.effects.is_on("immune_fire"), false)
+	page_of("mission")(page)
 	rows["Choose a mission"](page)
 	E.eq(rows["Look"].choices[1].label, "Random")
 	E.eq(rows["Look"].choices[5].label, "Bug world")
@@ -368,7 +379,7 @@ end)
 test("every_text_a_page_asks_for_exists", function()
 	local en = keys_of("en")
 	local files = { "main.lua" }
-	for _, p in ipairs({ "ui", "player", "weapons", "stratagems", "vehicles", "bots", "spawn", "enemies", "mission", "world", "editor", "console", "changes" }) do
+	for _, p in ipairs({ "ui", "player", "gear", "stratagems", "bots", "spawn", "enemies", "mission", "world", "editor", "console", "changes" }) do
 		files[#files + 1] = "pages/" .. p .. ".lua"
 	end
 	local checked = 0
@@ -544,7 +555,7 @@ test("spawning_stops_short_of_a_packed_map", function()
 	function page:number(label, opts) rows[label] = opts end
 	function page:toggle(label, opts) rows[label] = opts end
 	function page:choice(label, opts) rows[label] = opts end
-	e.loaded["obsidian/mods/obsidian.trainer/pages/enemies"](page)
+	e.loaded["obsidian/mods/obsidian.trainer/pages/spawn"](page)
 	rows[obsidian.text("spawn_faction", obsidian.text("faction_bugs"))](page)
 	rows[obsidian.text("spawn_amount")].set(30)
 	local name

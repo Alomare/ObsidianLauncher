@@ -2,7 +2,7 @@
 
 use obsidian_core::github::{self, Account, Client, DeviceCode, Message, OpenIssue, Poll, RepoInfo, Report, Templates};
 use obsidian_core::share::{self, Downloaded, SyncState};
-use obsidian_core::submit::{self, Checked};
+use obsidian_core::submit::{self, Checked, Pending};
 use obsidian_core::updates::GitHub;
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -170,16 +170,44 @@ pub async fn sync_download(ctx: State<'_, Ctx>) -> CmdResult<SyncDownloaded> {
 
 #[tauri::command]
 pub async fn submit_check(ctx: State<'_, Ctx>, repo: String) -> CmdResult<Checked> {
-    Ok(submit::check(&ctx.data, &Client::new(), &GitHub::default(), &repo)?)
+    Ok(submit::check(&ctx.data, &Client::new(), &GitHub::default(), &repo, false)?)
 }
 
-/// Checks again and, only with no problem left, opens the pull request.
+/// Checks again and, only with no problem left, adds the Store topic to the repository.
 #[tauri::command]
-pub async fn submit_send(ctx: State<'_, Ctx>, repo: String, note: String) -> CmdResult<String> {
+pub async fn submit_send(ctx: State<'_, Ctx>, repo: String) -> CmdResult<String> {
     let c = Client::new();
-    let checked = submit::check(&ctx.data, &c, &GitHub::default(), &repo)?;
+    let checked = submit::check(&ctx.data, &c, &GitHub::default(), &repo, false)?;
     if !checked.problems.is_empty() {
         return Err(obsidian_core::ObsidianError::GitHub("the repository doesn't pass the checks".into()).into());
     }
-    Ok(github::open_submission(&c, &checked.repo, &note)?)
+    Ok(submit::send(&c, &checked.repo)?)
+}
+
+/// Whether the signed-in player reviews Store submissions.
+#[tauri::command]
+pub async fn review_admin(ctx: State<'_, Ctx>) -> CmdResult<bool> {
+    let login = github::load(&ctx.data).map(|a| a.login).unwrap_or_default();
+    Ok(submit::is_admin(&Client::new(), &login)?)
+}
+
+#[tauri::command]
+pub async fn review_pending() -> CmdResult<Vec<Pending>> {
+    Ok(submit::pending(&Client::new())?)
+}
+
+#[tauri::command]
+pub async fn review_check(ctx: State<'_, Ctx>, repo: String) -> CmdResult<Checked> {
+    Ok(submit::check(&ctx.data, &Client::new(), &GitHub::default(), &repo, true)?)
+}
+
+/// Approves or blocks a submission. Only admins get this far; GitHub refuses anyone without write access.
+#[tauri::command]
+pub async fn review_decide(ctx: State<'_, Ctx>, id: u64, repo: String, approve: bool) -> CmdResult<()> {
+    let c = Client::new();
+    let login = github::load(&ctx.data).map(|a| a.login).unwrap_or_default();
+    if !submit::is_admin(&c, &login)? {
+        return Err(obsidian_core::ObsidianError::GitHub("only Store admins review submissions".into()).into());
+    }
+    Ok(submit::decide(&c, id, &repo, approve)?)
 }

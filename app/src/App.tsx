@@ -20,6 +20,8 @@ import { SettingsPage, type SettingsTab } from "./SettingsPage";
 import { AccountPage, type AccountTab } from "./account/AccountPage";
 import { startGitHub } from "./github";
 import { onPadAction, startPad } from "./pad/pad";
+import { installPan } from "./pan";
+import { onHandheld } from "./theme";
 import type { Tab } from "./nav";
 import { Notices } from "./NoticeList";
 import { asksBeforePlay, PlayPrompt } from "./PlayPrompt";
@@ -28,7 +30,7 @@ import { StorePage } from "./store/StorePage";
 import { loadSettings, updateSettings, useAppSettings } from "./settings";
 import { StatusBar } from "./StatusBar";
 import { Tooltip } from "./Tooltip";
-import { installUpdate, startupUpdate, useUpdates, versionOf } from "./updates";
+import { installs, installUpdate, startupUpdate, useUpdates, versionOf } from "./updates";
 import { DeployProgress } from "./DeployProgress";
 import { UpdateProgress } from "./UpdateProgress";
 
@@ -103,7 +105,7 @@ export default function App() {
   // The update checks run once per launch, as soon as the window knows whether it is a portable copy.
   useEffect(() => {
     if (!snap || !settings) return;
-    startupUpdate(settings.updates, snap.portable).then((a) => setAskUpdate(a === "ask"));
+    startupUpdate(settings.updates, !installs(snap)).then((a) => setAskUpdate(a === "ask"));
     const updatable = snap.mods.filter((m) => m.updatable).map((m) => m.id);
     if (updatable.length) checkModUpdates(updatable, new Map(snap.mods.map((m) => [m.id, pick(m.name, m.id)])), { startup: true });
   }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -113,6 +115,7 @@ export default function App() {
     loadSnapshot();
     startGitHub();
     startPad();
+    installPan(onHandheld);
     // The browser menu (Back, Reload, Inspect) has no place in the app; text fields keep theirs.
     const menu = (e: MouseEvent) => !(e.target as Element).closest?.("input, textarea") && e.preventDefault();
     document.addEventListener("contextmenu", menu);

@@ -408,6 +408,8 @@ pub struct SystemInfo {
     pub foreign: Vec<obsidian_core::deploy::ForeignPatch>,
     /// Where earlier removals of those patches left their copies.
     pub removed_patches: Option<PathBuf>,
+    /// The patches built beside the game and the limit; `None` with no game.
+    pub patch_cache: Option<obsidian_core::patch_cache::Usage>,
 }
 
 /// The folder that holds the logs of the game in `settings`.
@@ -422,9 +424,32 @@ pub fn system_info(ctx: State<'_, Ctx>) -> SystemInfo {
         .map(|p| Backup { name: p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default(), path: p })
         .collect();
     let settings = AppSettings::load(&ctx.data);
-    let foreign = find(&settings).and_then(|g| obsidian_core::deploy::foreign_files(&g, &ctx.data).ok()).unwrap_or_default();
+    let game = find(&settings);
+    let foreign = game.as_ref().and_then(|g| obsidian_core::deploy::foreign_files(g, &ctx.data).ok()).unwrap_or_default();
+    // The bytes in the game from the deploy record: a cleared cache no longer names those patches.
+    let patch_cache = game.as_ref().map(|g| obsidian_core::patch_cache::Usage {
+        deployed: obsidian_core::deploy::deployed_bytes(&ctx.data),
+        ..obsidian_core::patch_cache::usage(&g.root, &obsidian_core::deploy::deployed_contents(&ctx.data))
+    });
     let kept = ctx.data.join(REMOVED_PATCHES);
-    SystemInfo { data_dir: ctx.data.clone(), backups, logs_dir: logs_dir(&settings), foreign, removed_patches: kept.is_dir().then_some(kept), chosen_game_dir: settings.game_dir }
+    SystemInfo { data_dir: ctx.data.clone(), backups, logs_dir: logs_dir(&settings), foreign, removed_patches: kept.is_dir().then_some(kept), chosen_game_dir: settings.game_dir, patch_cache }
+}
+
+/// Sets how many bytes of built patches not in the game stay for later deploys, and lets go of what no
+/// longer fits.
+#[tauri::command]
+pub async fn set_patch_cache_keep(ctx: State<'_, Ctx>, bytes: u64) -> CmdResult<()> {
+    let _turn = ctx.turn();
+    obsidian_core::patch_cache::set_keep(&game_of(&ctx)?.root, bytes, &obsidian_core::deploy::deployed_contents(&ctx.data))?;
+    Ok(())
+}
+
+/// Empties the cache of built patches beside the game. The patches in the game stay.
+#[tauri::command]
+pub async fn clear_patch_cache(ctx: State<'_, Ctx>) -> CmdResult<()> {
+    let _turn = ctx.turn();
+    obsidian_core::patch_cache::clear(&game_of(&ctx)?.root)?;
+    Ok(())
 }
 
 /// The folder in the data folder that keeps the patches taken out with `remove_other_patches`.
@@ -510,12 +535,9 @@ fn open_external(app: &tauri::AppHandle, target: &str, path: bool) -> Result<(),
     #[cfg(target_os = "linux")]
     {
         let _ = (app, path);
-        let out = obsidian_core::host::command("xdg-open").arg(target).stdin(std::process::Stdio::null()).output().map_err(|e| format!("xdg-open: {e}"))?;
-        if out.status.success() {
-            return Ok(());
-        }
-        let detail = String::from_utf8_lossy(&out.stderr).trim().chars().take(300).collect::<String>();
-        Err(format!("xdg-open {target} failed ({}){}{detail}", out.status, if detail.is_empty() { "" } else { ": " }))
+        let mut cmd = obsidian_core::host::command("xdg-open");
+        cmd.arg(target);
+        obsidian_core::host::run_briefly(cmd, std::time::Duration::from_secs(3))
     }
     #[cfg(not(target_os = "linux"))]
     {
@@ -554,7 +576,7 @@ pub fn restart_app(app: tauri::AppHandle) {
         let env = app.env();
         if let Ok(exe) = tauri::process::current_binary(&env) {
             let args: Vec<_> = env.args_os.iter().skip(1).cloned().collect();
-            if obsidian_core::host::relaunch_after_exit(&exe, &args).is_ok() {
+            if obsidian_core::host::relaunch_after_exit(&exe, &args, &[]).is_ok() {
                 app.exit(0);
                 return;
             }
@@ -880,10 +902,28 @@ pub async fn play(ctx: State<'_, Ctx>, app: tauri::AppHandle) -> CmdResult<Snaps
         obsidian_core::saves::prepare_play(&ctx.data, g, obsidian_core::game::is_running)?;
         Ok(())
     };
-    play_with(game.as_ref(), prepare, || {
-        open_external(&app, STEAM_LAUNCH, false).map_err(|message| CmdError { code: "Launch".into(), message })
-    })?;
+    play_with(game.as_ref(), prepare, || launch_steam(&app))?;
     fresh(&ctx)
+}
+
+/// Starts the game through Steam. On Linux steam:// links go to Steam itself where xdg-open would hand
+/// them to a browser (issue #3).
+fn launch_steam(app: &tauri::AppHandle) -> CmdResult<()> {
+    let failed = |message: String| CmdError { code: "Launch".into(), message };
+    #[cfg(target_os = "linux")]
+    {
+        use obsidian_core::host::{SteamLaunch, steam_launch_here};
+        match steam_launch_here() {
+            SteamLaunch::Steam(steam) => {
+                let mut cmd = obsidian_core::host::command(steam);
+                cmd.arg(STEAM_LAUNCH);
+                return obsidian_core::host::run_briefly(cmd, std::time::Duration::from_secs(5)).map_err(failed);
+            }
+            SteamLaunch::NoHandler => return Err(CmdError { code: "SteamLink".into(), message: String::new() }),
+            SteamLaunch::XdgOpen => {}
+        }
+    }
+    open_external(app, STEAM_LAUNCH, false).map_err(failed)
 }
 
 pub(crate) fn saves_of(ctx: &Ctx) -> CmdResult<obsidian_core::saves::Saves> {

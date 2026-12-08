@@ -33,6 +33,7 @@ pub mod option_layout;
 pub mod options;
 pub mod overlay;
 pub mod parts;
+pub mod patch_cache;
 pub mod paths;
 pub mod profile_zip;
 pub mod profiles;

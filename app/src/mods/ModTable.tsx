@@ -14,6 +14,8 @@ import { unmet } from "./deps";
 import { go } from "../nav";
 import { language, t, tn } from "../i18n";
 import { Thumb } from "../Thumb";
+import { HOLD_MS, isPan } from "../pan";
+import { onHandheld } from "../theme";
 import { offered } from "./modUpdates";
 import type { ConflictRow, ImageRef, ModRow } from "../types";
 import { conflictsByMod } from "./conflicts";
@@ -48,7 +50,7 @@ type Props = {
   onUpdate: (id: string) => void;
 };
 
-type Drag = { key: string; folder: string | null; ids: string[]; x0: number; y0: number; moved: boolean; gap: number; onto: string | null; fixed: boolean };
+type Drag = { key: string; folder: string | null; ids: string[]; x0: number; y0: number; t0: number; moved: boolean; gap: number; onto: string | null; fixed: boolean };
 type Shown = { key: string; el: HTMLElement; line: Line };
 type Marker = { y: number; color: string | null; onto: string | null; x: number; py: number; label: string };
 const THRESHOLD_PX = 5;
@@ -114,7 +116,7 @@ const ModLine = memo(function ModLine({ id, folder, color, name, version, update
   const image: ImageRef | null = useMemo(() => (imagePath ? { path: imagePath, v: imageV } : null), [imagePath, imageV]);
   const cls = ["tr", folder && "in", fixed && "pinned", selected && "sel", checked && "checked", lifted && "lifted", leaving && "leaving"].filter(Boolean).join(" ");
   return (
-    <div data-key={id} role="row" tabIndex={0} className={cls} aria-selected={selected} style={color ? ({ "--fc": color } as CSSProperties) : undefined}
+    <div data-key={id} data-hold-drag role="row" tabIndex={0} className={cls} aria-selected={selected} style={color ? ({ "--fc": color } as CSSProperties) : undefined}
       onPointerDown={(e) => h.current.down(e, line)} onPointerMove={(e) => h.current.move(e)} onPointerUp={(e) => h.current.up(e)} onPointerCancel={(e) => h.current.up(e)}
       onKeyDown={(e) => h.current.key(e, line)} onContextMenu={(e) => h.current.menu(e, { kind: "mod", id })}>
       <Check state={checked} label={name} onChange={(v, shift) => h.current.check(id, v, shift)} />
@@ -294,12 +296,17 @@ export function ModTable({ tree: saved, rows, byId, order, names, conflicts, sel
     const ids = line.kind === "folder" ? [] : (checked.has(line.id) ? order.filter((id) => checked.has(id)) : [line.id]).filter((id) => !tree || !pinned(tree, id));
     // Locked folders and the mods in them stay put; a click still opens or folds them.
     const fixed = line.kind === "folder" ? line.folder.locked : !ids.length;
-    drag.current = { key: keyOf(line), folder: line.kind === "folder" ? line.folder.id : null, ids, x0: e.clientX, y0: e.clientY, moved: false, gap: -1, onto: null, fixed };
+    drag.current = { key: keyOf(line), folder: line.kind === "folder" ? line.folder.id : null, ids, x0: e.clientX, y0: e.clientY, t0: e.timeStamp, moved: false, gap: -1, onto: null, fixed };
     e.currentTarget.setPointerCapture(e.pointerId);
   };
   const move = (e: PointerEvent<HTMLDivElement>) => {
     const d = drag.current;
     if (!d || !tree || d.fixed) return;
+    // On a handheld a swipe scrolls the list (pan.ts): only a press held still first moves rows.
+    if (!d.moved && onHandheld() && e.timeStamp - d.t0 < HOLD_MS) {
+      if (isPan(e.clientX - d.x0, e.clientY - d.y0, e.timeStamp - d.t0, true)) drag.current = null;
+      return;
+    }
     if (!d.moved && Math.abs(e.clientY - d.y0) < THRESHOLD_PX) return;
     d.moved = true;
     // Near the top or bottom edge the list scrolls.
@@ -429,7 +436,7 @@ export function ModTable({ tree: saved, rows, byId, order, names, conflicts, sel
             const ups = f.collapsed ? ids.filter((id) => { const m = byId.get(id); return m && offered(updates, m); }).length : 0;
             const cls =["tr", "fr", f.collapsed && "closed", f.locked && "locked", marker?.onto === f.id && !f.locked && "onto", draggingKeys.has(keyOf(line)) && "lifted"].filter(Boolean).join(" ");
             return (
-              <div key={keyOf(line)} data-key={keyOf(line)} role="row" tabIndex={0} className={cls} style={{ "--fc": f.color } as CSSProperties} aria-expanded={!f.collapsed}
+              <div key={keyOf(line)} data-key={keyOf(line)} data-hold-drag role="row" tabIndex={0} className={cls} style={{ "--fc": f.color } as CSSProperties} aria-expanded={!f.collapsed}
                 onPointerDown={(e) => down(e, line)} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onKeyDown={(e) => key(e, line)} onContextMenu={(e) => menu(e, { kind: "folder", id: f.id })}>
                 {ids.length ? <Check state={state} label={f.name} onChange={(v) => onCheck(ids, v)} /> : <span />}
                 <span className="fr-chev"><ChevronIcon /></span>

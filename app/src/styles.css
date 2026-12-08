@@ -201,12 +201,12 @@ button.nav-warn:hover { filter: brightness(1.2); text-decoration: underline; tex
 .tip-layer { position: fixed; inset: 0; z-index: 100; pointer-events: none; }
 
 /* Notices */
-.notices { position: fixed; right: 0.9rem; bottom: 2.4rem; display: flex; flex-direction: column; gap: 0.5rem; z-index: 50; max-width: 28rem; }
+.notices { position: fixed; right: 0.9rem; bottom: 2.4rem; display: flex; flex-direction: column; gap: 0.5rem; z-index: 50; max-width: min(28rem, calc(100vw - 1.8rem)); }
 /* WebKitGTK paints the shadow of an empty fixed box as a black square at the top left corner. */
 .notices:empty { filter: none; }
 .notice { display: flex; align-items: center; gap: 0.7rem; padding: 0.5rem 0.75rem; background: linear-gradient(160deg, var(--n1), var(--n2)); border-left: 3px solid var(--gold); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3); font-size: var(--fs-md); animation: rise var(--pop) ease-out; }
 .notice.error { border-left-color: var(--warn); }
-.notice span { flex: 1; }
+.notice span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 @keyframes rise { from { transform: translateY(0.5rem); opacity: 0; } }
 @keyframes sink { to { transform: translateY(0.5rem); opacity: 0; } }
 @keyframes fade-out { to { opacity: 0; } }
@@ -787,6 +787,7 @@ button.link.small { font-size: var(--fs-sm); margin-top: 0.45rem; }
 .set-rows .pt-row > .set-row-ctl { display: flex; justify-content: flex-end; align-items: center; }
 .set-row-ctl > .seg { min-width: 16rem; }
 .set-row-ctl > .select .select-btn { min-width: 16rem; }
+.set-row-ctl > .select .select-value { flex: 1; }
 .set-data { align-items: center; }
 .set-data > svg { flex: none; width: 1.3rem; height: 1.3rem; color: var(--mu); }
 .set-data .game-text .mono { overflow-wrap: anywhere; }
@@ -1565,7 +1566,7 @@ button.bare.image-view-x:hover { color: #fff; background: rgba(255, 255, 255, 0.
 .cmd-next-war.on { background: var(--gold); color: var(--on); }
 .cmd-stage { position: relative; flex: 1; min-height: 0; background: #0d0f12; }
 .cmd-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
-.cmd-wait { height: 100%; display: flex; align-items: center; justify-content: center; color: var(--mu); letter-spacing: 0.08em; }
+.cmd-wait { height: 100%; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 12px; color: var(--mu); letter-spacing: 0.08em; }
 
 /* The page before the package is installed. */
 .cmd-intro { flex: 1; overflow: auto; padding: 2.4rem clamp(1rem, 4vw, 3.5rem) 2rem;
@@ -1663,7 +1664,7 @@ button.bare.image-view-x:hover { color: #fff; background: rgba(255, 255, 255, 0.
 /* Hybrid Scopes: split corner to corner, the primary scope at the top left and the secondary at the bottom right. */
 .store-scope.to-client { --sc2: var(--client); }
 .store-scope.to-session { --sc2: var(--session); }
-.store-scope.split::before { background: linear-gradient(to bottom right, var(--scb) calc(50% - 0.5px), var(--sc2) calc(50% + 0.5px)); }
+.store-scope.dual::before { background: linear-gradient(to bottom right, var(--scb) calc(50% - 0.5px), var(--sc2) calc(50% + 0.5px)); }
 .store-tag.early { background: var(--s1); color: var(--goldtx); box-shadow: inset 0 0 0 1px var(--gold); }
 /* Installed or Update: a corner over the top right of a card. */
 /* The triangle is a gradient rather than a clip, so the soft shadow under it shows. */

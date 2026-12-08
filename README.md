@@ -79,7 +79,7 @@ English, Portuguese (Brazil), Russian and Simplified Chinese, for the window, th
 
 ## How It Works
 
-- Next to each content bundle, the game also loads patch files. Obsidian reads every enabled mod, finds what each one really changes, and writes one patch per bundle, so two mods only clash when they change the same resource.
+- Next to each content bundle, the game also loads patch files. Obsidian reads every enabled mod, finds what each one really changes, and writes the patches of each mod, so two mods only clash when they change the same resource. Patches built before are linked back in instead of written again.
 - Game files are never edited. **Purge** deletes the patches, and the install is byte for byte vanilla again.
 - Mods that run code start through Obsidian Loader, a small script added to the game at every deploy.
 - Every mod has a scope. Client mods change only what you see, hear or press, and run in any lobby. Session mods can change the shared game, so they run alone, or in a lobby where every other player has agreed to them. Expansions add content that stands apart from the normal game, such as a new mode, and run as client mods until the host starts that content with every player in the lobby running the same expansion. Mods that don't say, such as older imported ones, run as client mods.
@@ -114,6 +114,8 @@ Linux support is new and still being tested, on desktop distributions and on Ste
 |---|---|
 | `Obsidian.Launcher_<version>_amd64.AppImage` | Runs on any distribution and on SteamOS (in Desktop Mode). Allow it to run as a program (`chmod +x`, or the Permissions tab of the file properties) and start it. New versions install from inside the app, as with the Windows installer. |
 | `Obsidian.Launcher_<version>_amd64.deb` | For Ubuntu, Linux Mint, Pop!_OS and Debian: `sudo apt install ./Obsidian.Launcher_<version>_amd64.deb`. New versions install from inside the app, which may ask for the system password. |
+| `Obsidian.Launcher_<version>_aarch64.AppImage` | The same AppImage for ARM64 devices: DroidDeck handhelds and phones, Asahi Linux, ARM laptops. On DroidDeck, add it from **Desktop** > **Add app**; DroidDeck then installs new versions. |
+| `Obsidian.Launcher_<version>_arm64.deb` | The same package for ARM64 devices running Ubuntu or Debian. |
 
 On Ubuntu 24.04 and later, the AppImage needs FUSE 2 first: `sudo apt install libfuse2t64`.
 

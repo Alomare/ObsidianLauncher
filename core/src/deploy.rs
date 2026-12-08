@@ -11,6 +11,7 @@ use crate::compose::{Composition, Conflict};
 use crate::game::GameInstall;
 use crate::gate::{GateReport, KNOWN_BUILDS, KnownBuild, check_build_cached, sha256_file};
 use crate::library::{Library, Profile};
+use crate::patch_cache::PatchCache;
 use crate::paths::{beside, rename_retrying, write_atomic};
 use crate::{ObsidianError, Result, loader, settings};
 
@@ -43,7 +44,7 @@ pub struct FileStamp {
     pub modified: u128,
 }
 
-fn stamp_of(path: &Path) -> Option<FileStamp> {
+pub(crate) fn stamp_of(path: &Path) -> Option<FileStamp> {
     let meta = std::fs::metadata(path).ok()?;
     let modified = meta.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?.as_nanos();
     Some(FileStamp { len: meta.len(), modified })
@@ -75,11 +76,10 @@ fn patch_digest(build: &str, props: &[u8; 256], planned: &[crate::compose::Plann
     crate::hash::hex(&h.finalize())
 }
 
-/// The resources of one patch with their files read (`compose::loaded`), on every core: hashing
+/// The resources of one patch with their files read (`compose::loaded`), on `threads` threads: hashing
 /// what is read takes as long as reading it.
-fn read_all(planned: &[crate::compose::Planned]) -> Result<Vec<crate::compose::Planned>> {
-    let cores = std::thread::available_parallelism().map_or(1, |n| n.get());
-    let per = planned.len().div_ceil(cores).max(1);
+fn read_all(planned: &[crate::compose::Planned], threads: usize) -> Result<Vec<crate::compose::Planned>> {
+    let per = planned.len().div_ceil(threads.max(1)).max(1);
     std::thread::scope(|s| {
         let running: Vec<_> = planned.chunks(per).map(|group| s.spawn(move || group.iter().cloned().map(crate::compose::loaded).collect::<Result<Vec<_>>>())).collect();
         let mut out = Vec::with_capacity(planned.len());
@@ -178,7 +178,8 @@ pub struct DeployProgress {
     pub stage: &'static str,
 }
 
-/// Sends progress, leaving out a report the same as the last one: a patch writes many blocks.
+/// Sends progress, leaving out a report the same as the last one: a patch writes many blocks. The
+/// percent never goes back, as several patches are written at once and each reports its own part.
 struct Reporter<'a> {
     sink: Option<&'a (dyn Fn(&DeployProgress) + Sync)>,
     last: std::sync::Mutex<Option<DeployProgress>>,
@@ -187,8 +188,9 @@ struct Reporter<'a> {
 impl Reporter<'_> {
     fn send(&self, part: f32, stage: &'static str, mod_name: Option<String>) {
         let Some(sink) = self.sink else { return };
-        let now = DeployProgress { percent: (part.clamp(0.0, 1.0) * 100.0) as u32, mod_name, stage };
         let mut last = self.last.lock().unwrap_or_else(|p| p.into_inner());
+        let percent = ((part.clamp(0.0, 1.0) * 100.0) as u32).max(last.as_ref().map_or(0, |l| l.percent));
+        let now = DeployProgress { percent, mod_name, stage };
         if last.as_ref() != Some(&now) {
             sink(&now);
             *last = Some(now);
@@ -354,6 +356,16 @@ fn remove_all<'a>(paths: impl Iterator<Item = &'a PathBuf>) {
     for p in paths {
         let _ = std::fs::remove_file(p);
     }
+}
+
+/// Bytes of the patches (and their `.stream` files) the last deploy put in the game.
+pub fn deployed_bytes(data_dir: &Path) -> u64 {
+    load_state(data_dir).ok().flatten().map_or(0, |s| s.files.iter().filter_map(|f| f.stamp.map(|st| st.len)).sum())
+}
+
+/// The contents of the patches the last deploy put in the game, as the patch cache names them.
+pub fn deployed_contents(data_dir: &Path) -> std::collections::BTreeSet<String> {
+    load_state(data_dir).ok().flatten().map(|s| s.files.into_iter().filter_map(|f| f.content).collect()).unwrap_or_default()
 }
 
 pub fn load_state(data_dir: &Path) -> Result<Option<DeployState>> {
@@ -589,46 +601,30 @@ pub fn deploy(game: &GameInstall, data_dir: &Path, opts: &DeployOptions) -> Resu
         }
     }
     let foreign = foreign_patches(&contents, previous.as_ref(), &changed)?;
-    let mut plan_slots = Vec::new();
+    let plan_layers = layers(plan.bundles.clone(), &plan.mods);
+    let mut targets: Vec<Target> = Vec::new();
     for bundle in plan.bundles.keys() {
         let base = contents.join(bundle);
         if !base.is_file() {
             return Err(ObsidianError::UnknownBundle(bundle.clone()));
         }
         let taken: Vec<u32> = foreign.iter().filter(|(b, _, _)| b == bundle).map(|(_, n, _)| *n).collect();
-        let mut slot = 0;
-        while taken.contains(&slot) {
-            slot += 1;
-        }
-        // The game reads patches from 0 up and stops at a missing number: Obsidian's fills one hole, and
-        // a hole left after that hides what is above it. A patch dropped in by hand above Obsidian's,
-        // as some mods' readmes say to do, stays there and wins over Obsidian's.
-        let last = taken.iter().copied().max().unwrap_or(0);
-        if let Some(missing) = (0..=last).find(|n| !taken.contains(n) && *n != slot) {
+        let mine: Vec<&Layer> = plan_layers.iter().filter(|l| &l.bundle == bundle).collect();
+        // Obsidian's patches take the lowest numbers other tools left free. The game reads patches from 0
+        // up and stops at a missing number, so a hole left after that hides what is above it. A patch
+        // dropped in by hand above Obsidian's, as some mods' readmes say to do, keeps its number.
+        let slots: Vec<u32> = (0u32..).filter(|n| !taken.contains(n)).take(mine.len()).collect();
+        let top = taken.iter().chain(&slots).copied().max().unwrap_or(0);
+        if let Some(missing) = (0..=top).find(|n| !taken.contains(n) && !slots.contains(n)) {
             return Err(ObsidianError::ForeignPatchGap { bundle: bundle.clone(), missing });
         }
         let props = bundle::read_props(&base)?;
-        plan_slots.push((bundle.clone(), props, contents.join(format!("{bundle}.patch_{slot}"))));
-    }
-    // A patch of the last deploy stays where it is when it would come out the same: the same slot, the
-    // same resources from the same owners, and the file as written. With a big texture mod on, a change
-    // to a small mod then writes only the patches of that mod.
-    let mut kept: BTreeMap<String, Vec<DeployedFile>> = BTreeMap::new();
-    let prev_files: Vec<&DeployedFile> = previous.as_ref().filter(|p| !p.incomplete).map(|p| p.files.iter().collect()).unwrap_or_default();
-    for (bundle, props, target) in &plan_slots {
-        let want = patch_digest(&build, props, &plan.bundles[bundle]);
-        let same_place = |f: &&&DeployedFile, place: &Path| here(&contents, f).file_name().map(|n| n.to_ascii_lowercase()) == place.file_name().map(|n| n.to_ascii_lowercase());
-        let Some(patch) = prev_files.iter().find(|f| same_place(f, target)) else { continue };
-        if patch.content.as_deref() != Some(want.as_str()) || changed.contains(&here(&contents, patch)) || !here(&contents, patch).is_file() {
-            continue;
+        for (layer, slot) in mine.into_iter().zip(slots) {
+            let want = patch_digest(&build, &props, &layer.planned);
+            targets.push(Target { bundle: bundle.clone(), key: layer.key.clone(), props, path: contents.join(format!("{bundle}.patch_{slot}")), want });
         }
-        let stream_place = beside(target, "stream");
-        let stream = prev_files.iter().find(|f| same_place(f, &stream_place));
-        if stream.is_some_and(|f| changed.contains(&here(&contents, f)) || !here(&contents, f).is_file()) {
-            continue;
-        }
-        kept.insert(bundle.clone(), std::iter::once(*patch).chain(stream.copied()).cloned().collect());
     }
+    drop(plan_layers);
     let on_mod = |i: usize, total: usize, m: &crate::manifest::Manifest| {
         report.send(READING_END * i as f32 / total.max(1) as f32, "resources", display_of(&m.name));
     };
@@ -641,118 +637,177 @@ pub fn deploy(game: &GameInstall, data_dir: &Path, opts: &DeployOptions) -> Resu
     if let Some(built) = loader_planned {
         add_loader(&mut comp, built);
     }
-    // The files may have changed since the plan: a kept patch whose resources now differ is written.
-    kept.retain(|bundle, _| {
-        let props = &plan_slots.iter().find(|(b, _, _)| b == bundle).expect("a kept patch has a slot").1;
-        comp.bundles.get(bundle).is_some_and(|p| patch_digest(&build, props, p) == patch_digest(&build, props, &plan.bundles[bundle]))
-    });
-    // A mod changed between the plan and now: the slots were planned for other bundles.
-    if !comp.bundles.keys().eq(plan.bundles.keys()) {
+    let bundles_now: Vec<String> = comp.bundles.keys().cloned().collect();
+    let comp_layers = layers(std::mem::take(&mut comp.bundles), &comp.mods);
+    // A mod changed between the plan and now: the slots were planned for other patches.
+    if comp_layers.len() != targets.len() || comp_layers.iter().zip(&targets).any(|(l, t)| l.bundle != t.bundle || l.key != t.key) {
         return Err(ObsidianError::DeployFailed("the mods changed while the deploy read them; deploy again".to_string()));
     }
+    // The files may have changed since the plan too.
+    for (t, l) in targets.iter_mut().zip(&comp_layers) {
+        t.want = patch_digest(&build, &t.props, &l.planned);
+    }
+
+    // A patch of the last deploy stays where it is when it would come out the same: the same slot, the
+    // same resources from the same owners, and the file as written. Each mod has patches of its own, so a
+    // change to one mod writes only that mod's patches, and the patches of the others stay.
+    let prev_files: Vec<&DeployedFile> = previous.as_ref().filter(|p| !p.incomplete).map(|p| p.files.iter().collect()).unwrap_or_default();
+    let same_place = |f: &DeployedFile, place: &Path| here(&contents, f).file_name().map(|n| n.to_ascii_lowercase()) == place.file_name().map(|n| n.to_ascii_lowercase());
+    let kept_of = |t: &Target| -> Option<Vec<DeployedFile>> {
+        let patch = prev_files.iter().find(|f| same_place(f, &t.path))?;
+        if patch.content.as_deref() != Some(t.want.as_str()) || changed.contains(&here(&contents, patch)) || !here(&contents, patch).is_file() {
+            return None;
+        }
+        let stream_place = beside(&t.path, "stream");
+        let stream = prev_files.iter().find(|f| same_place(f, &stream_place));
+        if stream.is_some_and(|f| changed.contains(&here(&contents, f)) || !here(&contents, f).is_file()) {
+            return None;
+        }
+        Some(std::iter::once(*patch).chain(stream.copied()).cloned().collect())
+    };
+    // Any other patch built before comes from the cache beside the game, linked in instead of written.
+    let cache = {
+        let _t = crate::timing::span("deploy: open cache");
+        PatchCache::open(&game.root, &contents)
+    };
+    let mut sources: Vec<Source> = targets
+        .iter()
+        .map(|t| match kept_of(t) {
+            Some(k) => Source::Kept(k),
+            None => cache.as_ref().and_then(|c| c.get(&t.want)).map_or(Source::Build, Source::Cached),
+        })
+        .collect();
     let settings = loader::settings_for(&lib, &profile)?;
     let digest = settings_digest(&settings);
     let settings_changed = previous.as_ref().is_none_or(|p| p.settings.as_deref() != Some(digest.as_str()));
     // Up to here nothing was written anywhere. From here until the swap, the only files written are the
-    // new patches as temporary files beside the game's, and a cancel or a failure removes them.
+    // new patches as temporary files beside the game's (and patches in the cache), and a cancel or a
+    // failure removes the ones beside the game.
     opts.go_on()?;
 
-    let mut temps = Vec::new();
-    // The SHA-256 of each file in `temps`, taken as it was written.
-    let mut hashes: Vec<String> = Vec::new();
-    // What each new patch holds, by its final place: its digest, and the bytes of each owner.
-    let mut contents_of: BTreeMap<PathBuf, (String, BTreeMap<String, u64>)> = BTreeMap::new();
+    let made: std::sync::Mutex<Vec<PathBuf>> = Default::default();
+    let fail = |e: ObsidianError| -> ObsidianError {
+        remove_all(made.lock().unwrap_or_else(|p| p.into_inner()).iter());
+        if opts.cancelled() { ObsidianError::Cancelled } else { e }
+    };
+    let mut new_files: Vec<Vec<NewFile>> = targets.iter().map(|_| Vec::new()).collect();
+    {
+        let _t = crate::timing::span("deploy: link from cache");
+        for (i, t) in targets.iter().enumerate() {
+            let Source::Cached(entry) = &sources[i] else { continue };
+            let cache = cache.as_ref().expect("a cached patch has a cache");
+            let (tmp, stream_target) = (beside(&t.path, TMP), beside(&t.path, "stream"));
+            let stream_tmp = beside(&stream_target, TMP);
+            made.lock().unwrap().extend([tmp.clone(), stream_tmp.clone()]);
+            if cache.link(&t.want, entry, &tmp, &stream_tmp).is_err() {
+                // Built again below instead.
+                let _ = std::fs::remove_file(&tmp);
+                let _ = std::fs::remove_file(&stream_tmp);
+                sources[i] = Source::Build;
+                continue;
+            }
+            new_files[i].push(NewFile { tmp, target: t.path.clone(), sha256: entry.sha256.clone(), content: Some(t.want.clone()), sizes: entry.sizes.clone() });
+            if let Some((sha, _)) = &entry.stream {
+                new_files[i].push(NewFile { tmp: stream_tmp, target: stream_target, sha256: sha.clone(), content: None, sizes: BTreeMap::new() });
+            }
+        }
+    }
+    // Patches that come out the same in several bundles (a mod that puts the same resources in bundles
+    // with the same properties, as texture mods do) are built once: the others are second names of it.
+    let mut twin_of: BTreeMap<usize, usize> = BTreeMap::new();
+    {
+        let mut first: std::collections::HashMap<&str, usize> = std::collections::HashMap::new();
+        for (i, t) in targets.iter().enumerate().filter(|(i, _)| matches!(sources[*i], Source::Build)) {
+            match first.get(t.want.as_str()) {
+                Some(&j) => {
+                    twin_of.insert(i, j);
+                }
+                None => {
+                    first.insert(&t.want, i);
+                }
+            }
+        }
+    }
+    let mut work: Vec<(usize, Vec<crate::compose::Planned>)> = comp_layers
+        .into_iter()
+        .enumerate()
+        .filter(|(i, _)| matches!(sources[*i], Source::Build) && !twin_of.contains_key(i))
+        .map(|(i, l)| (i, l.planned))
+        .collect();
+    // Taken from the end: the first target first.
+    work.reverse();
+    let count = work.len().max(1) as f32;
+    let workers = WRITERS.min(work.len()).max(1);
+    let cores = std::thread::available_parallelism().map_or(1, |n| n.get());
+    let writer = Writer {
+        contents: &contents,
+        build: &build,
+        cache: cache.as_ref(),
+        opts,
+        report: &report,
+        mods: &comp.mods,
+        readers: (cores / workers).max(1),
+        made: &made,
+        done: &Default::default(),
+        count,
+    };
+    let queue = std::sync::Mutex::new(work);
+    let built: std::sync::Mutex<Vec<(usize, Vec<NewFile>)>> = Default::default();
+    let failed: std::sync::Mutex<Option<ObsidianError>> = Default::default();
+    {
+        let _t = crate::timing::span("deploy: write patches");
+        std::thread::scope(|s| {
+            for _ in 0..workers {
+                s.spawn(|| loop {
+                    if opts.cancelled() || failed.lock().unwrap_or_else(|p| p.into_inner()).is_some() {
+                        break;
+                    }
+                    let Some((i, planned)) = queue.lock().unwrap_or_else(|p| p.into_inner()).pop() else { break };
+                    match writer.write(&targets[i], planned) {
+                        Ok(files) => built.lock().unwrap_or_else(|p| p.into_inner()).push((i, files)),
+                        Err(e) => {
+                            failed.lock().unwrap_or_else(|p| p.into_inner()).get_or_insert(e);
+                            break;
+                        }
+                    }
+                });
+            }
+        });
+    }
+    if let Some(e) = failed.into_inner().unwrap_or_else(|p| p.into_inner()) {
+        return Err(fail(e));
+    }
+    if opts.cancelled() {
+        return Err(fail(ObsidianError::Cancelled));
+    }
+    for (i, files) in built.into_inner().unwrap_or_else(|p| p.into_inner()) {
+        new_files[i] = files;
+    }
+    for (&i, &j) in &twin_of {
+        match twin_files(&new_files[j], &targets[j].path, &targets[i].path, &made) {
+            Ok(files) => new_files[i] = files,
+            Err(e) => return Err(fail(e)),
+        }
+    }
     let mut sizes: BTreeMap<String, u64> = BTreeMap::new();
     let mut kept_files: Vec<DeployedFile> = Vec::new();
-    let to_write: Vec<_> = plan_slots.iter().filter(|(b, _, _)| !kept.contains_key(b)).collect();
-    let count = to_write.len().max(1) as f32;
-    let name_of = |owner: &str| comp.mods.iter().find(|m| m.manifest.id == owner).and_then(|m| display_of(&m.manifest.name));
-    for files in kept.values() {
-        for f in files {
-            for (owner, n) in &f.sizes {
+    for (i, source) in sources.iter().enumerate() {
+        if let Source::Kept(files) = source {
+            kept_files.extend(files.iter().cloned());
+            for (owner, n) in files.iter().flat_map(|f| &f.sizes) {
                 *sizes.entry(owner.clone()).or_default() += n;
             }
         }
-        kept_files.extend(files.iter().cloned());
-    }
-    for (i, (bundle, props, target)) in to_write.iter().enumerate() {
-        if opts.cancelled() {
-            remove_all(temps.iter().map(|(t, _)| t));
-            return Err(ObsidianError::Cancelled);
-        }
-        let planned = &comp.bundles[bundle];
-        let banks = planned.iter().filter(|p| p.recipe.is_some()).count();
-        // Rebuilding the banks of a bundle takes about as long as writing the patch.
-        let writing_from = if banks > 0 { 0.5 } else { 0.0 };
-        let share = |part: f32| SCRIPTS_END + (1.0 - SCRIPTS_END) * (i as f32 + part.min(1.0)) / count;
-        // A patch holding one mod's files is that mod's; a shared one is nobody's in particular.
-        let owner = planned.first().filter(|f| planned.iter().all(|p| p.owner == f.owner)).and_then(|f| name_of(&f.owner));
-        report.send(share(0.0), if banks > 0 { "sound banks" } else { "writing patches" }, if banks > 0 { None } else { owner.clone() });
-        let mut rebuilt_banks = 0;
-        let mut owners: BTreeMap<String, u64> = BTreeMap::new();
-        // Sound banks are rebuilt here, one bundle at a time, as a big one can pass a gigabyte.
-        let read = {
-            let _t = crate::timing::span(format!("deploy: read {bundle}"));
-            read_all(planned)
-        };
-        let built = read.and_then(|planned| {
-            planned
-                .into_iter()
-                .map(|p| {
-                    opts.go_on()?;
-                    if p.recipe.is_some() {
-                        report.send(share(writing_from * rebuilt_banks as f32 / banks as f32), "sound banks", name_of(&p.owner));
-                        rebuilt_banks += 1;
-                    }
-                    let p = crate::compose::rebuilt(&contents, bundle, p)?;
-                    *owners.entry(p.owner.clone()).or_default() += planned_bytes(&p);
-                    Ok(p)
-                })
-                .collect::<Result<Vec<_>>>()
-        });
-        let planned = match built {
-            Ok(built) => built,
-            Err(e) => {
-                remove_all(temps.iter().map(|(t, _)| t));
-                return Err(e);
-            }
-        };
-        for (owner, n) in &owners {
+        for (owner, n) in new_files[i].iter().flat_map(|f| &f.sizes) {
             *sizes.entry(owner.clone()).or_default() += n;
         }
-        // From the digests of what was read, which are what the patch holds.
-        let content = patch_digest(&build, props, &planned);
-        contents_of.insert(target.clone(), (content, owners));
-        let (b, stream) = patch_of(*props, planned);
-        let tmp = target.with_extension(format!("{}.{TMP}", target.extension().unwrap().to_string_lossy()));
-        temps.push((tmp.clone(), target.clone()));
-        let _t = crate::timing::span(format!("deploy: write {bundle}"));
-        let mut written = bundle::write_file_with(&tmp, &b, &mut |part| {
-            report.send(share(writing_from + (1.0 - writing_from) * part), "writing patches", owner.clone());
-            !opts.cancelled()
-        })
-        .map(|sha| hashes.push(sha));
-        if written.is_ok() && !stream.is_empty() {
-            // The engine reads a patch's streamed bytes from `<patch>.stream`, as it does for a bundle.
-            let target = beside(target, "stream");
-            let tmp = beside(&target, TMP);
-            temps.push((tmp.clone(), target));
-            hashes.push(crate::hash::hex(&<sha2::Sha256 as sha2::Digest>::digest(&stream)));
-            written = std::fs::write(&tmp, &stream).map_err(Into::into);
-        }
-        if let Err(e) = written {
-            remove_all(temps.iter().map(|(t, _)| t));
-            return Err(e);
-        }
     }
-    let mut files: Vec<DeployedFile> = hashes
+    let new_files: Vec<NewFile> = new_files.into_iter().flatten().collect();
+    let temps: Vec<(PathBuf, PathBuf)> = new_files.iter().map(|f| (f.tmp.clone(), f.target.clone())).collect();
+    let mut files: Vec<DeployedFile> = new_files
         .into_iter()
-        .zip(&temps)
-        .map(|(sha256, (tmp, p))| {
-            let (content, sizes) = contents_of.get(p).cloned().map_or((None, BTreeMap::new()), |(c, s)| (Some(c), s));
-            // The rename that puts the file in place keeps its time and size.
-            DeployedFile { path: p.clone(), sha256, content, sizes, stamp: stamp_of(tmp) }
-        })
+        // The rename that puts the file in place keeps its time and size.
+        .map(|f| DeployedFile { stamp: stamp_of(&f.tmp), path: f.target, sha256: f.sha256, content: f.content, sizes: f.sizes })
         .collect();
     files.extend(kept_files.iter().map(|f| DeployedFile { path: here(&contents, f), ..f.clone() }));
     files.sort_by(|a, b| a.path.cmp(&b.path));
@@ -814,12 +869,195 @@ pub fn deploy(game: &GameInstall, data_dir: &Path, opts: &DeployOptions) -> Resu
     for (old, _) in &aside {
         let _ = std::fs::remove_file(old);
     }
+    if let Some(cache) = &cache {
+        cache.settle(&state.files.iter().filter_map(|f| f.content.clone()).collect());
+    }
     let game_side = settings::game_side_dir(&game);
     settings::settle_carry_over(&game_side);
     settings::write(&game_side, &settings)?;
     report.send(1.0, "done", None);
-    let foreign_paths = foreign.into_iter().filter(|(b, _, _)| comp.bundles.contains_key(b)).map(|(_, _, p)| p).collect();
+    let foreign_paths = foreign.into_iter().filter(|(b, _, _)| bundles_now.contains(b)).map(|(_, _, p)| p).collect();
     Ok(DeployReport { patches: state.files.into_iter().map(|f| f.path).collect(), conflicts: comp.conflicts, foreign: foreign_paths, backup, unchanged: false, settings_changed })
+}
+
+/// The key of the patch of resources made from several mods or by Obsidian for them: sound banks
+/// with clips from mods, and tables merged from several mods' versions. No mod id has a `*`.
+const SHARED: &str = "*shared";
+/// Patches written at once. Writing a patch compresses its blocks on every core already: with 7 GB of
+/// upscaled textures on 16 cores, three at once took 22.0 s and one 20.8 s (2026-12-07), and each
+/// holds the data of a patch in memory.
+const WRITERS: usize = 1;
+
+/// The resources of one bundle that go in one patch.
+struct Layer {
+    bundle: String,
+    /// The owning mod, or `SHARED`.
+    key: String,
+    planned: Vec<crate::compose::Planned>,
+}
+
+/// Each bundle's resources in patches: one per mod, in load order, then the ones of any other owner
+/// (the loader), then the shared ones. A resource is in one patch only, so which of Obsidian's patches
+/// is above another doesn't change what the game gets, and a change to one mod leaves the patches of
+/// the others as they are.
+fn layers(bundles: BTreeMap<String, Vec<crate::compose::Planned>>, mods: &[crate::compose::ComposedMod]) -> Vec<Layer> {
+    let rank: std::collections::HashMap<&str, usize> = mods.iter().enumerate().map(|(i, m)| (m.manifest.id.as_str(), i)).collect();
+    let mut out = Vec::new();
+    for (bundle, planned) in bundles {
+        let mut by: BTreeMap<(usize, String), Vec<crate::compose::Planned>> = BTreeMap::new();
+        for p in planned {
+            let shared = p.recipe.is_some() || crate::compose::merged_table(p.type_hash, p.name_hash).is_some();
+            let key = if shared { (usize::MAX, SHARED.to_string()) } else { (rank.get(p.owner.as_str()).copied().unwrap_or(usize::MAX - 1), p.owner.clone()) };
+            by.entry(key).or_default().push(p);
+        }
+        out.extend(by.into_iter().map(|((_, key), planned)| Layer { bundle: bundle.clone(), key, planned }));
+    }
+    out
+}
+
+/// One patch a deploy puts in the game.
+struct Target {
+    bundle: String,
+    key: String,
+    props: [u8; 256],
+    path: PathBuf,
+    /// `patch_digest` of what it holds.
+    want: String,
+}
+
+enum Source {
+    /// In the game already, as the last deploy left it.
+    Kept(Vec<DeployedFile>),
+    Cached(crate::patch_cache::Entry),
+    Build,
+}
+
+/// A file of the new deploy, beside the game under a temporary name until the swap.
+struct NewFile {
+    tmp: PathBuf,
+    target: PathBuf,
+    sha256: String,
+    content: Option<String>,
+    sizes: BTreeMap<String, u64>,
+}
+
+/// The files of a patch at `twin` that holds the same as the one written for `first`: second names of
+/// its temporary files (a copy where links don't work), recorded in `made`.
+fn twin_files(files: &[NewFile], first: &Path, twin: &Path, made: &std::sync::Mutex<Vec<PathBuf>>) -> Result<Vec<NewFile>> {
+    let mut out = Vec::with_capacity(files.len());
+    for f in files {
+        let target = if f.target == first { twin.to_path_buf() } else { beside(twin, "stream") };
+        let tmp = beside(&target, TMP);
+        made.lock().unwrap_or_else(|p| p.into_inner()).push(tmp.clone());
+        // A file left by a deploy cut short may be a name of a file in the cache: never written into.
+        let _ = std::fs::remove_file(&tmp);
+        if std::fs::hard_link(&f.tmp, &tmp).is_err() {
+            std::fs::copy(&f.tmp, &tmp)?;
+        }
+        out.push(NewFile { tmp, target, sha256: f.sha256.clone(), content: f.content.clone(), sizes: f.sizes.clone() });
+    }
+    Ok(out)
+}
+
+/// What every writer of a deploy shares.
+struct Writer<'a> {
+    contents: &'a Path,
+    build: &'a str,
+    cache: Option<&'a PatchCache>,
+    opts: &'a DeployOptions<'a>,
+    report: &'a Reporter<'a>,
+    mods: &'a [crate::compose::ComposedMod],
+    /// Threads each writer reads its resources with.
+    readers: usize,
+    /// Every file a writer made beside the game or in the cache, for a failure to remove.
+    made: &'a std::sync::Mutex<Vec<PathBuf>>,
+    /// Patches written so far, for the progress.
+    done: &'a std::sync::atomic::AtomicUsize,
+    count: f32,
+}
+
+impl Writer<'_> {
+    fn name_of(&self, owner: &str) -> Option<String> {
+        self.mods.iter().find(|m| m.manifest.id == owner).and_then(|m| display_of(&m.manifest.name))
+    }
+
+    /// Reads, builds and writes the patch of `t`: into the cache and linked beside the game when there
+    /// is a cache, else beside the game.
+    fn write(&self, t: &Target, planned: Vec<crate::compose::Planned>) -> Result<Vec<NewFile>> {
+        use std::sync::atomic::Ordering;
+        let banks = planned.iter().filter(|p| p.recipe.is_some()).count();
+        // Rebuilding the banks of a bundle takes about as long as writing the patch.
+        let writing_from = if banks > 0 { 0.5 } else { 0.0 };
+        let share = |part: f32| SCRIPTS_END + (1.0 - SCRIPTS_END) * (self.done.load(Ordering::Relaxed) as f32 + part.min(1.0)) / self.count;
+        let owner = if t.key == SHARED { None } else { self.name_of(&t.key) };
+        self.report.send(share(0.0), if banks > 0 { "sound banks" } else { "writing patches" }, if banks > 0 { None } else { owner.clone() });
+        let read = {
+            let _t = crate::timing::span(format!("deploy: read {} {}", t.bundle, t.key));
+            read_all(&planned, self.readers)?
+        };
+        drop(planned);
+        let mut rebuilt_banks = 0;
+        let mut owners: BTreeMap<String, u64> = BTreeMap::new();
+        let planned = read
+            .into_iter()
+            .map(|p| {
+                self.opts.go_on()?;
+                if p.recipe.is_some() {
+                    self.report.send(share(writing_from * rebuilt_banks as f32 / banks as f32), "sound banks", self.name_of(&p.owner));
+                    rebuilt_banks += 1;
+                }
+                let p = crate::compose::rebuilt(self.contents, &t.bundle, p)?;
+                *owners.entry(p.owner.clone()).or_default() += planned_bytes(&p);
+                Ok(p)
+            })
+            .collect::<Result<Vec<_>>>()?;
+        // From the digests of what was read, which are what the patch holds.
+        let content = patch_digest(self.build, &t.props, &planned);
+        let (b, stream) = patch_of(t.props, planned);
+        let stream_target = beside(&t.path, "stream");
+        let (tmp, stream_tmp) = (beside(&t.path, TMP), beside(&stream_target, TMP));
+        let stream_sha = (!stream.is_empty()).then(|| crate::hash::hex(&<sha2::Sha256 as sha2::Digest>::digest(&stream)));
+        let mut progress = |part: f32| {
+            self.report.send(share(writing_from + (1.0 - writing_from) * part), "writing patches", owner.clone());
+            !self.opts.cancelled()
+        };
+        let _t = crate::timing::span(format!("deploy: write {} {}", t.bundle, t.key));
+        let sha256 = match self.cache {
+            Some(cache) => {
+                let patch_tmp = cache.tmp_for(&content, false);
+                self.made.lock().unwrap().push(patch_tmp.clone());
+                let sha = bundle::write_file_with(&patch_tmp, &b, &mut progress)?;
+                drop(b);
+                let stream_part = match &stream_sha {
+                    Some(s) => {
+                        let at = cache.tmp_for(&content, true);
+                        self.made.lock().unwrap().push(at.clone());
+                        std::fs::write(&at, &stream)?;
+                        Some((at, s.clone()))
+                    }
+                    None => None,
+                };
+                let entry = cache.add(&content, &patch_tmp, sha.clone(), stream_part.as_ref().map(|(p, s)| (p.as_path(), s.clone())), owners.clone())?;
+                self.made.lock().unwrap().extend([tmp.clone(), stream_tmp.clone()]);
+                cache.link(&content, &entry, &tmp, &stream_tmp)?;
+                sha
+            }
+            None => {
+                self.made.lock().unwrap().extend([tmp.clone(), stream_tmp.clone()]);
+                let sha = bundle::write_file_with(&tmp, &b, &mut progress)?;
+                if stream_sha.is_some() {
+                    std::fs::write(&stream_tmp, &stream)?;
+                }
+                sha
+            }
+        };
+        self.done.fetch_add(1, Ordering::Relaxed);
+        let mut out = vec![NewFile { tmp, target: t.path.clone(), sha256, content: Some(content), sizes: owners }];
+        if let Some(sha) = stream_sha {
+            out.push(NewFile { tmp: stream_tmp, target: stream_target, sha256: sha, content: None, sizes: BTreeMap::new() });
+        }
+        Ok(out)
+    }
 }
 
 /// One bundle's patch, and the bytes of its `.stream` (empty when nothing is streamed). A bundle's
@@ -1390,6 +1628,99 @@ mod tests {
         assert!(!aa.exists());
     }
 
+    /// Installs and turns on `mod-a2`, last, with a resource of its own in bundle `aa`.
+    fn second_mod_in_aa(w: &World) {
+        let d = w._t.path().join("stage-a2");
+        let json = r##"{"obsidian":1,"id":"mod-a2","version":"1.0.0","name":{"en":"a2"},
+            "resources":[{"type":"#0000000000000001","name":"#00000000000000f9","bundle":"00000000000000aa","data":"r.bin"}]}"##;
+        put(&d, "obsidian.json", json.as_bytes());
+        put(&d, "r.bin", b"second");
+        let lib = Library::open(&w.data).unwrap();
+        lib.install(&d).unwrap();
+        let mut p = Profile::load(&w.data).unwrap();
+        p.sync(&lib).unwrap();
+        p.set_enabled("mod-a2", true).unwrap();
+        p.save(&w.data).unwrap();
+    }
+
+    #[test]
+    fn each_mod_gets_a_patch_of_its_own_and_a_change_to_one_leaves_the_other() {
+        let w = world();
+        second_mod_in_aa(&w);
+        deploy(&w.game, &w.data, &w.opts).unwrap();
+        let (aa0, aa1) = (patch(&w, "00000000000000aa.patch_0"), patch(&w, "00000000000000aa.patch_1"));
+        let names = |p: &Path| bundle::read_file(p).unwrap().entries.iter().map(|e| e.name_hash).collect::<Vec<_>>();
+        assert_eq!((names(&aa0), names(&aa1)), (vec![0xf0], vec![0xf9]), "in load order, one mod each");
+        let time = std::fs::metadata(&aa0).unwrap().modified().unwrap();
+        put(&w.data.join("mods").join("mod-a2"), "r.bin", b"changed");
+        deploy(&w.game, &w.data, &w.opts).unwrap();
+        assert_eq!(std::fs::metadata(&aa0).unwrap().modified().unwrap(), time, "mod-aa's patch stays");
+        assert_eq!(bundle::read_file(&aa1).unwrap().entries[0].variants[0].data, b"changed");
+        // Off, the other mod's patch moves down a number and keeps what it holds.
+        let mut p = Profile::load(&w.data).unwrap();
+        p.set_enabled("mod-aa", false).unwrap();
+        p.save(&w.data).unwrap();
+        deploy(&w.game, &w.data, &w.opts).unwrap();
+        assert_eq!(names(&aa0), vec![0xf9]);
+        assert!(!aa1.exists());
+        assert_eq!(waiting(&w), ChangesWaiting::UpToDate);
+    }
+
+    #[test]
+    fn the_same_patch_in_two_bundles_is_built_once() {
+        let w = world();
+        let d = w._t.path().join("stage-twin");
+        let json = r##"{"obsidian":1,"id":"mod-twin","version":"1.0.0","name":{"en":"twin"},
+            "resources":[{"type":"#0000000000000001","name":"#00000000000000f5","bundle":"00000000000000aa","data":"r.bin"},
+                         {"type":"#0000000000000001","name":"#00000000000000f5","bundle":"00000000000000bb","data":"r.bin"}]}"##;
+        put(&d, "obsidian.json", json.as_bytes());
+        put(&d, "r.bin", b"twin");
+        let lib = Library::open(&w.data).unwrap();
+        lib.install(&d).unwrap();
+        let mut p = Profile::load(&w.data).unwrap();
+        p.sync(&lib).unwrap();
+        p.set_enabled("mod-twin", true).unwrap();
+        p.save(&w.data).unwrap();
+        let r = deploy(&w.game, &w.data, &w.opts).unwrap();
+        let (a, b) = (patch(&w, "00000000000000aa.patch_1"), patch(&w, "00000000000000bb.patch_1"));
+        assert!(r.patches.contains(&a) && r.patches.contains(&b));
+        assert_eq!(std::fs::read(&a).unwrap(), std::fs::read(&b).unwrap());
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::MetadataExt;
+            let ino = |p: &Path| std::fs::metadata(p).unwrap().ino();
+            assert_eq!(ino(&a), ino(&b), "one file under two names, not two writes");
+            assert_eq!(std::fs::metadata(&a).unwrap().nlink(), 3, "the two patches and the cache's name");
+        }
+        assert_eq!(waiting(&w), ChangesWaiting::UpToDate);
+        purge(&w.game, &w.data).unwrap();
+        deploy(&w.game, &w.data, &w.opts).unwrap();
+        assert_eq!(std::fs::read(&a).unwrap(), std::fs::read(&b).unwrap());
+        assert_eq!(waiting(&w), ChangesWaiting::UpToDate);
+    }
+
+    #[test]
+    fn a_patch_built_before_is_linked_from_the_cache_instead_of_written() {
+        let w = world();
+        deploy(&w.game, &w.data, &w.opts).unwrap();
+        let aa = patch(&w, "00000000000000aa.patch_0");
+        let (bytes, time) = (std::fs::read(&aa).unwrap(), std::fs::metadata(&aa).unwrap().modified().unwrap());
+        purge(&w.game, &w.data).unwrap();
+        assert!(!aa.exists());
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        deploy(&w.game, &w.data, &w.opts).unwrap();
+        assert_eq!(std::fs::read(&aa).unwrap(), bytes);
+        assert_eq!(std::fs::metadata(&aa).unwrap().modified().unwrap(), time, "the same file, not a new one");
+        assert_eq!(waiting(&w), ChangesWaiting::UpToDate);
+        // A tool that writes into the patch in the game writes into the cache's file too: that one is not used again.
+        std::fs::write(&aa, b"another tool").unwrap();
+        std::fs::remove_file(&aa).unwrap();
+        deploy(&w.game, &w.data, &w.opts).unwrap();
+        assert_eq!(std::fs::read(&aa).unwrap(), bytes, "built again");
+        purge(&w.game, &w.data).unwrap();
+        assert!(crate::patch_cache::size(&w.game.root) > 0, "purge leaves the cache");
+    }
+
     #[test]
     fn a_kept_patch_is_written_again_when_its_slot_moves() {
         let w = world();
@@ -1897,10 +2228,12 @@ mod tests {
         p.save(&w.data).unwrap();
 
         let r = deploy(&w.game, &w.data, &w.opts).unwrap();
-        let stream = patch(&w, "00000000000000aa.patch_0.stream");
+        // The patch of mod-audio, above the one of mod-aa in the same bundle.
+        let stream = patch(&w, "00000000000000aa.patch_1.stream");
         assert!(r.patches.contains(&stream));
+        assert!(!patch(&w, "00000000000000aa.patch_0.stream").exists(), "mod-aa's patch streams nothing");
         assert_eq!(std::fs::read(&stream).unwrap(), b"en-streamfr-stream");
-        let b = bundle::read_file(&patch(&w, "00000000000000aa.patch_0")).unwrap();
+        let b = bundle::read_file(&patch(&w, "00000000000000aa.patch_1")).unwrap();
         let bank = b.entries.iter().find(|e| e.name_hash == 0xf1).unwrap();
         assert_eq!(bank.variants.iter().map(|v| (v.lang, v.stream_size)).collect::<Vec<_>>(), [(0, 9), (256, 9)]);
         assert!(!patch(&w, "00000000000000bb.patch_0.stream").exists(), "a bundle with nothing streamed gets no stream file");
@@ -1962,19 +2295,33 @@ mod tests {
     }
 
     /// One language of a bank in a deployed patch, with its part of the patch's stream.
+    /// The patches of a bundle from 0 up, as the game reads them, each with its stream.
+    fn patches_of(w: &World, bundle_name: &str) -> Vec<(Bundle, Vec<u8>)> {
+        (0..)
+            .map(|n| patch(w, &format!("{bundle_name}.patch_{n}")))
+            .take_while(|p| p.is_file())
+            .map(|p| (bundle::read_file(&p).unwrap(), std::fs::read(beside(&p, "stream")).unwrap_or_default()))
+            .collect()
+    }
+
     fn deployed(w: &World, bundle_name: &str, name: u64, lang: u32) -> (Vec<u8>, Vec<u8>, u32) {
-        let p = bundle::read_file(&patch(w, &format!("{bundle_name}.patch_0"))).unwrap();
-        let stream = std::fs::read(patch(w, &format!("{bundle_name}.patch_0.stream"))).unwrap_or_default();
-        let mut at = 0;
-        for e in &p.entries {
-            for v in &e.variants {
-                if (e.name_hash, v.lang) == (name, lang) {
-                    return (v.data.clone(), stream[at..at + v.stream_size as usize].to_vec(), e.flags);
+        for (p, stream) in patches_of(w, bundle_name).into_iter().rev() {
+            let mut at = 0;
+            for e in &p.entries {
+                for v in &e.variants {
+                    if (e.name_hash, v.lang) == (name, lang) {
+                        return (v.data.clone(), stream[at..at + v.stream_size as usize].to_vec(), e.flags);
+                    }
+                    at += v.stream_size as usize;
                 }
-                at += v.stream_size as usize;
             }
         }
         panic!("no {name:x} in {lang:x}");
+    }
+
+    /// The entry `found` picks in the patches of a bundle, the highest patch first.
+    fn deployed_entry(w: &World, bundle_name: &str, found: impl Fn(&Entry) -> bool) -> Entry {
+        patches_of(w, bundle_name).into_iter().rev().find_map(|(p, _)| p.entries.into_iter().find(&found)).expect("the entry")
     }
 
     fn audio_of(raw: &[u8], id: u64) -> Vec<u8> {
@@ -2149,15 +2496,13 @@ mod tests {
 
     /// The clips the deployed master names, in record order.
     fn deployed_master(w: &World) -> Vec<u64> {
-        let p = bundle::read_file(&patch(w, &format!("{BOOT}.patch_0"))).unwrap();
-        let e = p.entries.iter().find(|e| e.type_hash == crate::hash::hash_name("timpani_master")).expect("the master");
+        let e = deployed_entry(w, BOOT, |e| e.type_hash == crate::hash::hash_name("timpani_master"));
         crate::overlay::clip_places(&e.variants[0].data).unwrap().into_iter().map(|p| p.1).collect()
     }
 
-    /// The languages of Obsidian's bank beside `bank`, in the patch of `bundle_name`.
+    /// The languages of Obsidian's bank beside `bank`, in the patches of `bundle_name`.
     fn overlay_langs(w: &World, bundle_name: &str, bank: u64) -> Vec<u32> {
-        let p = bundle::read_file(&patch(w, &format!("{bundle_name}.patch_0"))).unwrap();
-        p.entries.iter().find(|e| e.name_hash == clips_beside(bank)).expect("the bank of new clips").variants.iter().map(|v| v.lang).collect()
+        deployed_entry(w, bundle_name, |e| e.name_hash == clips_beside(bank)).variants.iter().map(|v| v.lang).collect()
     }
 
     fn overlay_clip(w: &World, bundle_name: &str, bank: u64, lang: u32, clip: u64) -> (Vec<u8>, Vec<u8>) {
@@ -2187,8 +2532,11 @@ mod tests {
                 by
             };
             let mut here = pick(variants_of(&contents.join(&name)));
-            let patch = contents.join(format!("{name}.patch_0"));
-            if patch.is_file() {
+            for n in 0.. {
+                let patch = contents.join(format!("{name}.patch_{n}"));
+                if !patch.is_file() {
+                    break;
+                }
                 here.extend(pick(variants_of(&patch)));
             }
             let want = if name == BOOT { 0 } else { lang };

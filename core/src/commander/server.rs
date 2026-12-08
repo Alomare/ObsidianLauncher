@@ -48,7 +48,10 @@ pub fn server_data(data: &Path) -> PathBuf {
 /// Starts the installed server on `port` (0: any) and waits for the ready line.
 pub fn spawn(data: &Path, installed: &Installed, port: u16, token: &str) -> Result<Server> {
     let pkg = package::package_dir(data);
-    let mut cmd = crate::host::command(pkg.join(&installed.server));
+    // The Linux package holds an x86_64 server; on arm64 it starts through an emulator.
+    // No working folder: every argument is a full path, and a spawn that changes folder fails under
+    // DroidDeck's proot (issue #5).
+    let mut cmd = crate::host::x86(pkg.join(&installed.server));
     cmd.arg("--data")
         .arg(server_data(data))
         .arg("--port")
@@ -57,7 +60,6 @@ pub fn spawn(data: &Path, installed: &Installed, port: u16, token: &str) -> Resu
         .arg(token)
         .arg("--ui")
         .arg(pkg.join(&installed.ui))
-        .current_dir(&pkg)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null());

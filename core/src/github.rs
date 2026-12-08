@@ -1,5 +1,5 @@
 //! GitHub sign-in and the calls Obsidian makes as the signed-in player: issue reports and their
-//! replies, stars, gists for shared profiles and sync, and the pull request of a Store submission.
+//! replies, stars, gists for shared profiles and sync, the topic of a Store submission and the review of submissions.
 //!
 //! Sign-in is GitHub's device flow: Obsidian asks for a code, the player types it at
 //! github.com/login/device, and Obsidian polls until GitHub hands over a token. The OAuth app needs
@@ -162,7 +162,7 @@ impl Answer {
     pub fn json(&self) -> Result<Value> {
         Ok(serde_json::from_str(&self.body)?)
     }
-    fn ok(self) -> Result<Answer> {
+    pub fn ok(self) -> Result<Answer> {
         if (200..300).contains(&self.status) { Ok(self) } else { Err(refused(self.status, &self.body)) }
     }
 }
@@ -247,7 +247,7 @@ impl Client {
         Ok(Some(a.ok()?.body))
     }
 
-    fn get(&self, path: &str) -> Result<Value> {
+    pub fn get(&self, path: &str) -> Result<Value> {
         self.call("GET", path, None)?.ok()?.json()
     }
 
@@ -785,136 +785,10 @@ pub fn remember_sync_gist(data: &Path, id: &str) -> Result<()> {
     save(data, &s)
 }
 
-// ---- Store submission ----
+// ---- Store index ----
 
-/// The index repository a submission goes to.
+/// The Store index repository (`approved.json`, `blocked.json`, `mods.json`).
 pub const INDEX_REPO: &str = "Alomare/ObsidianStoreIndex";
-
-/// Opens the pull request that adds `repo` to `mods` in the index's mods.json, from a fork in the
-/// player's account. Returns the address of the pull request.
-pub fn open_submission(c: &Client, repo: &str, note: &str) -> Result<String> {
-    c.need_token()?;
-    let r = repo_name(repo).ok_or_else(|| ObsidianError::GitHub(repo.to_string()))?;
-    let me = c.get("/user")?["login"].as_str().unwrap_or_default().to_string();
-    // The fork: made once, then brought up to date with the index.
-    let fork = c.call("POST", &format!("/repos/{INDEX_REPO}/forks"), Some(&json!({ "default_branch_only": true })))?.ok()?.json()?;
-    let fork_name = fork["full_name"].as_str().unwrap_or_default().to_string();
-    let mut ready = false;
-    for _ in 0..20 {
-        if c.call("GET", &format!("/repos/{fork_name}/branches/main"), None)?.status == 200 {
-            ready = true;
-            break;
-        }
-        std::thread::sleep(Duration::from_secs(2));
-    }
-    if !ready {
-        return Err(ObsidianError::GitHub("the fork of the Store index is not ready yet: try again in a minute".into()));
-    }
-    let _ = c.call("POST", &format!("/repos/{fork_name}/merge-upstream"), Some(&json!({ "branch": "main" })));
-    let upstream = c.get(&format!("/repos/{INDEX_REPO}/contents/mods.json?ref=main"))?;
-    let text = decode_b64(upstream["content"].as_str().unwrap_or_default())?;
-    let new_text = add_to_mods_json(&text, &r)?;
-    let head = c.get(&format!("/repos/{fork_name}/git/ref/heads/main"))?;
-    let sha = head["object"]["sha"].as_str().unwrap_or_default();
-    let branch = format!("add-{}", r.to_lowercase().replace('/', "-"));
-    let made = c.call("POST", &format!("/repos/{fork_name}/git/refs"), Some(&json!({ "ref": format!("refs/heads/{branch}"), "sha": sha })))?;
-    if made.status == 422 {
-        // Left from an earlier try: start it again from main.
-        c.call("PATCH", &format!("/repos/{fork_name}/git/refs/heads/{branch}"), Some(&json!({ "sha": sha, "force": true })))?.ok()?;
-    } else {
-        made.ok()?;
-    }
-    let in_fork = c.get(&format!("/repos/{fork_name}/contents/mods.json?ref={branch}"))?;
-    c.call(
-        "PUT",
-        &format!("/repos/{fork_name}/contents/mods.json"),
-        Some(&json!({
-            "message": format!("Add {r}"),
-            "content": encode_b64(new_text.as_bytes()),
-            "sha": in_fork["sha"],
-            "branch": branch,
-        })),
-    )?
-    .ok()?;
-    let body = format!(
-        "Adds https://github.com/{r} to the Store.\n\nSent from Obsidian Launcher, which checked the repository first.{}",
-        if note.trim().is_empty() { String::new() } else { format!("\n\n{}", note.trim()) }
-    );
-    let pr = c.call(
-        "POST",
-        &format!("/repos/{INDEX_REPO}/pulls"),
-        Some(&json!({ "title": format!("Add {r}"), "head": format!("{me}:{branch}"), "base": "main", "body": body, "maintainer_can_modify": true })),
-    )?;
-    if pr.status == 422 && pr.body.contains("already exists") {
-        return Err(ObsidianError::GitHub("a pull request for this mod is already open".into()));
-    }
-    Ok(pr.ok()?.json()?["html_url"].as_str().unwrap_or_default().to_string())
-}
-
-/// mods.json with `repo` added at the end of `mods`, keeping the file's layout of one name a line.
-pub fn add_to_mods_json(text: &str, repo: &str) -> Result<String> {
-    let mut v: Value = serde_json::from_str(text)?;
-    let lower = repo.to_lowercase();
-    let listed = ["kit", "mods"].iter().any(|k| v[k].as_array().into_iter().flatten().any(|x| x.as_str().map(str::to_lowercase).as_deref() == Some(&lower)));
-    if listed {
-        return Err(ObsidianError::GitHub(format!("{repo} is already in the Store")));
-    }
-    v["mods"].as_array_mut().ok_or_else(|| ObsidianError::GitHub("mods.json has no mods list".into()))?.push(json!(repo));
-    // Insert into the text so the rest of the file (key order, layout) stays as the index has it;
-    // a re-serialised Value would sort the keys and make every submission diff noisy.
-    if let Some(out) = insert_into_mods(text, repo) {
-        if serde_json::from_str::<Value>(&out).ok().as_ref() == Some(&v) {
-            return Ok(out);
-        }
-    }
-    let mut out = serde_json::to_string_pretty(&v)?;
-    out.push('\n');
-    Ok(out)
-}
-
-/// Appends `repo` as the last entry of the top-level "mods" array, copying the indent of the entry
-/// before it. None when the array cannot be found in the text.
-fn insert_into_mods(text: &str, repo: &str) -> Option<String> {
-    let key = text.find("\"mods\"")?;
-    let after_key = &text[key + 6..];
-    let colon = after_key.find(|c: char| !c.is_whitespace())?;
-    if !after_key[colon..].starts_with(':') {
-        return None;
-    }
-    let open = key + 6 + colon + 1 + after_key[colon + 1..].find(|c: char| !c.is_whitespace())?;
-    if text.as_bytes()[open] != b'[' {
-        return None;
-    }
-    // The closing bracket, skipping over strings.
-    let mut in_str = false;
-    let mut escaped = false;
-    let mut close = None;
-    for (i, c) in text[open + 1..].char_indices() {
-        if in_str {
-            match c {
-                _ if escaped => escaped = false,
-                '\\' => escaped = true,
-                '"' => in_str = false,
-                _ => {}
-            }
-        } else if c == '"' {
-            in_str = true;
-        } else if c == ']' {
-            close = Some(open + 1 + i);
-            break;
-        }
-    }
-    let close = close?;
-    let inner = &text[open + 1..close];
-    let entry = serde_json::to_string(repo).ok()?;
-    let Some(last) = inner.trim_end().len().checked_sub(1).map(|n| open + 1 + n + 1) else {
-        return Some(format!("{}{}{}", &text[..open + 1], entry, &text[close..]));
-    };
-    let line_start = text[..last].rfind('\n').map_or(0, |n| n + 1);
-    let indent: String = text[line_start..].chars().take_while(|c| *c == ' ' || *c == '\t').collect();
-    let sep = if inner.contains('\n') { format!(",\n{indent}") } else { ", ".to_string() };
-    Some(format!("{}{sep}{entry}{}", &text[..last], &text[last..]))
-}
 
 const B64: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
@@ -971,21 +845,6 @@ mod tests {
         }
         assert_eq!(encode_b64(b"Man"), "TWFu");
         assert_eq!(decode_b64("TWE=\n").unwrap(), "Ma");
-    }
-
-    #[test]
-    fn a_submission_adds_one_line_to_mods() {
-        let text = "{\n  \"verified\": [\"Alomare\"],\n  \"kit\": [\"Alomare/ObsidianAPI\"],\n  \"mods\": [\"Alomare/HD1-BetterHUD\"]\n}\n";
-        let out = add_to_mods_json(text, "someone/Cool-Mod").unwrap();
-        let v: Value = serde_json::from_str(&out).unwrap();
-        assert_eq!(v["mods"], json!(["Alomare/HD1-BetterHUD", "someone/Cool-Mod"]));
-        assert_eq!(v["verified"], json!(["Alomare"]), "nothing else changes");
-        assert_eq!(out, text.replace("\"Alomare/HD1-BetterHUD\"]", "\"Alomare/HD1-BetterHUD\", \"someone/Cool-Mod\"]"), "key order and layout kept");
-        let tall = "{\n  \"verified\": [\n    \"Alomare\"\n  ],\n  \"mods\": [\n    \"a/b\"\n  ]\n}\n";
-        assert_eq!(add_to_mods_json(tall, "c/d").unwrap(), "{\n  \"verified\": [\n    \"Alomare\"\n  ],\n  \"mods\": [\n    \"a/b\",\n    \"c/d\"\n  ]\n}\n");
-        assert_eq!(add_to_mods_json("{\"mods\": []}", "c/d").unwrap(), "{\"mods\": [\"c/d\"]}");
-        assert!(matches!(add_to_mods_json(text, "alomare/hd1-betterhud"), Err(ObsidianError::GitHub(_))));
-        assert!(matches!(add_to_mods_json(text, "Alomare/ObsidianAPI"), Err(ObsidianError::GitHub(_))));
     }
 
     #[test]
