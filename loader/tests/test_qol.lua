@@ -1447,7 +1447,9 @@ test("one_stick_drive_drives_ahead_across_and_back_only_from_the_bottom", functi
 	local cases = {
 		{ { x = 1, y = 0 }, 1, 0, "right: ahead" },
 		{ { x = -0.5, y = 0 }, 0.5, 0, "half left: half ahead" },
-		{ { x = 0.98, y = -0.2 }, 1, 0, "right and a little down: still ahead" },
+		{ { x = 1, y = -0.05 }, 1, 0, "right and a hair down: still ahead" },
+		{ { x = 0.98, y = -0.2 }, 0, 1, "right and a little down: back" },
+		{ { x = -0.5, y = -0.2 }, 0, math.sqrt(0.29), "half left and a little down: back as far as the stick goes" },
 		{ { x = math.sqrt(0.5), y = -math.sqrt(0.5) }, 0, 1, "down and right: back" },
 		{ { x = 0, y = -0.5 }, 0, 0.5, "half down: half back" },
 	}
@@ -1470,7 +1472,8 @@ test("one_stick_drive_gives_the_bastion_both_tracks_from_the_left_stick", functi
 		{ { x = 0, y = -1 }, -1, -1, "back" },
 		{ { x = 1, y = 0 }, 1, 0, "right: ahead and right" },
 		{ { x = -1, y = 0 }, 0, 1, "left: ahead and left" },
-		{ { x = 0.98, y = -0.2 }, 1, 0, "right and a little down: still ahead and right" },
+		{ { x = 1, y = -0.05 }, 1, 0, "right and a hair down: still ahead and right" },
+		{ { x = 0.98, y = -0.2 }, -1, 0, "right and a little down: back, the nose going left" },
 		{ { x = math.sqrt(0.5), y = math.sqrt(0.5) }, 1, 0, "ahead and right" },
 		{ { x = math.sqrt(0.5), y = -math.sqrt(0.5) }, -1, 0, "back and right: the nose goes left, as the APC's" },
 	}
