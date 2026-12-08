@@ -5077,7 +5077,7 @@ test("obsidian_patches_page_mirrors_the_options_of_obsidian_json", function()
 			want[#want + 1] = id .. "=" .. label
 		end
 	end
-	E.eq(#want, 18, "every option of obsidian.json but two")
+	E.eq(#want, 19, "every option of obsidian.json but two")
 	local groups, rows = {}, {}
 	for _, row in ipairs(page.rows) do
 		E.eq(row.kind, "group", "every row in a group")

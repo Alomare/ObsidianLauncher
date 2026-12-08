@@ -4,18 +4,19 @@ local T = {}
 local function test(name, fn) T[#T + 1] = { name, fn } end
 
 local IDS = { "skip_intro", "skip_login", "skip_war_briefs", "skip_planet_scanning", "solo_pause", "widescreen", "aim_cursor", "toggle_map", "recoil_fix", "dive_sprint_fix", "rumbler_echo_fix", "borderless_fix",
-	"edge_sprint", "edge_fire", "one_stick_drive", "right_stick_stratagems", "sticky_laser_beams", "single_fire_patriot_missile", "all_local_players" }
+	"edge_sprint", "edge_fire", "one_stick_drive", "right_stick_stratagems", "sticky_laser_beams", "single_fire_patriot_missile", "all_local_players",
+	"manual_skip_mission_end" }
 
 -- off: option ids switched off in settings.txt; every other option keeps the default (on).
--- expedite: the mission end choice, off when not given.
+-- auto: the Auto-skip mission end choice, off when not given.
 -- others: other mods started before it, each an id (an entry that returns an empty table) or
 -- { id, source }.
-local function engine(off, expedite, others)
+local function engine(off, auto, others)
 	local options, lines = {}, {}
 	for _, id in ipairs(IDS) do options[#options + 1] = { id = id, type = "toggle", default = true } end
-	options[#options + 1] = { id = "expedite_mission_end", type = "choice", default = "off", choices = { "off", "faster", "instant" } }
+	options[#options + 1] = { id = "auto_skip_mission_end", type = "choice", default = "off", choices = { "off", "phases", "instant" } }
 	for _, id in ipairs(off or {}) do lines[#lines + 1] = "option\tobsidian.qol\t" .. id .. "\ttoggle\t0\n" end
-	if expedite then lines[#lines + 1] = "option\tobsidian.qol\texpedite_mission_end\tchoice\t" .. expedite .. "\n" end
+	if auto then lines[#lines + 1] = "option\tobsidian.qol\tauto_skip_mission_end\tchoice\t" .. auto .. "\n" end
 	local list, sources = {}, { ["obsidian/mods/obsidian.qol/main"] = E.read("bundled/obsidian.qol/main.lua") }
 	for _, other in ipairs(others or {}) do
 		local id, source = other, "return {}"
@@ -412,6 +413,7 @@ local function mission_end(e)
 			sub.on_enter(self)
 		end,
 		update = function(self, dt) self.current_state.update(self, dt) end,
+		handle_input = function(self, inputs) end,
 	})
 	screen("MissionEndStateWaitingForData")
 	screen("MissionEndStateMissionResult", { 0.5, 2, 1.5 })
@@ -432,7 +434,7 @@ end
 
 local function go(state, name) state:change_state(rawget(_G, name)) end
 
-test("expedite_instant_goes_from_waiting_to_done", function()
+test("auto_skip_instant_goes_from_waiting_to_done", function()
 	local e = engine(nil, "instant")
 	local state, entered = mission_end(e)
 	go(state, "MissionEndStateWaitingForData")
@@ -443,10 +445,10 @@ test("expedite_instant_goes_from_waiting_to_done", function()
 	E.eq(mine.is_ready_planet, true, "ready for a host still on the planet pause")
 	E.eq(mine.is_ready_genocide, true, "ready for a host still on the genocide results")
 	E.eq(theirs.is_ready, nil, "other players press their own")
-	E.has(e:log("obsidianqol"), "expedite mission end: results skipped")
+	E.has(e:log("obsidianqol"), "auto-skip mission end: results skipped")
 end)
 
-test("expedite_instant_leaves_done_the_planet_stamp_point", function()
+test("auto_skip_instant_leaves_done_the_planet_stamp_point", function()
 	local e = engine(nil, "instant")
 	local state = mission_end(e)
 	local V = {}
@@ -481,7 +483,7 @@ test("expedite_instant_leaves_done_the_planet_stamp_point", function()
 	for k in pairs(fakes) do rawset(_G, k, saved[k]) end
 end)
 
-test("expedite_instant_leaves_done_the_star_count", function()
+test("auto_skip_instant_leaves_done_the_star_count", function()
 	-- Done draws the mission stars (StateMissionEnd.draw_title) from total_stars, which only the
 	-- skipped MissionScore on_enter sets: without it a completed mission ends in an error every frame.
 	local e = engine(nil, "instant")
@@ -494,36 +496,170 @@ test("expedite_instant_leaves_done_the_star_count", function()
 	E.eq(state.total_stars, 2, "a count the game set is kept")
 end)
 
-test("expedite_faster_fits_the_steps_in_a_second", function()
-	local e = engine(nil, "faster")
+test("auto_skip_phases_fits_the_steps_in_two_seconds", function()
+	local e = engine(nil, "phases")
 	local state = mission_end(e)
 	go(state, "MissionEndStateMissionResult")
 	state:update(0.1)
-	E.eq(state.seen_dt, 0.4, "4 s of steps in 1 s")
+	E.eq(state.seen_dt, 0.2, "4 s of steps in 2 s")
 	go(state, "MissionEndStateWaitingForData")
 	state:update(0.1)
 	E.eq(state.seen_dt, 0.1, "waiting for data keeps the real time")
 end)
 
-test("expedite_faster_speeds_up_a_long_screen_and_presses_after_a_second", function()
-	local e = engine(nil, "faster")
+test("auto_skip_phases_speeds_up_a_long_screen_and_presses_after_two_seconds", function()
+	local e = engine(nil, "phases")
 	local state = mission_end(e)
 	go(state, "MissionEndStateMissionScore")
 	state:update(0.5)
 	E.eq(state.seen_dt, 1, "twice as fast without a step list")
-	state:update(0.6)
+	state:update(1.6)
 	local after = state.seen_dt
 	state:update(0.1)
-	E.eq(state.seen_dt > after / 0.6 * 0.1, true, "faster after a second")
+	E.eq(state.seen_dt > after / 1.6 * 0.1, true, "faster after two seconds")
 	go(state, "MissionEndStatePrePlanetPause")
-	state:update(0.5)
-	E.eq(state.players[1].player_go.flags.is_ready_planet, nil, "not before a second")
+	state:update(1.5)
+	E.eq(state.players[1].player_go.flags.is_ready_planet, nil, "not before two seconds")
 	state:update(0.6)
-	E.eq(state.players[1].player_go.flags.is_ready_planet, true, "pressed after a second")
+	E.eq(state.players[1].player_go.flags.is_ready_planet, true, "pressed after two seconds")
 	E.eq(state.players[1].player_go.flags.is_ready, nil, "only for this screen")
 	go(state, "MissionEndStateDone")
 	state:update(0.5)
 	E.eq(state.seen_dt, 0.5, "Done keeps the real time")
+end)
+
+test("auto_skip_off_keeps_the_real_time", function()
+	local e = engine(nil, "off")
+	local state = mission_end(e)
+	go(state, "MissionEndStateMissionResult")
+	state:update(3)
+	E.eq(state.seen_dt, 3)
+	go(state, "MissionEndStatePrePlanetPause")
+	state:update(3)
+	E.eq(state.players[1].player_go.flags.is_ready_planet, nil, "no press")
+end)
+
+-- The keys handle_input reads: the keyboard interface for the keyboard and mouse player, the pad
+-- interface for the others. keys.kbm and keys.pad are the outputs of this frame.
+local function skip_keys(state)
+	local keys = { kbm = {}, pad = {} }
+	local saved = {}
+	local fakes = {
+		KEYBOARD_MOUSE_PAD_NUMBER = 9,
+		KEYBOARD_MOUSE_USER_NAME = "kbm_user",
+		InputManager = { get_interface_output = function(_, user, name)
+			E.eq(user, "kbm_user")
+			E.eq(name, "state_mission_end_keyboard_mouse")
+			return keys.kbm
+		end },
+		PadManager = { get_inputs = function(_, name, pad)
+			E.eq(name, "state_mission_end")
+			return pad == 1 and keys.pad or {}
+		end },
+	}
+	for k, f in pairs(fakes) do saved[k] = rawget(_G, k) rawset(_G, k, f) end
+	state.input_interface_name = "state_mission_end"
+	state.input_interface_name_keyboard_mouse = "state_mission_end_keyboard_mouse"
+	state.players[1].pad_number = 9
+	state.players[2].pad_number = 9
+	keys.restore = function() for k in pairs(fakes) do rawset(_G, k, saved[k]) end end
+	return keys
+end
+
+local function frame(state, dt)
+	state:handle_input({})
+	state:update(dt)
+end
+
+test("manual_skip_runs_the_screen_to_the_end_on_interact", function()
+	local e = engine()
+	local state = mission_end(e)
+	local keys = skip_keys(state)
+	go(state, "MissionEndStateMissionResult")
+	frame(state, 0.3)
+	E.eq(state.seen_dt, 0.3, "the real time before a press")
+	keys.kbm = { interact = true }
+	frame(state, 0.1)
+	E.eq(state.seen_dt, 100, "top speed after the press")
+	keys.kbm = {}
+	frame(state, 0.1)
+	E.eq(state.seen_dt, 100, "until the screen ends")
+	go(state, "MissionEndStateMissionScore")
+	frame(state, 0.1)
+	E.eq(state.seen_dt, 0.1, "the next screen at the real time")
+	E.has(e:log("obsidianqol"), "manual skip mission end: screen skipped")
+	keys.restore()
+end)
+
+test("manual_skip_presses_continue_on_the_screens_that_wait", function()
+	local e = engine()
+	local state = mission_end(e)
+	local keys = skip_keys(state)
+	state.players[1].pad_number = 1
+	go(state, "MissionEndStatePrePlanetPause")
+	frame(state, 0.3)
+	keys.pad = { dodge_button = 1 }
+	frame(state, 0.1)
+	E.eq(state.players[1].player_go.flags.is_ready_planet, true, "dive on the pad")
+	E.eq(state.players[1].player_go.flags.is_ready, nil, "only for this screen")
+	E.eq(state.players[2].player_go.flags.is_ready_planet, nil, "other players press their own")
+	keys.pad = {}
+	go(state, "MissionEndStateDone")
+	frame(state, 0.3)
+	keys.pad = { interact = true }
+	frame(state, 0.1)
+	E.eq(state.players[1].player_go.flags.is_ready, true, "interact on Done")
+	keys.restore()
+end)
+
+test("manual_skip_counts_a_held_dive_once", function()
+	local e = engine()
+	local state = mission_end(e)
+	local keys = skip_keys(state)
+	go(state, "MissionEndStateMissionResult")
+	frame(state, 0.3)
+	keys.kbm = { dodge_button = 1 }
+	frame(state, 0.1)
+	E.eq(state.seen_dt, 100, "the press skips")
+	go(state, "MissionEndStateMissionScore")
+	frame(state, 0.3)
+	frame(state, 0.1)
+	E.eq(state.seen_dt, 0.1, "still held: no second skip")
+	keys.kbm = { dodge_button = 0 }
+	frame(state, 0.1)
+	keys.kbm = { dodge_button = 1 }
+	frame(state, 0.1)
+	E.eq(state.seen_dt, 100, "pressed again: skips")
+	keys.restore()
+end)
+
+test("manual_skip_waits_a_moment_and_leaves_waiting_for_data_alone", function()
+	local e = engine()
+	local state = mission_end(e)
+	local keys = skip_keys(state)
+	go(state, "MissionEndStateMissionResult")
+	keys.kbm = { interact = true }
+	frame(state, 0.1)
+	frame(state, 0.1)
+	E.eq(state.seen_dt, 0.1, "a press in the first moment of a screen does nothing")
+	go(state, "MissionEndStateWaitingForData")
+	frame(state, 0.3)
+	frame(state, 0.1)
+	E.eq(state.seen_dt, 0.1, "waiting for data is never skipped")
+	keys.restore()
+end)
+
+test("manual_skip_off_ignores_the_keys", function()
+	local e = engine({ "manual_skip_mission_end" })
+	local state = mission_end(e)
+	local keys = skip_keys(state)
+	go(state, "MissionEndStatePrePlanetPause")
+	frame(state, 0.3)
+	keys.kbm = { interact = true }
+	frame(state, 0.1)
+	E.eq(state.seen_dt, 0.1)
+	E.eq(state.players[1].player_go.flags.is_ready_planet, nil)
+	keys.restore()
 end)
 
 -- The game's input code and cursor, and a save with the crosshair option off.
@@ -1274,7 +1410,27 @@ test("one_stick_drive_keeps_the_triggers_and_follows_the_turn_of_the_view", func
 	local read = drive(g, v)
 	near(read.mx, 0, "the turn in the world, as the game turned it")
 	near(read.my, 1)
-	near(read.fire, 0, "across alone: no throttle")
+	near(read.fire, 1, "across alone: full throttle ahead")
+	near(read.throw, 0)
+end)
+
+test("one_stick_drive_drives_ahead_across_and_back_only_from_the_bottom", function()
+	local g = pad_game(engine())
+	local v = sit(g, "apc", true)
+	-- Each case: the stick, then the forward and reverse triggers the vehicle reads.
+	local cases = {
+		{ { x = 1, y = 0 }, 1, 0, "right: ahead" },
+		{ { x = -0.5, y = 0 }, 0.5, 0, "half left: half ahead" },
+		{ { x = 0.98, y = -0.2 }, 1, 0, "right and a little down: still ahead" },
+		{ { x = math.sqrt(0.5), y = -math.sqrt(0.5) }, 0, 1, "down and right: back" },
+		{ { x = 0, y = -0.5 }, 0, 0.5, "half down: half back" },
+	}
+	for _, c in ipairs(cases) do
+		pad_frame(g, c[1], nil, { fire_amount = 0, throw_amount = 0 })
+		local read = drive(g, v)
+		near(read.fire, c[2], c[4] .. ", forward")
+		near(read.throw, c[3], c[4] .. ", reverse")
+	end
 end)
 
 test("one_stick_drive_gives_the_bastion_both_tracks_from_the_left_stick", function()
@@ -1286,8 +1442,9 @@ test("one_stick_drive_gives_the_bastion_both_tracks_from_the_left_stick", functi
 	local cases = {
 		{ { x = 0, y = 1 }, 1, 1, "ahead" },
 		{ { x = 0, y = -1 }, -1, -1, "back" },
-		{ { x = 1, y = 0 }, 1, -1, "turn right on the spot" },
-		{ { x = -1, y = 0 }, -1, 1, "turn left on the spot" },
+		{ { x = 1, y = 0 }, 1, 0, "right: ahead and right" },
+		{ { x = -1, y = 0 }, 0, 1, "left: ahead and left" },
+		{ { x = 0.98, y = -0.2 }, 1, 0, "right and a little down: still ahead and right" },
 		{ { x = math.sqrt(0.5), y = math.sqrt(0.5) }, 1, 0, "ahead and right" },
 		{ { x = math.sqrt(0.5), y = -math.sqrt(0.5) }, -1, 0, "back and right: the nose goes left, as the APC's" },
 	}
