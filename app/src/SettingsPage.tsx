@@ -24,8 +24,12 @@ import { usePad } from "./pad/pad";
 type OtherPatch = { name: string; bundle: string; size: number; modified: number | null };
 type SystemInfo = {
   dataDir: string; backups: { name: string; path: string }[]; chosenGameDir: string | null; logsDir: string | null;
-  foreign: OtherPatch[]; removedPatches: string | null; patchCache: number | null;
+  foreign: OtherPatch[]; removedPatches: string | null; patchCache: PatchCache | null;
 };
+/** The patches built beside the game, in bytes: in the game (no extra space), kept for later deploys, and the limit. */
+type PatchCache = { inGame: number; kept: number; keep: number };
+/** The limits offered, as core/src/patch_cache.rs KEEP_CHOICES. */
+const CACHE_KEEPS = [0, 1, 2, 5, 10].map((g) => g * 1024 ** 3);
 type OtherPatchesRemoved = { snapshot: Snapshot; removed: number; keptIn: string | null };
 
 export type SettingsTab = "system" | "updates" | "theme";
@@ -113,6 +117,14 @@ function SystemTab({ snap }: { snap: Snapshot }) {
   const clearCache = async () => {
     try {
       await call("clear_patch_cache");
+      setInfo(await call<SystemInfo>("system_info"));
+    } catch (e) {
+      notify("error", errorText(e));
+    }
+  };
+  const setCacheKeep = async (keep: number) => {
+    try {
+      await call("set_patch_cache_keep", { bytes: keep });
       setInfo(await call<SystemInfo>("system_info"));
     } catch (e) {
       notify("error", errorText(e));
@@ -214,15 +226,23 @@ function SystemTab({ snap }: { snap: Snapshot }) {
         <div className="set-btns">
           {info && <button className="btn small" onClick={() => openFolder(info.dataDir)}><FolderIcon />{t("app.settings.openFolder")}</button>}
         </div>
-        {info?.patchCache != null && (
-          <>
-            <p className="set-note">{t("app.settings.patchCache", bytes(info.patchCache))}</p>
-            <div className="set-btns">
-              <button className="btn small" onClick={clearCache} disabled={info.patchCache === 0} data-tip={t("app.settings.patchCacheHint")}>{t("app.settings.patchCacheClear")}</button>
-            </div>
-          </>
-        )}
       </Group>
+
+      {info?.patchCache != null && (
+        <Group title={t("app.settings.patchCacheTitle")} help="deploy-and-purge#purge">
+          <p className="set-note set-cache-use">{t("app.settings.patchCacheUse", bytes(info.patchCache.kept), bytes(info.patchCache.inGame))}</p>
+          <Rows label={t("app.settings.patchCacheTitle")}>
+            <Row title={t("app.settings.patchCacheKeep")} note={t("app.settings.patchCacheKeepHint")}>
+              <Segmented<number> value={info.patchCache.keep} label={t("app.settings.patchCacheKeep")}
+                options={CACHE_KEEPS.map((b) => [b, b === 0 ? t("app.settings.patchCacheOff") : bytes(b)])}
+                onChange={setCacheKeep} />
+            </Row>
+          </Rows>
+          <div className="set-btns">
+            <button className="btn small" onClick={clearCache} disabled={info.patchCache.kept + info.patchCache.inGame === 0} data-tip={t("app.settings.patchCacheHint")}>{t("app.settings.patchCacheClear")}</button>
+          </div>
+        </Group>
+      )}
 
       <Group title={t("app.settings.backups")}>
         <p className="set-note">{info && info.backups.length === 0 ? t("app.settings.noBackups") : t("app.settings.backupsHint")}</p>

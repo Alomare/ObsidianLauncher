@@ -27,7 +27,7 @@ Quando uma aplicação demora, uma janela mostra o progresso e um botão **Cance
 
 Limpar apaga todos os patches que o Obsidian colocou no jogo e confere que nenhum ficou, então o jogo volta a ser o jogo vanilla. A biblioteca e os perfis ficam, e a próxima aplicação traz os mods de volta, por link a partir do cache, num instante.
 
-A pasta `patch-cache`, em `ObsidianLauncher` na pasta do jogo, guarda até 10 GB de patches que não estão no jogo, primeiro os usados por último. O jogo nunca lê essa pasta. Os patches que estão no jogo não ocupam espaço extra ali, já que cada um é o mesmo arquivo com dois nomes. A aba Sistema das [Configurações](app:settings) mostra o tamanho em **Dados** e esvazia a pasta com **Apagar patches prontos**.
+A pasta `patch-cache`, em `ObsidianLauncher` na pasta do jogo, guarda até 2 GB de patches que não estão no jogo, primeiro os usados por último. O jogo nunca lê essa pasta. Os patches que estão no jogo não ocupam espaço extra ali, já que cada um é o mesmo arquivo com dois nomes. **Patches prontos**, na aba Sistema das [Configurações](app:settings), mostra o que a pasta guarda, define quanto ela guarda (nada, ou de 1 a 10 GB) e a esvazia com **Apagar patches prontos**.
 
 > [!NOTE]
 > Patches que outra ferramenta ou uma pessoa colocou na pasta do jogo aparecem em **Outros patches**, na aba Sistema das [Configurações](app:settings), e Limpar nunca os apaga. Os patches do Obsidian ficam acima deles. **Remover outros patches**, ali, os tira do jogo para a pasta `removed-patches` na pasta de dados, de onde podem ser copiados de volta à mão.

@@ -1,7 +1,7 @@
 //! Patches a deploy built, kept beside the game by what they hold, so a later deploy that needs the same
 //! patch links it into the game instead of writing it again. A patch and its copy here are one file with
 //! two names (a hard link), so a patch in the game costs no space here. Patches not in the game stay
-//! while they fit in `KEEP_BYTES`, the ones used last first.
+//! while they fit in the limit Settings chooses (`DEFAULT_KEEP` until then), the ones used last first.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -19,8 +19,18 @@ pub const DIR: &str = "patch-cache";
 const INDEX: &str = "index.json";
 const LOCK: &str = "cache.lock";
 const TMP: &str = "obsidian-tmp";
-/// Bytes of patches not in the game that stay for a later deploy.
-pub const KEEP_BYTES: u64 = 10 << 30;
+/// The limit chosen in Settings, beside the patches: it belongs to this game's cache, and deploys from
+/// the app and the command line read it alike. Clearing the cache keeps it.
+const SETTINGS: &str = "settings.json";
+/// Bytes of patches not in the game that stay for a later deploy, until Settings chooses otherwise.
+pub const DEFAULT_KEEP: u64 = 2 << 30;
+/// The limits Settings offers: none kept, then 1, 2, 5 and 10 GB.
+pub const KEEP_CHOICES: [u64; 5] = [0, 1 << 30, 2 << 30, 5 << 30, 10 << 30];
+
+#[derive(Serialize, Deserialize)]
+struct Limits {
+    keep_bytes: u64,
+}
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Entry {
@@ -50,6 +60,8 @@ struct Index {
 pub struct PatchCache {
     dir: PathBuf,
     index: Mutex<Index>,
+    /// Bytes of patches not in the game that stay.
+    keep: u64,
     _lock: std::fs::File,
 }
 
@@ -68,7 +80,60 @@ pub fn size(game_root: &Path) -> u64 {
     read.flatten().filter_map(|e| e.metadata().ok()).filter(|m| m.is_file()).map(|m| m.len()).sum()
 }
 
-/// Empties the cache. The patches in the game stay: each is the other name of a file here.
+fn keep_in(dir: &Path) -> u64 {
+    std::fs::read_to_string(dir.join(SETTINGS)).ok().and_then(|t| serde_json::from_str::<Limits>(&t).ok()).map_or(DEFAULT_KEEP, |l| l.keep_bytes)
+}
+
+/// The bytes of patches not in the game the cache of this game keeps.
+pub fn keep(game_root: &Path) -> u64 {
+    keep_in(&dir_of(game_root))
+}
+
+/// Sets the limit, one of `KEEP_CHOICES`, and lets go of what no longer fits at once. `in_game`: the
+/// contents of the patches the last deploy put in the game. While a deploy holds the cache, the limit
+/// applies when that deploy ends.
+pub fn set_keep(game_root: &Path, bytes: u64, in_game: &BTreeSet<String>) -> Result<()> {
+    if !KEEP_CHOICES.contains(&bytes) {
+        return Err(crate::ObsidianError::DeployFailed(format!("{bytes} bytes is not a limit Settings offers")));
+    }
+    let dir = dir_of(game_root);
+    std::fs::create_dir_all(&dir)?;
+    write_atomic(&dir.join(SETTINGS), &serde_json::to_vec(&Limits { keep_bytes: bytes })?)?;
+    if let Some(cache) = PatchCache::open_at(&dir, None) {
+        cache.settle(in_game);
+    }
+    Ok(())
+}
+
+/// What the cache of a game holds, for Settings.
+#[derive(Debug, Clone, Copy, PartialEq, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Usage {
+    /// Bytes of the patches in the game, which cost nothing here.
+    pub in_game: u64,
+    /// Bytes of the patches kept for later deploys.
+    pub kept: u64,
+    /// The limit for `kept`.
+    pub keep: u64,
+}
+
+/// The bytes in the game and kept, from the index. `in_game` as for `set_keep`.
+pub fn usage(game_root: &Path, in_game: &BTreeSet<String>) -> Usage {
+    let dir = dir_of(game_root);
+    let index: Index = std::fs::read_to_string(dir.join(INDEX)).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
+    let mut u = Usage { keep: keep_in(&dir), ..Default::default() };
+    for (name, e) in &index.entries {
+        if in_game.contains(name) {
+            u.in_game += e.bytes();
+        } else {
+            u.kept += e.bytes();
+        }
+    }
+    u
+}
+
+/// Empties the cache. The patches in the game stay: each is the other name of a file here. The limit
+/// stays too.
 pub fn clear(game_root: &Path) -> Result<()> {
     let dir = dir_of(game_root);
     let Some(cache) = PatchCache::open_at(&dir, None) else {
@@ -76,7 +141,7 @@ pub fn clear(game_root: &Path) -> Result<()> {
     };
     cache.index.lock().unwrap().entries.clear();
     for e in std::fs::read_dir(&dir)?.flatten() {
-        if e.file_name() != LOCK {
+        if e.file_name() != LOCK && e.file_name() != SETTINGS {
             let _ = std::fs::remove_file(e.path());
         }
     }
@@ -120,7 +185,7 @@ impl PatchCache {
                 let _ = std::fs::remove_file(e.path());
             }
         }
-        Some(PatchCache { dir: dir.to_path_buf(), index: Mutex::new(index), _lock: lock })
+        Some(PatchCache { dir: dir.to_path_buf(), index: Mutex::new(index), keep: keep_in(dir), _lock: lock })
     }
 
     fn patch_file(&self, content: &str) -> PathBuf {
@@ -202,7 +267,7 @@ impl PatchCache {
             let mut kept = 0u64;
             for (name, e) in rest {
                 kept += e.bytes();
-                if kept > KEEP_BYTES {
+                if kept > self.keep {
                     out.push(name.clone());
                 }
             }
@@ -283,11 +348,36 @@ mod tests {
         }
         let c = PatchCache::open(&root, &contents).unwrap();
         assert!(c.get("old").is_some() && c.get("new").is_some(), "both fit");
-        c.index.lock().unwrap().entries.get_mut("old").unwrap().stamp.len = KEEP_BYTES;
+        c.index.lock().unwrap().entries.get_mut("old").unwrap().stamp.len = DEFAULT_KEEP;
         c.index.lock().unwrap().entries.get_mut("old").unwrap().used = 1;
         c.settle(&BTreeSet::new());
         assert!(c.index.lock().unwrap().entries.contains_key("new"));
         assert!(!c.index.lock().unwrap().entries.contains_key("old"), "over the limit, the one used longest ago goes");
+    }
+
+    #[test]
+    fn the_limit_is_two_gigabytes_until_settings_sets_another_and_a_lower_one_trims_at_once() {
+        let (_t, root, contents) = setup();
+        assert_eq!(keep(&root), 2 << 30);
+        {
+            let c = PatchCache::open(&root, &contents).unwrap();
+            put(&c, "old", b"1", None);
+            put(&c, "new", b"22", None);
+            put(&c, "game", b"333", None);
+            c.index.lock().unwrap().entries.get_mut("old").unwrap().used = 1;
+            c.settle(&BTreeSet::new());
+        }
+        let in_game: BTreeSet<String> = ["game".to_string()].into();
+        assert_eq!(usage(&root, &in_game), Usage { in_game: 3, kept: 3, keep: 2 << 30 });
+        assert!(set_keep(&root, 3 << 30, &in_game).is_err(), "only the limits Settings offers");
+        set_keep(&root, 0, &in_game).unwrap();
+        assert_eq!(keep(&root), 0);
+        assert_eq!(usage(&root, &in_game), Usage { in_game: 3, kept: 0, keep: 0 }, "none kept, the one in the game stays");
+        let c = PatchCache::open(&root, &contents).unwrap();
+        assert!(c.get("game").is_some() && c.get("old").is_none() && c.get("new").is_none());
+        drop(c);
+        clear(&root).unwrap();
+        assert_eq!(keep(&root), 0, "clearing keeps the limit");
     }
 
     #[test]

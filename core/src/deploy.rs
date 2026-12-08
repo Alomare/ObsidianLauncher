@@ -358,6 +358,11 @@ fn remove_all<'a>(paths: impl Iterator<Item = &'a PathBuf>) {
     }
 }
 
+/// The contents of the patches the last deploy put in the game, as the patch cache names them.
+pub fn deployed_contents(data_dir: &Path) -> std::collections::BTreeSet<String> {
+    load_state(data_dir).ok().flatten().map(|s| s.files.into_iter().filter_map(|f| f.content).collect()).unwrap_or_default()
+}
+
 pub fn load_state(data_dir: &Path) -> Result<Option<DeployState>> {
     match std::fs::read_to_string(data_dir.join(STATE)) {
         Ok(t) => Ok(Some(serde_json::from_str(&t)?)),

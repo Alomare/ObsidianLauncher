@@ -408,8 +408,8 @@ pub struct SystemInfo {
     pub foreign: Vec<obsidian_core::deploy::ForeignPatch>,
     /// Where earlier removals of those patches left their copies.
     pub removed_patches: Option<PathBuf>,
-    /// Bytes of the patches kept beside the game for later deploys; `None` with no game.
-    pub patch_cache: Option<u64>,
+    /// The patches built beside the game and the limit; `None` with no game.
+    pub patch_cache: Option<obsidian_core::patch_cache::Usage>,
 }
 
 /// The folder that holds the logs of the game in `settings`.
@@ -426,9 +426,18 @@ pub fn system_info(ctx: State<'_, Ctx>) -> SystemInfo {
     let settings = AppSettings::load(&ctx.data);
     let game = find(&settings);
     let foreign = game.as_ref().and_then(|g| obsidian_core::deploy::foreign_files(g, &ctx.data).ok()).unwrap_or_default();
-    let patch_cache = game.as_ref().map(|g| obsidian_core::patch_cache::size(&g.root));
+    let patch_cache = game.as_ref().map(|g| obsidian_core::patch_cache::usage(&g.root, &obsidian_core::deploy::deployed_contents(&ctx.data)));
     let kept = ctx.data.join(REMOVED_PATCHES);
     SystemInfo { data_dir: ctx.data.clone(), backups, logs_dir: logs_dir(&settings), foreign, removed_patches: kept.is_dir().then_some(kept), chosen_game_dir: settings.game_dir, patch_cache }
+}
+
+/// Sets how many bytes of built patches not in the game stay for later deploys, and lets go of what no
+/// longer fits.
+#[tauri::command]
+pub async fn set_patch_cache_keep(ctx: State<'_, Ctx>, bytes: u64) -> CmdResult<()> {
+    let _turn = ctx.turn();
+    obsidian_core::patch_cache::set_keep(&game_of(&ctx)?.root, bytes, &obsidian_core::deploy::deployed_contents(&ctx.data))?;
+    Ok(())
 }
 
 /// Empties the cache of built patches beside the game. The patches in the game stay.
