@@ -702,8 +702,28 @@ pub fn deploy(game: &GameInstall, data_dir: &Path, opts: &DeployOptions) -> Resu
             }
         }
     }
-    let mut work: Vec<(usize, Vec<crate::compose::Planned>)> =
-        comp_layers.into_iter().enumerate().filter(|(i, _)| matches!(sources[*i], Source::Build)).map(|(i, l)| (i, l.planned)).collect();
+    // Patches that come out the same in several bundles (a mod that puts the same resources in bundles
+    // with the same properties, as texture mods do) are built once: the others are second names of it.
+    let mut twin_of: BTreeMap<usize, usize> = BTreeMap::new();
+    {
+        let mut first: std::collections::HashMap<&str, usize> = std::collections::HashMap::new();
+        for (i, t) in targets.iter().enumerate().filter(|(i, _)| matches!(sources[*i], Source::Build)) {
+            match first.get(t.want.as_str()) {
+                Some(&j) => {
+                    twin_of.insert(i, j);
+                }
+                None => {
+                    first.insert(&t.want, i);
+                }
+            }
+        }
+    }
+    let mut work: Vec<(usize, Vec<crate::compose::Planned>)> = comp_layers
+        .into_iter()
+        .enumerate()
+        .filter(|(i, _)| matches!(sources[*i], Source::Build) && !twin_of.contains_key(i))
+        .map(|(i, l)| (i, l.planned))
+        .collect();
     // Taken from the end: the first target first.
     work.reverse();
     let count = work.len().max(1) as f32;
@@ -752,6 +772,12 @@ pub fn deploy(game: &GameInstall, data_dir: &Path, opts: &DeployOptions) -> Resu
     }
     for (i, files) in built.into_inner().unwrap_or_else(|p| p.into_inner()) {
         new_files[i] = files;
+    }
+    for (&i, &j) in &twin_of {
+        match twin_files(&new_files[j], &targets[j].path, &targets[i].path, &made) {
+            Ok(files) => new_files[i] = files,
+            Err(e) => return Err(fail(e)),
+        }
     }
     let mut sizes: BTreeMap<String, u64> = BTreeMap::new();
     let mut kept_files: Vec<DeployedFile> = Vec::new();
@@ -903,6 +929,24 @@ struct NewFile {
     sha256: String,
     content: Option<String>,
     sizes: BTreeMap<String, u64>,
+}
+
+/// The files of a patch at `twin` that holds the same as the one written for `first`: second names of
+/// its temporary files (a copy where links don't work), recorded in `made`.
+fn twin_files(files: &[NewFile], first: &Path, twin: &Path, made: &std::sync::Mutex<Vec<PathBuf>>) -> Result<Vec<NewFile>> {
+    let mut out = Vec::with_capacity(files.len());
+    for f in files {
+        let target = if f.target == first { twin.to_path_buf() } else { beside(twin, "stream") };
+        let tmp = beside(&target, TMP);
+        made.lock().unwrap_or_else(|p| p.into_inner()).push(tmp.clone());
+        // A file left by a deploy cut short may be a name of a file in the cache: never written into.
+        let _ = std::fs::remove_file(&tmp);
+        if std::fs::hard_link(&f.tmp, &tmp).is_err() {
+            std::fs::copy(&f.tmp, &tmp)?;
+        }
+        out.push(NewFile { tmp, target, sha256: f.sha256.clone(), content: f.content.clone(), sizes: f.sizes.clone() });
+    }
+    Ok(out)
 }
 
 /// What every writer of a deploy shares.
@@ -1609,6 +1653,39 @@ mod tests {
         deploy(&w.game, &w.data, &w.opts).unwrap();
         assert_eq!(names(&aa0), vec![0xf9]);
         assert!(!aa1.exists());
+        assert_eq!(waiting(&w), ChangesWaiting::UpToDate);
+    }
+
+    #[test]
+    fn the_same_patch_in_two_bundles_is_built_once() {
+        let w = world();
+        let d = w._t.path().join("stage-twin");
+        let json = r##"{"obsidian":1,"id":"mod-twin","version":"1.0.0","name":{"en":"twin"},
+            "resources":[{"type":"#0000000000000001","name":"#00000000000000f5","bundle":"00000000000000aa","data":"r.bin"},
+                         {"type":"#0000000000000001","name":"#00000000000000f5","bundle":"00000000000000bb","data":"r.bin"}]}"##;
+        put(&d, "obsidian.json", json.as_bytes());
+        put(&d, "r.bin", b"twin");
+        let lib = Library::open(&w.data).unwrap();
+        lib.install(&d).unwrap();
+        let mut p = Profile::load(&w.data).unwrap();
+        p.sync(&lib).unwrap();
+        p.set_enabled("mod-twin", true).unwrap();
+        p.save(&w.data).unwrap();
+        let r = deploy(&w.game, &w.data, &w.opts).unwrap();
+        let (a, b) = (patch(&w, "00000000000000aa.patch_1"), patch(&w, "00000000000000bb.patch_1"));
+        assert!(r.patches.contains(&a) && r.patches.contains(&b));
+        assert_eq!(std::fs::read(&a).unwrap(), std::fs::read(&b).unwrap());
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::MetadataExt;
+            let ino = |p: &Path| std::fs::metadata(p).unwrap().ino();
+            assert_eq!(ino(&a), ino(&b), "one file under two names, not two writes");
+            assert_eq!(std::fs::metadata(&a).unwrap().nlink(), 3, "the two patches and the cache's name");
+        }
+        assert_eq!(waiting(&w), ChangesWaiting::UpToDate);
+        purge(&w.game, &w.data).unwrap();
+        deploy(&w.game, &w.data, &w.opts).unwrap();
+        assert_eq!(std::fs::read(&a).unwrap(), std::fs::read(&b).unwrap());
         assert_eq!(waiting(&w), ChangesWaiting::UpToDate);
     }
 

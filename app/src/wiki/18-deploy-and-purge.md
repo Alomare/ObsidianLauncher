@@ -27,7 +27,7 @@ When a deploy takes a while, a window shows the progress and a **Cancel** button
 
 Purge deletes every patch Obsidian put in the game and checks that none is left, so the game is the vanilla game again. The library and the profiles stay, and the next deploy brings the mods back, linked from the cache in a moment.
 
-The cache in `ObsidianLauncher\patch-cache` in the game folder keeps up to 10 GB of patches that aren't in the game, the ones used last first. The game never reads that folder. Patches in the game take no extra space there, since each one is the same file under two names. The System tab of [Settings](app:settings) shows the size under **Data** and empties it with **Clear built patches**.
+The `patch-cache` folder, in `ObsidianLauncher` in the game folder, keeps up to 10 GB of patches that aren't in the game, the ones used last first. The game never reads that folder. Patches in the game take no extra space there, since each one is the same file under two names. The System tab of [Settings](app:settings) shows the size under **Data** and empties it with **Clear built patches**.
 
 > [!NOTE]
 > Patches that another tool or a person put in the game folder are listed under **Other patches** in the System tab of [Settings](app:settings), and Purge never deletes them. The patches Obsidian writes go above them. **Remove other patches** there moves them out of the game into the `removed-patches` folder in the data folder, where they can be copied back by hand.
