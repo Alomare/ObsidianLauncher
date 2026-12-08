@@ -5,16 +5,18 @@ local function test(name, fn) T[#T + 1] = { name, fn } end
 
 local IDS = { "skip_intro", "skip_login", "skip_war_briefs", "skip_planet_scanning", "solo_pause", "widescreen", "aim_cursor", "toggle_map", "recoil_fix", "dive_sprint_fix", "rumbler_echo_fix", "borderless_fix",
 	"edge_sprint", "edge_fire", "one_stick_drive", "right_stick_stratagems", "sticky_laser_beams", "single_fire_patriot_missile", "all_local_players",
-	"manual_skip_mission_end" }
+	"manual_skip_mission_end", "face_button_stratagems" }
 
 -- off: option ids switched off in settings.txt; every other option keeps the default (on).
 -- auto: the Auto-skip mission end choice, off when not given.
 -- others: other mods started before it, each an id (an entry that returns an empty table) or
--- { id, source }.
-local function engine(off, auto, others)
+-- { id, source }. reload: the Reload when empty choice, off when not given.
+local function engine(off, auto, others, reload)
 	local options, lines = {}, {}
 	for _, id in ipairs(IDS) do options[#options + 1] = { id = id, type = "toggle", default = true } end
 	options[#options + 1] = { id = "auto_skip_mission_end", type = "choice", default = "off", choices = { "off", "phases", "instant" } }
+	options[#options + 1] = { id = "reload_when_empty", type = "choice", default = "off", choices = { "off", "one_round", "empty" } }
+	if reload then lines[#lines + 1] = "option\tobsidian.qol\treload_when_empty\tchoice\t" .. reload .. "\n" end
 	for _, id in ipairs(off or {}) do lines[#lines + 1] = "option\tobsidian.qol\t" .. id .. "\ttoggle\t0\n" end
 	if auto then lines[#lines + 1] = "option\tobsidian.qol\tauto_skip_mission_end\tchoice\t" .. auto .. "\n" end
 	local list, sources = {}, { ["obsidian/mods/obsidian.qol/main"] = E.read("bundled/obsidian.qol/main.lua") }
@@ -1099,32 +1101,55 @@ local function pad_game(e)
 	local g = { diver = { name = "diver" }, character = {}, seats = {}, read = {}, active = { [1] = true, [2] = true }, main = 1 }
 	g.input = { pad_number = 1, input_data = { move = { x = 0, y = 0 }, aim = { x = 0, y = 0 } }, output_table = {} }
 	rawset(_G, "GameSettings", { max_aspect_ratio = 16 / 9, get_main_pad_number = function() return g.main end })
-	rawset(_G, "PadManager", { is_pad_active = function(_, pad) return g.active[pad] == true end })
+	-- g.buttons: the levels of the buttons of pad 1, by name.
+	g.buttons = {}
+	local pad1 = { button_index = function(name) return name end, button = function(i) return g.buttons[i] or 0 end }
+	rawset(_G, "PadManager", {
+		is_pad_active = function(_, pad) return g.active[pad] == true end,
+		get_pad = function(_, pad) return pad == 1 and pad1 or nil end,
+	})
 	g.t = 0
 	rawset(_G, "Application", { time_since_launch = function() return g.t end })
+	-- g.inventory: the weapons the Helldiver carries, by slot; g.wielded the one in hand; g.weapons the
+	-- master state of each weapon, by component.
+	g.inventory, g.weapons = {}, {}
 	rawset(_G, "EntityAux", {
 		state_master = function(u, c)
 			if c == "input" and u == g.diver then return g.input end
 			if c == "exosuit_inventory" then return u.pod end
+			if c == "inventory" and u == g.diver then return g.inventory end
+			if g.weapons[u] then return g.weapons[u][c] end
 		end,
 		state = function(u, c)
 			if c == "character" then return g.character end
 			if c == "seat" then return g.seats[u] end
+			if c == "equipment" and g.weapons[u] then return { wielded = g.wielded == u } end
 		end,
 		owned = function() return true end,
 	})
+	rawset(_G, "EntityStateMachine", { update = function() end })
 	rawset(_G, "Unit", { alive = function(u) return u ~= nil and u.alive ~= false end, is_a = function(u, path) return u.path == path end })
 	rawset(_G, "LoadoutSettings", { get_upgraded_settings = function(u) return { vehicle_info = u.info } end })
+	-- g.clear_reload: the call clears reload, as a hook of another mod further in may.
 	rawset(_G, "InputComponent", { queue_command_master = function(_, unit, component, command, data)
+		if g.clear_reload and type(data) == "table" then data.reload = false end
 		g.sent = { unit = unit, component = component, command = command, data = data }
 	end })
-	rawset(_G, "VehicleComponent", { update_masters = function(_, masters)
-		for _, ctx in pairs(masters) do
+	-- As the game's: each vehicle's state machine updates, then the vehicle reads the input. g.read_spin
+	-- stands for a camera mod that puts another follow_spin in place for the update (Eyes of Liberty).
+	rawset(_G, "VehicleComponent", { update_masters = function(self, masters)
+		local cm = rawget(_G, "CameraManager")
+		local kept = cm and cm.follow_spin
+		if cm and g.read_spin then cm.follow_spin = g.read_spin end
+		for unit, ctx in pairs(masters) do
+			rawget(_G, "EntityStateMachine").update(unit, ctx, 0.016, self)
 			local d = g.input.output_table
 			g.read = { mx = d.movement.x, my = d.movement.y, ax = d.aim and d.aim.x, ay = d.aim and d.aim.y,
 				fire = d.fire_amount, throw = d.throw_amount }
 		end
+		if cm then cm.follow_spin = kept end
 	end })
+	rawset(_G, "CameraManager", { follow_spin = 0 })
 	e.opts.modules["lua/components/input_component"] = true
 	rawget(_G, "require")("lua/components/input_component")
 	return g
@@ -1135,6 +1160,7 @@ end
 local function pad_frame(g, move, aim, extra, spin)
 	local c, s = math.cos(spin or 0), math.sin(spin or 0)
 	local function turn(v) return { x = c * v.x - s * v.y, y = s * v.x + c * v.y, z = 0 } end
+	rawget(_G, "CameraManager").follow_spin = spin or 0
 	g.input.input_data.move, g.input.input_data.aim = move, aim or { x = 0, y = 0 }
 	local out = g.input.output_table
 	for k in pairs(out) do out[k] = nil end
@@ -1482,6 +1508,167 @@ test("one_stick_drive_leaves_other_drivers_the_map_and_the_option_off_alone", fu
 	v = sit(g, "bastion", true)
 	pad_frame(g, { x = 0, y = 1 }, { x = 0, y = -1 })
 	near(drive(g, v).ay, -1, "off: the right stick drives the right track")
+end)
+
+test("one_stick_drive_writes_for_the_spin_the_vehicle_reads_with", function()
+	-- Eyes of Liberty turns the movement by the view at input time and puts the view's yaw in
+	-- follow_spin for the vehicle update. Whatever the two turns, the vehicle reads the stick as it is:
+	-- straight ahead has no turn in it.
+	local g = pad_game(engine())
+	for _, kind in ipairs({ "apc", "bastion" }) do
+		local v = sit(g, kind, true)
+		for _, spins in ipairs({ { 0.3, 1.2 }, { 2.5, -0.4 }, { 1, 1 } }) do
+			g.read_spin = spins[2]
+			pad_frame(g, { x = 0, y = 1 }, nil, { fire_amount = 0, throw_amount = 0 }, spins[1])
+			local read = drive(g, v)
+			local c, s = math.cos(spins[2]), math.sin(spins[2])
+			local function back(x, y) return c * x + s * y, -s * x + c * y end
+			local mx, my = back(read.mx, read.my)
+			if kind == "apc" then
+				near(mx, 0, kind .. ": no turn in a straight push")
+				near(read.fire, 1, kind .. ": full ahead")
+			else
+				local ax, ay = back(read.ax, read.ay)
+				near(my, 1, kind .. ": left track ahead")
+				near(ay, 1, kind .. ": right track ahead")
+				near(mx, 0, kind)
+				near(ax, 0, kind)
+			end
+		end
+		g.read_spin = 0.7
+		pad_frame(g, { x = 1, y = 0 }, nil, { fire_amount = 0, throw_amount = 0 }, 0.1)
+		local read = drive(g, v)
+		local c, s = math.cos(0.7), math.sin(0.7)
+		if kind == "apc" then near(c * read.mx + s * read.my, 1, "apc: right is a full turn right") end
+	end
+	g.read_spin = nil
+end)
+
+test("edge_fire_holds_no_fire_on_the_ship", function()
+	local g = pad_game(engine())
+	local name = "menu"
+	rawset(_G, "Boot", { state_machine = { get_current_state_name = function() return name end } })
+	local out = pad_frame(g, { x = 0, y = 0.97 }, { x = 0.97, y = 0 })
+	E.eq(out.fire, false, "on the ship: no fire")
+	E.eq(out.sprint, true, "and the sprint goes on")
+	name = "game"
+	E.eq(pad_frame(g, { x = 0, y = 0 }, { x = 0.97, y = 0 }).fire, true, "in a mission")
+	rawset(_G, "Boot", nil)
+end)
+
+test("right_stick_options_step_aside_while_eyes_of_liberty_steers_the_view", function()
+	local eol = { "alomare.eyesofliberty", "return { active = function() return rawget(_G, 'TEST_EOL_ACTIVE') == true end }" }
+	local e = engine(nil, nil, { eol })
+	local g = pad_game(e)
+	rawset(_G, "TEST_EOL_ACTIVE", true)
+	E.eq(pad_frame(g, { x = 0, y = 0 }, { x = 0.97, y = 0 }).fire, false, "no edge fire: the stick turns the view")
+	pad_frame(g, { x = 0, y = 0 }, nil, { stratagems = true })
+	E.eq(pad_frame(g, { x = 0, y = 0 }, { x = 0, y = 1 }, { stratagems = true }).stratagem_up, nil, "no code from the stick")
+	rawset(_G, "TEST_EOL_ACTIVE", false)
+	E.eq(pad_frame(g, { x = 0, y = 0 }, { x = 0.97, y = 0 }).fire, true, "the top-down view: edge fire again")
+	pad_frame(g, { x = 0, y = 0 }, nil, { stratagems = true })
+	E.eq(pad_frame(g, { x = 0, y = 0 }, { x = 0, y = 1 }, { stratagems = true }).stratagem_up, true, "and codes")
+	E.has(e:log("obsidianqol"), "right stick options: off while Eyes of Liberty steers the view")
+	rawset(_G, "TEST_EOL_ACTIVE", nil)
+end)
+
+test("face_button_stratagems_turn_the_face_buttons_into_arrows", function()
+	local g = pad_game(engine())
+	local function press(name, extra)
+		g.buttons[name] = 1
+		local out = pad_frame(g, { x = 0, y = 0 }, nil, extra)
+		return out
+	end
+	local function release(name) g.buttons[name] = 0 end
+	local held = { stratagems = true, dodge = true, interact = true, melee = true, switch_weapon = true }
+	pad_frame(g, { x = 0, y = 0 }, nil, { stratagems = true })
+	for name, arrow in pairs({ y = "stratagem_up", a = "stratagem_down", x = "stratagem_left", b = "stratagem_right" }) do
+		local out = press(name, held)
+		E.eq(out[arrow], true, name .. " enters " .. arrow)
+		E.eq(out.dodge or out.interact or out.melee or out.switch_weapon, false, name .. ": the game's action held back")
+		E.eq(press(name, held)[arrow], nil, name .. " held: one arrow only")
+		release(name)
+		pad_frame(g, { x = 0, y = 0 }, nil, { stratagems = true })
+	end
+	release("a")
+	pad_frame(g, { x = 0, y = 0 })
+	local out = press("a", { dodge = true })
+	E.eq(out.dodge, true, "without the stratagem button the button dives")
+	E.eq(out.stratagem_down, nil)
+	E.eq(press("a", held).stratagem_down, nil, "a button down before the stratagem button enters nothing")
+	release("a")
+	sit(g, "apc", true)
+	pad_frame(g, { x = 0, y = 0 }, nil, { stratagems = true })
+	E.eq(press("a", held).stratagem_down, nil, "the APC takes no stratagems")
+end)
+
+-- A carried weapon in hand, with the master state of its firearm.
+local function gun(g, st)
+	local w = { name = "gun" }
+	st.magazine_capacity = st.magazine_capacity or 30
+	if st.reloadable == nil then st.reloadable = true end
+	st.fire_timer = st.fire_timer or 0
+	g.weapons[w] = { firearm = st }
+	g.inventory.primary_weapon = w
+	g.wielded = w
+	return w, st
+end
+
+test("reload_when_empty_reloads_once_when_the_magazine_runs_out", function()
+	local g = pad_game(engine(nil, nil, nil, "empty"))
+	local _, st = gun(g, { rounds = 2 })
+	E.eq(pad_frame(g, { x = 0, y = 0 }).reload, nil, "rounds left")
+	st.rounds, st.fire_timer = 0, 0.1
+	E.eq(pad_frame(g, { x = 0, y = 0 }).reload, nil, "still firing the last shot")
+	st.fire_timer = 0
+	E.eq(pad_frame(g, { x = 0, y = 0 }).reload, true, "empty: reload")
+	E.eq(pad_frame(g, { x = 0, y = 0 }).reload, nil, "not again: the reload stopped")
+	st.rounds = 30
+	pad_frame(g, { x = 0, y = 0 })
+	st.rounds = 0
+	E.eq(pad_frame(g, { x = 0, y = 0 }).reload, true, "empty again after a full magazine")
+	st.rounds, st.reloadable = 0, false
+	st.rounds = 5
+	pad_frame(g, { x = 0, y = 0 })
+	st.rounds = 0
+	E.eq(pad_frame(g, { x = 0, y = 0 }).reload, nil, "no magazines left")
+	st.reloadable, st.is_reloading = true, true
+	E.eq(pad_frame(g, { x = 0, y = 0 }).reload, nil, "reloading already")
+	st.is_reloading = false
+	g.wielded = nil
+	E.eq(pad_frame(g, { x = 0, y = 0 }).reload, nil, "not in hand")
+	g.wielded = g.inventory.primary_weapon
+	sit(g, "apc", false)
+	E.eq(pad_frame(g, { x = 0, y = 0 }).reload, nil, "not in a vehicle")
+end)
+
+test("reload_when_empty_one_round_keeps_the_chambered_round", function()
+	local g = pad_game(engine(nil, nil, nil, "one_round"))
+	local _, st = gun(g, { rounds = 1, attributes = { chambered = true } })
+	E.eq(pad_frame(g, { x = 0, y = 0 }).reload, true, "a chambered gun at one round")
+	local _, plain = gun(g, { rounds = 1, attributes = {} })
+	E.eq(pad_frame(g, { x = 0, y = 0 }).reload, nil, "another gun waits for empty")
+	plain.rounds = 0
+	E.eq(pad_frame(g, { x = 0, y = 0 }).reload, true)
+	g = pad_game(engine(nil, nil, nil, "empty"))
+	gun(g, { rounds = 1, attributes = { chambered = true } })
+	E.eq(pad_frame(g, { x = 0, y = 0 }).reload, nil, "Full Empty: a chambered gun at one round waits")
+end)
+
+test("reload_when_empty_stays_set_past_a_hook_that_clears_it_and_works_at_the_keyboard", function()
+	local g = pad_game(engine(nil, nil, nil, "empty"))
+	gun(g, { rounds = 0 })
+	g.input.pad_number = 7
+	E.eq(pad_frame(g, { x = 0, y = 0 }).reload, true, "keyboard and mouse")
+	-- A hook further in clears it, as Eyes of Liberty's does while a pad aims with the left trigger.
+	gun(g, { rounds = 0 })
+	g.input.pad_number = 1
+	g.clear_reload = true
+	E.eq(pad_frame(g, { x = 0, y = 0 }).reload, true, "set again after the call")
+	g.clear_reload = nil
+	gun(g, { rounds = 0 })
+	g.input.pad_number = 3
+	E.eq(pad_frame(g, { x = 0, y = 0 }).reload, nil, "a bot on a free pad")
 end)
 
 -- The beam weapons as BeamweaponComponent.update_slaves draws them: a shot creates one particle effect
