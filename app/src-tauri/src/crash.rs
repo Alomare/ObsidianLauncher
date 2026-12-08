@@ -32,12 +32,32 @@ pub fn message(error: &str, data: &Path) -> String {
 
 /// Shows the error in a message box that waits for OK.
 pub fn show(error: &str, data: &Path) {
+    let text = message(error, data);
+    // On Linux rfd's box runs GTK on a thread of its own, and after a failed start tao holds GTK on the
+    // main thread: the box never came up and the app waited for it with nothing on screen. zenity or
+    // kdialog show it there instead; when neither starts, the log alone has the error.
+    #[cfg(target_os = "linux")]
+    for (program, args) in linux_boxes(&text) {
+        if obsidian_core::host::command(program).args(&args).status().is_ok() {
+            break;
+        }
+    }
+    #[cfg(not(target_os = "linux"))]
     rfd::MessageDialog::new()
         .set_level(rfd::MessageLevel::Error)
         .set_title("Obsidian Launcher")
-        .set_description(message(error, data))
+        .set_description(text)
         .set_buttons(rfd::MessageButtons::Ok)
         .show();
+}
+
+/// The programs that can show the box on Linux, in the order tried, with the text as one argument.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+fn linux_boxes(text: &str) -> [(&'static str, Vec<String>); 2] {
+    [
+        ("zenity", vec!["--error".into(), "--title=Obsidian Launcher".into(), "--no-markup".into(), format!("--text={text}")]),
+        ("kdialog", vec!["--title".into(), "Obsidian Launcher".into(), "--error".into(), text.into()]),
+    ]
 }
 
 /// Logs every panic. A panic on the main thread ends the app (Tauri's window loop runs there), so
@@ -93,6 +113,15 @@ mod tests {
         let data = dir.path().join("new");
         write(&data, "boom");
         assert!(log_path(&data).is_file());
+    }
+
+    #[test]
+    fn the_linux_box_takes_the_text_as_it_is() {
+        let text = "a <b>tag</b> & --text=x";
+        let boxes = linux_boxes(text);
+        assert_eq!(boxes.iter().map(|(p, _)| *p).collect::<Vec<_>>(), ["zenity", "kdialog"]);
+        assert!(boxes[0].1.contains(&"--no-markup".to_string()) && boxes[0].1.last().unwrap() == &format!("--text={text}"));
+        assert_eq!(boxes[1].1.last().unwrap(), text);
     }
 
     #[test]

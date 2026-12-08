@@ -563,7 +563,7 @@ pub fn restart_app(app: tauri::AppHandle) {
         let env = app.env();
         if let Ok(exe) = tauri::process::current_binary(&env) {
             let args: Vec<_> = env.args_os.iter().skip(1).cloned().collect();
-            if obsidian_core::host::relaunch_after_exit(&exe, &args).is_ok() {
+            if obsidian_core::host::relaunch_after_exit(&exe, &args, &[]).is_ok() {
                 app.exit(0);
                 return;
             }

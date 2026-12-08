@@ -214,23 +214,25 @@ pub fn steam_launch_here() -> SteamLaunch {
 
 /// Starts `program` with `args` once this process has ended, for the restart after an update.
 /// The new copy gets the system environment, not the paths into this AppImage's mount (gone with
-/// this process), and starts after this one has let go of the single-instance lock.
+/// this process), and starts after this one has let go of the single-instance lock. `env` is added to
+/// the new copy's environment only.
 #[cfg(unix)]
-pub fn relaunch_after_exit(program: &Path, args: &[OsString]) -> std::io::Result<()> {
+pub fn relaunch_after_exit(program: &Path, args: &[OsString], env: &[(&str, &str)]) -> std::io::Result<()> {
     // The folder the AppImage was started from: an AppImage runs inside its mount.
     let dir = std::env::var_os("OWD").filter(|d| Path::new(d).is_dir());
-    relaunch_after(std::process::id(), program, args, dir.as_deref().map(Path::new))
+    relaunch_after(std::process::id(), program, args, dir.as_deref().map(Path::new), env)
 }
 
 /// Starts `program` once process `pid` has ended, or after 10 s whatever happens.
 #[cfg(unix)]
-fn relaunch_after(pid: u32, program: &Path, args: &[OsString], dir: Option<&Path>) -> std::io::Result<()> {
+fn relaunch_after(pid: u32, program: &Path, args: &[OsString], dir: Option<&Path>, env: &[(&str, &str)]) -> std::io::Result<()> {
     use std::os::unix::process::CommandExt;
     use std::process::Stdio;
     // The shell changes folder itself: a spawn that changes folder fails under DroidDeck's proot (issue #5).
     const WAIT: &str = r#"i=0; while kill -0 "$1" 2>/dev/null && [ $i -lt 50 ]; do sleep 0.2; i=$((i+1)); done; [ -n "$2" ] && cd "$2"; shift 2; exec "$@""#;
     let mut cmd = command("/bin/sh");
     cmd.arg("-c").arg(WAIT).arg("obsidian-restart").arg(pid.to_string()).arg(dir.map(Path::as_os_str).unwrap_or_default()).arg(program).args(args);
+    cmd.envs(env.iter().copied());
     cmd.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).process_group(0);
     cmd.spawn().map(|_| ())
 }
@@ -246,8 +248,8 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let mut old = Command::new("sleep").arg("1").spawn().unwrap();
-        let args = [OsString::from("-c"), OsString::from("pwd > started")];
-        relaunch_after(old.id(), Path::new("/bin/sh"), &args, Some(&dir)).unwrap();
+        let args = [OsString::from("-c"), OsString::from("echo \"$(pwd) $OBSIDIAN_TEST_MARK\" > started")];
+        relaunch_after(old.id(), Path::new("/bin/sh"), &args, Some(&dir), &[("OBSIDIAN_TEST_MARK", "on")]).unwrap();
         std::thread::sleep(std::time::Duration::from_millis(400));
         assert!(!dir.join("started").exists(), "started while the old process ran");
         old.wait().unwrap();
@@ -256,6 +258,9 @@ mod tests {
             dir.join("started").exists()
         });
         assert!(started, "never started");
+        std::thread::sleep(std::time::Duration::from_millis(100));
+        let line = std::fs::read_to_string(dir.join("started")).unwrap();
+        assert!(line.trim_end().ends_with(" on"), "the added variable reaches the new copy: {line}");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

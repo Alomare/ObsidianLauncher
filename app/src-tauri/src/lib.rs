@@ -282,7 +282,43 @@ pub fn run() {
         ])
         .run(tauri::generate_context!());
     if let Err(e) = result {
-        crash::fatal(&e.to_string(), &crash_dir);
+        let text = e.to_string();
+        #[cfg(target_os = "linux")]
+        if single_instance_gone(&text) && std::env::var_os(SINGLE_INSTANCE_RETRY).is_none() {
+            // On Linux a second launch hands over to the running copy through D-Bus. A copy that ended
+            // while it was asked (closing, or ended by a tool) answers nothing, and this launch used to
+            // stop there. Started again once this process has ended, the new copy is the one that runs.
+            crash::write(&crash_dir, &format!("the running copy ended during the start, starting again: {text}"));
+            let env = tauri::Env::default();
+            if let Ok(exe) = tauri::process::current_binary(&env) {
+                let args: Vec<_> = env.args_os.iter().skip(1).cloned().collect();
+                if obsidian_core::host::relaunch_after_exit(&exe, &args, &[(SINGLE_INSTANCE_RETRY, "1")]).is_ok() {
+                    std::process::exit(0);
+                }
+            }
+        }
+        crash::fatal(&text, &crash_dir);
         std::process::exit(1);
+    }
+}
+
+/// Set in a copy started again by `run` after the single-instance handover failed, so it tries once.
+#[cfg(target_os = "linux")]
+const SINGLE_INSTANCE_RETRY: &str = "OBSIDIAN_SINGLE_INSTANCE_RETRY";
+
+/// Whether Tauri failed to start because the running copy it handed the launch to went away.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+fn single_instance_gone(error: &str) -> bool {
+    error.contains("single-instance") && (error.contains("NoReply") || error.contains("ServiceUnknown") || error.contains("Remote peer disconnected"))
+}
+
+#[cfg(test)]
+mod start_tests {
+    #[test]
+    fn only_a_handover_to_a_copy_that_ended_starts_again() {
+        let gone = "failed to initialize plugin `single-instance`: failed to forward arguments to the running instance: org.freedesktop.DBus.Error.NoReply: Remote peer disconnected";
+        assert!(super::single_instance_gone(gone));
+        assert!(!super::single_instance_gone("failed to initialize plugin `window-state`: NoReply"));
+        assert!(!super::single_instance_gone("WebKit failed to start"));
     }
 }
