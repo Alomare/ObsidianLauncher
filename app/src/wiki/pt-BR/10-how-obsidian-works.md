@@ -10,7 +10,7 @@ O Obsidian é um launcher e gerenciador de mods para HELLDIVERS (2015). Os mods 
 
 O jogo guarda o conteúdo em bundles, na pasta `contents` da instalação. Ao lado de cada bundle, o motor também carrega arquivos chamados `<bundle>.patch_0`, `.patch_1` e assim por diante, e um recurso num patch toma o lugar do recurso no bundle.
 
-Mods feitos à mão costumam substituir bundles inteiros, então dois deles se sobrescrevem mesmo quando mudam coisas diferentes. O Obsidian lê cada mod ligado, guarda só os recursos que cada um muda de fato e os escreve num patch por bundle. Os bundles originais ficam como estavam, e depois de [limpar](wiki:deploy-and-purge#purge) a instalação é o jogo vanilla, byte por byte.
+Mods feitos à mão costumam substituir bundles inteiros, então dois deles se sobrescrevem mesmo quando mudam coisas diferentes. O Obsidian lê cada mod ligado, guarda só os recursos que cada um muda de fato e escreve os que cada mod vence em patches desse mod. Cada recurso fica em um patch só, então o jogo recebe o mesmo resultado em qualquer ordem de patches, e uma mudança em um mod deixa os patches dos outros como estão. Os bundles originais ficam como estavam, e depois de [limpar](wiki:deploy-and-purge#purge) a instalação é o jogo vanilla, byte por byte.
 
 ## Obsidian Loader {#obsidian-loader}
 

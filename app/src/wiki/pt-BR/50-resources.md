@@ -64,7 +64,7 @@ Um recurso que o jogo tem em vários idiomas lista cada um em `variants`, com a 
 | Italiano | 8192 |
 | Alemão | 16384 |
 
-Ao aplicar, o Obsidian escreve as partes em stream num arquivo `.stream` ao lado do patch (`<bundle>.patch_0.stream`), na ordem em que o patch as lista, como o jogo organiza as originais. Uma mudança de som fica num PC só, então um mod de bancos de som pode ser um [mod de cliente](wiki:scopes).
+Ao aplicar, o Obsidian escreve as partes em stream num arquivo `.stream` ao lado do patch (`<bundle>.patch_N.stream`), na ordem em que o patch as lista, como o jogo organiza as originais. Uma mudança de som fica num PC só, então um mod de bancos de som pode ser um [mod de cliente](wiki:scopes).
 
 ## Clipes isolados de um banco de som {#sound-bank-clips}
 

@@ -10,12 +10,12 @@ summary: O que uma aplicação faz, o que Limpar remove e por que o Obsidian às
 
 Aplicar coloca no jogo os mods ligados do perfil ativo. O ícone **Aplicar** fica verde enquanto há mudanças que só uma aplicação põe no jogo: mods ligados ou desligados, a ordem de carregamento, uma atualização e as opções cuja dica diz **Vale depois de Aplicar**. Os outros valores de opção e as teclas chegam ao jogo no próximo início do jogo, sem aplicar ([Opções e teclas](wiki:options-and-keys#reading-options-in-lua)).
 
-Cada aplicação substitui todos os patches da anterior, então não é preciso limpar antes: um mod desligado ou removido sai do jogo na próxima aplicação. Quando só mudaram valores de opção ou teclas, nada é reconstruído e a aplicação leva um instante. Cada aplicação segue estes passos:
+Cada aplicação deixa o jogo de acordo com o perfil, então não é preciso limpar antes: um mod desligado ou removido sai do jogo na próxima aplicação. Cada mod ganha patches próprios, então uma aplicação escreve só os patches dos mods que mudaram. Patches feitos antes, para este perfil ou outro, entram no jogo por link a partir da pasta `patch-cache` ao lado dele em vez de serem escritos de novo, então desligar e religar um mod grande, ou trocar de perfil, leva um segundo. Quando só mudaram valores de opção ou teclas, nada é reconstruído. Cada aplicação segue estes passos:
 
 1. Verifica se o jogo é a versão que o Obsidian conhece (veja abaixo).
 2. Decide qual mod vence em cada recurso, seguindo a ordem de carregamento.
 3. Compila o Lua de cada mod, e o carregador, em código que o jogo consegue rodar.
-4. Escreve um patch por bundle do jogo como arquivo temporário ao lado dos arquivos do jogo, e a lista de mods aplicados para o carregador.
+4. Para cada bundle do jogo, escreve os patches de cada mod que mudou como arquivos temporários ao lado dos arquivos do jogo, ou os coloca por link a partir do cache, e escreve a lista de mods aplicados para o carregador.
 5. Se a pasta de saves mudou desde o último backup, faz backup dela. O primeiro backup e os 9 mais novos são guardados, então o save de antes de qualquer mod fica.
 6. Coloca os patches novos no lugar dos antigos.
 
@@ -25,13 +25,15 @@ Quando uma aplicação demora, uma janela mostra o progresso e um botão **Cance
 
 ## Limpar {#purge}
 
-Limpar apaga todos os arquivos que o Obsidian escreveu e confere que nenhum ficou, então o jogo volta a ser o jogo vanilla. A biblioteca e os perfis ficam, e a próxima aplicação traz os mods de volta.
+Limpar apaga todos os patches que o Obsidian colocou no jogo e confere que nenhum ficou, então o jogo volta a ser o jogo vanilla. A biblioteca e os perfis ficam, e a próxima aplicação traz os mods de volta, por link a partir do cache, num instante.
+
+A pasta `patch-cache`, em `ObsidianLauncher` na pasta do jogo, guarda até 10 GB de patches que não estão no jogo, primeiro os usados por último. O jogo nunca lê essa pasta. Os patches que estão no jogo não ocupam espaço extra ali, já que cada um é o mesmo arquivo com dois nomes. A aba Sistema das [Configurações](app:settings) mostra o tamanho em **Dados** e esvazia a pasta com **Apagar patches prontos**.
 
 > [!NOTE]
 > Patches que outra ferramenta ou uma pessoa colocou na pasta do jogo aparecem em **Outros patches**, na aba Sistema das [Configurações](app:settings), e Limpar nunca os apaga. Os patches do Obsidian ficam acima deles. **Remover outros patches**, ali, os tira do jogo para a pasta `removed-patches` na pasta de dados, de onde podem ser copiados de volta à mão.
 
 > [!WARNING]
-> Limpe antes de desinstalar o Obsidian. Os patches ficam na pasta do jogo até algo removê-los, então o jogo continuaria rodando os mods.
+> Limpe e use **Apagar patches prontos** antes de desinstalar o Obsidian. Os patches ficam na pasta do jogo até algo removê-los, então o jogo continuaria rodando os mods.
 
 ## A verificação da versão {#the-build-check}
 
