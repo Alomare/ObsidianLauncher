@@ -11,7 +11,7 @@ signature and the portable ZIP of the release (a draft works) into a temporary f
   portable ZIP;
 - latest.json has the tag's version, the notes of docs/releases/<version>.md, and for each platform the
   URL and the signature of the file for that platform (windows-*: the installer, linux-*-deb: the .deb,
-  other linux-*: the AppImage);
+  other linux-*: the AppImage; linux-aarch64-* use the aarch64 AppImage and the arm64 .deb);
 - the release text is the same notes;
 - the version files at the tag all say the version;
 - the portable ZIP holds the exe, portable.txt, the loader, the locales, LuaJIT and the Obsidian Kit, and
@@ -74,6 +74,13 @@ def main():
     names = {a["name"] for a in release["assets"]}
     for name in (setup, setup + ".sig", appimage, appimage + ".sig", deb, deb + ".sig", "latest.json", portable):
         check(name in names, f"the release has {name}")
+    # The ARM64 build (from 2.4.0) is optional: checked when the release carries it.
+    arm_appimage = f"Obsidian.Launcher_{version}_aarch64.AppImage"
+    arm_deb = f"Obsidian.Launcher_{version}_arm64.deb"
+    arm = arm_appimage in names or arm_deb in names
+    if arm:
+        for name in (arm_appimage, arm_appimage + ".sig", arm_deb, arm_deb + ".sig"):
+            check(name in names, f"the release has {name}")
     if failures:
         raise SystemExit(1)
 
@@ -97,7 +104,10 @@ def main():
     else:
         tmp = tempfile.TemporaryDirectory()
         out = Path(tmp.name)
-    github_api.download(rel, {"latest.json", setup + ".sig", appimage + ".sig", deb + ".sig", portable}, out)
+    wanted = {"latest.json", setup + ".sig", appimage + ".sig", deb + ".sig", portable}
+    if arm:
+        wanted |= {arm_appimage + ".sig", arm_deb + ".sig"}
+    github_api.download(rel, wanted, out)
 
     latest = json.loads((out / "latest.json").read_text(encoding="utf-8"))
     check(latest.get("version") == version, f"latest.json says {version}", str(latest.get("version")))
@@ -105,8 +115,16 @@ def main():
     platforms = latest.get("platforms") or {}
     for need in ("windows-x86_64", "linux-x86_64", "linux-x86_64-appimage", "linux-x86_64-deb"):
         check(need in platforms, f"latest.json has {need}")
+    if arm:
+        for need in ("linux-aarch64", "linux-aarch64-appimage", "linux-aarch64-deb"):
+            check(need in platforms, f"latest.json has {need}")
     for name, p in platforms.items():
-        file = setup if name.startswith("windows-") else deb if name.endswith("-deb") else appimage
+        if name.startswith("windows-"):
+            file = setup
+        elif name.startswith("linux-aarch64"):
+            file = arm_deb if name.endswith("-deb") else arm_appimage
+        else:
+            file = deb if name.endswith("-deb") else appimage
         url = f"https://github.com/{REPO}/releases/download/{tag}/{file}"
         signature = (out / (file + ".sig")).read_text(encoding="utf-8").strip()
         check(p.get("url") == url, f"latest.json {name} points at {file}", str(p.get("url")))
