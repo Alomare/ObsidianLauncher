@@ -109,12 +109,15 @@ pub fn set_keep(game_root: &Path, bytes: u64, in_game: &BTreeSet<String>) -> Res
 #[derive(Debug, Clone, Copy, PartialEq, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Usage {
-    /// Bytes of the patches in the game, which cost nothing here.
+    /// Bytes of the patches in the game that the cache also names, which cost nothing here.
     pub in_game: u64,
     /// Bytes of the patches kept for later deploys.
     pub kept: u64,
     /// The limit for `kept`.
     pub keep: u64,
+    /// Bytes the last deploy put in the game, from the deploy record (`deploy::deployed_bytes`): they
+    /// stay after a clear, when the cache no longer names them. Filled in by the caller.
+    pub deployed: u64,
 }
 
 /// The bytes in the game and kept, from the index. `in_game` as for `set_keep`.
@@ -368,11 +371,11 @@ mod tests {
             c.settle(&BTreeSet::new());
         }
         let in_game: BTreeSet<String> = ["game".to_string()].into();
-        assert_eq!(usage(&root, &in_game), Usage { in_game: 3, kept: 3, keep: 2 << 30 });
+        assert_eq!(usage(&root, &in_game), Usage { in_game: 3, kept: 3, keep: 2 << 30, deployed: 0 });
         assert!(set_keep(&root, 3 << 30, &in_game).is_err(), "only the limits Settings offers");
         set_keep(&root, 0, &in_game).unwrap();
         assert_eq!(keep(&root), 0);
-        assert_eq!(usage(&root, &in_game), Usage { in_game: 3, kept: 0, keep: 0 }, "none kept, the one in the game stays");
+        assert_eq!(usage(&root, &in_game), Usage { in_game: 3, kept: 0, keep: 0, deployed: 0 }, "none kept, the one in the game stays");
         let c = PatchCache::open(&root, &contents).unwrap();
         assert!(c.get("game").is_some() && c.get("old").is_none() && c.get("new").is_none());
         drop(c);

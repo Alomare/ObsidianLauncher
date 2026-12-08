@@ -26,8 +26,9 @@ type SystemInfo = {
   dataDir: string; backups: { name: string; path: string }[]; chosenGameDir: string | null; logsDir: string | null;
   foreign: OtherPatch[]; removedPatches: string | null; patchCache: PatchCache | null;
 };
-/** The patches built beside the game, in bytes: in the game (no extra space), kept for later deploys, and the limit. */
-type PatchCache = { inGame: number; kept: number; keep: number };
+/** The patches built beside the game, in bytes: in the game and named by the cache (no extra space), kept for later
+ *  deploys, the limit, and what the last deploy put in the game (from the deploy record, so it stays after Clear). */
+type PatchCache = { inGame: number; kept: number; keep: number; deployed: number };
 /** The limits offered, as core/src/patch_cache.rs KEEP_CHOICES. */
 const CACHE_KEEPS = [0, 1, 2, 5, 10].map((g) => g * 1024 ** 3);
 type OtherPatchesRemoved = { snapshot: Snapshot; removed: number; keptIn: string | null };
@@ -230,7 +231,7 @@ function SystemTab({ snap }: { snap: Snapshot }) {
 
       {info?.patchCache != null && (
         <Group title={t("app.settings.patchCacheTitle")} help="deploy-and-purge#purge">
-          <p className="set-note set-cache-use">{t("app.settings.patchCacheUse", bytes(info.patchCache.kept), bytes(info.patchCache.inGame))}</p>
+          <p className="set-note set-cache-use">{t("app.settings.patchCacheUse", bytes(info.patchCache.kept), bytes(info.patchCache.deployed))}</p>
           <Rows label={t("app.settings.patchCacheTitle")}>
             <Row title={t("app.settings.patchCacheKeep")} note={t("app.settings.patchCacheKeepHint")}>
               <Segmented<number> value={info.patchCache.keep} label={t("app.settings.patchCacheKeep")}

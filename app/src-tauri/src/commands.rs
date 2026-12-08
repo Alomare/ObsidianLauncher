@@ -426,7 +426,11 @@ pub fn system_info(ctx: State<'_, Ctx>) -> SystemInfo {
     let settings = AppSettings::load(&ctx.data);
     let game = find(&settings);
     let foreign = game.as_ref().and_then(|g| obsidian_core::deploy::foreign_files(g, &ctx.data).ok()).unwrap_or_default();
-    let patch_cache = game.as_ref().map(|g| obsidian_core::patch_cache::usage(&g.root, &obsidian_core::deploy::deployed_contents(&ctx.data)));
+    // The bytes in the game from the deploy record: a cleared cache no longer names those patches.
+    let patch_cache = game.as_ref().map(|g| obsidian_core::patch_cache::Usage {
+        deployed: obsidian_core::deploy::deployed_bytes(&ctx.data),
+        ..obsidian_core::patch_cache::usage(&g.root, &obsidian_core::deploy::deployed_contents(&ctx.data))
+    });
     let kept = ctx.data.join(REMOVED_PATCHES);
     SystemInfo { data_dir: ctx.data.clone(), backups, logs_dir: logs_dir(&settings), foreign, removed_patches: kept.is_dir().then_some(kept), chosen_game_dir: settings.game_dir, patch_cache }
 }

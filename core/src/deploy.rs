@@ -358,6 +358,11 @@ fn remove_all<'a>(paths: impl Iterator<Item = &'a PathBuf>) {
     }
 }
 
+/// Bytes of the patches (and their `.stream` files) the last deploy put in the game.
+pub fn deployed_bytes(data_dir: &Path) -> u64 {
+    load_state(data_dir).ok().flatten().map_or(0, |s| s.files.iter().filter_map(|f| f.stamp.map(|st| st.len)).sum())
+}
+
 /// The contents of the patches the last deploy put in the game, as the patch cache names them.
 pub fn deployed_contents(data_dir: &Path) -> std::collections::BTreeSet<String> {
     load_state(data_dir).ok().flatten().map(|s| s.files.into_iter().filter_map(|f| f.content).collect()).unwrap_or_default()
