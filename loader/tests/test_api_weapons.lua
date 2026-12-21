@@ -297,4 +297,27 @@ test("a_weapon_defined_before_the_game_has_its_lists_is_made_before_the_loadout_
 	E.eq(api.weapons.get("test_breaker").slot, "primary_weapon")
 end)
 
+test("a_custom_weapon_on_a_paid_base_goes_by_its_own_unlock_and_keeps_the_packs_name", function()
+	local api, game, e = start()
+	weapon_world(e)
+	local D = rawget(_G, "DlcSettings")
+	-- The player has the pack, as every retail copy has most of them.
+	D.can_use = function(name) return name == "weapon_dlc" end
+	D.get_entitlement_id_by_item_name = function(name)
+		assert(name == "weapon_dlc", "Tried to get entitlement id for an item which is not DLC.")
+		return "ENT001"
+	end
+	e.opts.modules["y"] = true
+	rawget(_G, "require")("y")
+	E.eq(type(api.weapons.define({ name = "test_paid", base = "weapon_dlc", title = "Paid", unlock = "manual" })), "table")
+	E.eq(type(api.weapons.define({ name = "test_with_base", base = "weapon_dlc", title = "With base" })), "table")
+	E.eq(D.is_item_dlc("test_paid"), true)
+	E.eq(D.can_use("test_paid", {}), false, "having the pack doesn't open it")
+	E.eq(D.can_use("test_with_base", {}), true)
+	E.eq(api.weapons.unlock("test_paid"), true)
+	E.eq(D.can_use("test_paid", {}), true)
+	E.eq(D.can_use("weapon_dlc", {}), true, "the game's own are as they were")
+	E.eq(D.get_entitlement_id_by_item_name("test_paid"), "ENT001", "the Arsenal asks for every paid item's pack")
+end)
+
 return T
