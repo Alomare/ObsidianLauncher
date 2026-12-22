@@ -1265,6 +1265,42 @@ test("no_damage_at_all_is_a_scale_too", function()
 	E.eq((rawget(_G, "HealthComponent").calculate_damage(game.me, 10)), 0)
 end)
 
+test("damage_factors_of_mods_multiply_and_leave_shields_and_enemies_alone", function()
+	local api, game, e = start()
+	hooked(e)
+	local calc = rawget(_G, "HealthComponent").calculate_damage
+	local function half(unit) return unit == game.me and 0.5 end
+	E.eq(api.player.scale_damage(half), true)
+	api.player.scale_damage(function() return 0.8 end)
+	api.player.scale_damage(function() return "x" end)
+	api.player.scale_damage(function() error("broken") end)
+	E.eq((calc(game.me, 10)), 4)
+	api.combat.scale({ players = 2 })
+	E.eq((calc(game.me, 10)), 8, "with the scale for everyone")
+	E.eq((calc(game.enemies[1], 10)), 10)
+	api.player.unscale(half)
+	E.eq((calc(game.me, 5)), 8)
+	E.eq(select(2, api.player.scale_damage(1)), "bad_type")
+	no_tampering(game)
+end)
+
+test("speed_factors_sit_on_top_of_any_speed_only_while_the_game_reads_it", function()
+	local api, game, e = start()
+	hooked(e)
+	local mover = game.me.master.mover
+	local move = function() rawget(_G, "MoverComponent").update_masters({}, {}, 0.016) return game.moved end
+	E.eq(move(), nil, "nothing to say")
+	local function fast() return 1.5 end
+	api.player.scale_speed(fast)
+	E.eq(move(), 1.5)
+	E.eq(mover.velocity_scale, nil, "given back")
+	mover.velocity_scale = 2
+	E.eq(move(), 3, "on top of another mod's")
+	E.eq(mover.velocity_scale, 2)
+	api.player.unscale(fast)
+	E.eq(move(), 2)
+end)
+
 test("the_session_gate_takes_the_scale_off", function()
 	local lobby = { my_id = "me", members = { "me" }, data = {} }
 	local api, game, e = start({ lobby = lobby })

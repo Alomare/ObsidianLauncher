@@ -291,6 +291,10 @@ function G.start(ids, opts)
 		local state = u.slave.health
 		return power, 1, state.hitpoints - power <= state.constitution
 	end })
+	-- The mover reads velocity_scale as it moves each unit: what it read stays in game.moved.
+	rawset(_G, "MoverComponent", { update_masters = function()
+		game.moved = game.me.master.mover.velocity_scale
+	end })
 	rawset(_G, "ShieldComponent", { calculate_damage = function(u, power)
 		return power, u.slave.shield.shieldpoints - power <= 0
 	end })
@@ -435,6 +439,7 @@ function G.start(ids, opts)
 		slaves.enemy[u] = { state = u.slave.health }
 		if u.owned then masters.enemy[u] = { state = u.master.health } end
 	end
+	masters.character = { [me] = { state = me.master.character } }
 	game.masters = masters
 	game.slaves = slaves
 
