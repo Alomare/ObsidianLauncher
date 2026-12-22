@@ -5667,6 +5667,42 @@ test("a_driving_bot_eases_off_and_stops_near_a_point_instead_of_circling", funct
 	E.eq(t.fire_button, 0, "just behind: taken as reached, no circle")
 end)
 
+test("the_nearest_free_bot_visits_a_unit_and_stands_still_while_it_is_wanted", function()
+	local api, game, e = start()
+	bot_world(game, e)
+	local idle = { name = "CharacterStateIdle" }
+	rawset(_G, "CharacterStateIdle", idle)
+	local far, near = api.bots.add(), api.bots.add()
+	local fu, nu = game.land(2, { x = 9, y = 0, z = 0 }), game.land(3, { x = 5, y = 0, z = 0 })
+	fu.master.character.current_state, nu.master.character.current_state = idle, idle
+	local place = { alive = true, owned = true, pos = { x = 0, y = 0, z = 0 }, master = {}, slave = {} }
+	E.eq(api.bots.nearest(place.pos, 3), nil, "no one that close")
+	E.eq(api.bots.nearest(place.pos, 20), near)
+	E.eq(api.bots.nearest(place.pos, 20, function(b) return b ~= near end), far)
+	local stay, came, done = true, 0, nil
+	E.eq(near:visit(place, { reach = 1.5, arrive = function() came = came + 1 end, stay = function() return stay end },
+		function(ok, why) done = { ok, why } end), true)
+	E.eq(api.bots.nearest(place.pos, 20), far, "one on a visit isn't free")
+	game.step(1)
+	local t = nu.master.input.input_data
+	E.eq(t.move.x < 0, true, "on the way")
+	E.eq(came, 0)
+	nu.pos = { x = 1, y = 0, z = 0 }
+	near:reload()
+	game.step(2)
+	t = nu.master.input.input_data
+	E.eq(came, 1)
+	E.eq(select(2, near:visiting()), true)
+	E.eq(t.move.x == 0 and t.aim.x == 0 and not t.reload_pressed, true, "still")
+	stay = false
+	game.step(1)
+	E.eq(done[2], "done")
+	E.eq(near:visiting(), false)
+	E.eq(near:visit(place, { arrive = function() return false end }, function(ok, why) done = { ok, why } end), true)
+	game.step(1)
+	E.eq(done[2], "refused")
+end)
+
 test("a_bot_whose_own_reload_is_offered_takes_out_the_primary_to_pick_a_thing_up", function()
 	local api, game, e = start()
 	bot_world(game, e)

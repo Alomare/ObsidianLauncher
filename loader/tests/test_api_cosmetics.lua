@@ -146,6 +146,11 @@ test("each_helldiver_draws_the_custom_cosmetic_where_this_machine_knows_it", fun
 	E.eq(log.drawn[#log.drawn].helmet, made.index)
 	CC.update_unit({}, { helmet = 1, body = 1, cape = 1 }, stranger)
 	E.eq(log.drawn[#log.drawn].helmet, 1, "an unknown name keeps the base")
+	friend.master.customization = { helmet = 1, body = 1, cape = 1 }
+	friend.slave.customization = friend.master.customization
+	E.eq(api.cosmetics.worn_by(friend).helmet, made.name, "anyone's, by the custom name")
+	E.eq(api.cosmetics.worn_by(friend).body, rawget(_G, "CustomizationSettings").body[1].name)
+	E.eq(api.cosmetics.worn_by(nil), nil)
 	CC.update_unit({}, { helmet = 2, body = 1, cape = 1 }, friend)
 	E.eq(log.drawn[#log.drawn].helmet, 2, "a different base that came is drawn as it came")
 	-- The Arsenal's preview: a screen as the state, no avatar.
