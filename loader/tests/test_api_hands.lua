@@ -170,4 +170,60 @@ test("a_stratagem_with_no_limit_of_uses", function()
 	E.eq(select(2, api.stratagems.define({ name = "test_x", base = limited, title = "X", stats = { cooldown_time = false } })), "bad_type")
 end)
 
+test("delayed_steps_of_one_frame_run_in_order", function()
+	local api, _, e = start()
+	local ran = {}
+	api.game.after(1, function() ran[#ran + 1] = "a" api.game.after(1, function() ran[#ran + 1] = "d" end) end)
+	api.game.after(1, function() error("broken") end)
+	api.game.after(1, function() ran[#ran + 1] = "c" end)
+	E.eq(select(2, api.game.after(1)), "bad_type")
+	e:frames(1)
+	E.eq(table.concat(ran), "ac")
+	e:frames(1)
+	E.eq(table.concat(ran), "acd")
+end)
+
+test("a_part_of_the_frame_that_keeps_failing_leaves_the_library_on", function()
+	local api, game, e = start()
+	local shots = 0
+	-- The entity manager breaks: every part that reads it fails each frame.
+	api.effects.set("god", true)
+	game.state.players = setmetatable({}, { __index = function() error("broken state") end })
+	e:frames(30)
+	E.eq(e:core().mods_by_id["obsidian.api"].off or false, false, "still on")
+	local _, times = e:log():gsub("broken state", "")
+	E.eq(times < 20, true, "said once per part, not every frame: " .. times)
+end)
+
+test("an_effect_defined_twice_runs_once", function()
+	local api, _, e = start()
+	local n = 0
+	for _ = 1, 2 do api.effects.define({ id = "test_twice", frame = function() n = n + 1 end }) end
+	api.effects.set("test_twice", true)
+	e:frames(1)
+	E.eq(n, 1)
+end)
+
+test("a_place_given_as_a_plain_table_reaches_the_engine_as_a_vector", function()
+	local api, game = start()
+	local V = rawget(_G, "Vector3")
+	local distance = V.distance
+	V.distance = function(a, b)
+		assert(getmetatable(b) == G.vector, "the engine closes on a plain table")
+		return distance(a, b)
+	end
+	local at = { x = 1, y = 2 }
+	E.eq(type(api.enemies.near(500, at)), "table")
+	E.eq(#api.enemies.near(500, at) > 0, true)
+	E.eq(api.enemies.nearest(at) ~= nil, true)
+	E.eq(#api.enemies.near(500, "here"), 0)
+	E.eq(api.enemies.nearest(5), nil)
+	local U = rawget(_G, "Unit")
+	U.mover_fits_at = function(_, _, p) assert(getmetatable(p) == G.vector, "a plain table") return true end
+	E.eq(api.player.teleport(at), true)
+	E.eq(select(2, api.player.teleport("there")), "no_position")
+	E.eq(select(2, api.combat.scale()), "bad_type")
+	E.eq(select(2, api.enemies.kill_near()), "bad_type")
+end)
+
 return T
