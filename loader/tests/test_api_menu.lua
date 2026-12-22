@@ -1310,15 +1310,27 @@ test("the_window_is_remembered", function()
 	near(M.win.top, top, "up and down too")
 end)
 
+local function settle_scroll(ui)
+	for _ = 1, 30 do ui.frame() end
+end
+
 test("the_wheel_and_the_scroll_bar_scroll_and_the_keys_bring_the_selection_back", function()
 	local e, ui = start(LONG)
 	open_root(ui)
 	click_on(ui, "Long")
 	E.eq(ui.shown("Row 1."), true)
+	local rested = ui.find("Row 5.").pos.y
 	ui.scroll(-1)
+	local moving = ui.find("Row 5.").pos.y
+	local hits = menu_of(e).hits
+	E.eq(menu_of(e).row_at(hits.list.x + 5, hits.list.y + hits.list.h + 1), nil, "a row past the edge can't be clicked")
+	settle_scroll(ui)
 	E.eq(ui.shown("Row 1."), false, "the wheel scrolled away from the selection")
 	E.eq(ui.shown("Row 4."), true, "by three rows")
+	local there = ui.find("Row 5.").pos.y
+	E.eq(rested < moving and moving < there, true, "gliding there")
 	ui.scroll(1)
+	settle_scroll(ui)
 	E.eq(ui.shown("Row 1."), true, "and back")
 	ui.scroll(1)
 	E.eq(ui.shown("Row 1."), true, "not past the top")
@@ -1327,7 +1339,7 @@ test("the_wheel_and_the_scroll_bar_scroll_and_the_keys_bring_the_selection_back"
 	ui.release()
 	E.eq(ui.shown("Row 90."), true, "the bar jumped to the end")
 	ui.tap("down")
-	ui.frame()
+	settle_scroll(ui)
 	E.eq(ui.shown("Row 2."), true, "moving the selection brings it into view")
 end)
 
