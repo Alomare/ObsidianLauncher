@@ -355,6 +355,37 @@ test("a_client_mod_runs_in_any_lobby", function()
 	E.eq(rawget(_G, "DRAWS"), 32)
 end)
 
+-- A hybrid mod: a client secondary scope, a session one, and a session one that is off.
+test("a_screen_of_a_client_secondary_scope_draws_in_any_lobby", function()
+	local lobby = { my_id = "me", members = { "me" }, data = {} }
+	local mod = E.mod("m", { scope = "hybrid", parts = {
+		{ id = "view", scope = "client", on = true, name = { en = "View" } },
+		{ id = "power", scope = "session", on = true, name = { en = "Power" } },
+		{ id = "far", scope = "session", on = false, name = { en = "Far" } },
+	} })
+	local e, ui = start([[
+		VIEW, POWER, PLAIN, FAR = 0, 0, 0, 0
+		obsidian.ui.on("loadout", { draw = function() VIEW = VIEW + 1 end }, { secondary_scope = "view" })
+		obsidian.ui.on("loadout", { draw = function() POWER = POWER + 1 end }, { secondary_scope = "power" })
+		obsidian.ui.on("loadout", { draw = function() PLAIN = PLAIN + 1 end })
+		obsidian.ui.on("loadout", { draw = function() FAR = FAR + 1 end }, { secondary_scope = "far" })
+		TAGS = obsidian.capabilities.ui_secondary_scopes
+	]], { mods = { mod }, lobby = lobby })
+	on_screen(ui, "MenuScreenLoadout")
+	e:frames(32)
+	local function drawn(name) return rawget(_G, name) end
+	E.eq(drawn("TAGS"), true, "a mod can ask whether screens take the tag")
+	E.eq(drawn("VIEW") > 0 and drawn("POWER") > 0 and drawn("PLAIN") > 0, true, "all of them while cleared")
+	E.eq(drawn("FAR"), 0, "one that is off draws nothing")
+	lobby.members = { "me", "stranger" }
+	e:frames(32)
+	local view, power, plain = drawn("VIEW"), drawn("POWER"), drawn("PLAIN")
+	e:frames(5)
+	E.eq(drawn("VIEW"), view + 5, "the client one keeps drawing")
+	E.eq(drawn("POWER"), power, "the session one stopped")
+	E.eq(drawn("PLAIN"), plain, "an untagged one goes with the strictest scope")
+end)
+
 test("a_mod_that_was_switched_off_gives_up_its_mutes", function()
 	local e, ui, game = start([[ obsidian.ui.mute("loadout") ]])
 	e:frames(2)

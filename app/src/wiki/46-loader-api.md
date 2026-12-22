@@ -89,7 +89,7 @@ Calls `fn(on)` whenever the loader switches this mod on or off, so the mod can u
 
 ### Hybrid Scopes {#hybrid-scopes}
 
-Mods with [`secondary_scopes`](wiki:manifest#hybrid-scopes) tag each registration with the secondary scope it belongs to, as the last argument of `obsidian.hook`, `obsidian.on_frame`, `obsidian.keybind` and `obsidian.on_session`:
+Mods with [`secondary_scopes`](wiki:manifest#hybrid-scopes) tag each registration with the secondary scope it belongs to, as the last argument of `obsidian.hook`, `obsidian.on_frame`, `obsidian.keybind`, `obsidian.on_session` and `obsidian.ui.on`:
 
 ```lua
 local view = { secondary_scope = "view" }
@@ -242,9 +242,9 @@ If the code for a screen fails, that screen stops for the session, the game draw
 
 Where the player is: `{ state, screen, sub }`. `screen` is the id the rest of this section uses: a menu by name (`"loadout"`, `"armory_profile"`, `"main"`), `"title"` and `"ship"` with no menu open, `"hud"` in a mission, or the name of the state, such as `"mission_end"`. `sub` is the step inside it, when it has one.
 
-### obsidian.ui.on(id, handlers), off(id)
+### obsidian.ui.on(id, handlers, opts), off(id)
 
-Runs code while a screen is up. `id` is a value of `screen`, or `"*"` for all of them.
+Runs code while a screen is up. `id` is a value of `screen`, or `"*"` for all of them. `opts.secondary_scope` puts the handlers in a [secondary scope](#hybrid-scopes) of the mod, so what a client secondary scope draws stays up in a lobby that isn't cleared (`obsidian.capabilities.ui_secondary_scopes`).
 
 | Handler | When |
 |---|---|
@@ -389,7 +389,7 @@ Values a player should be able to edit in the save editor go in the [`save_edito
 
 `obsidian.version` is the API version, `1` today. Mods that need a newer API set `loader_api` in `obsidian.json`, and older loaders refuse to start them.
 
-`obsidian.capabilities` is a read-only table of what the running loader supports, one entry per feature: `hook`, `wrap`, `on_require`, `on_frame`, `on_session`, `after_startup`, `settings`, `keybind`, `keybind_held`, `keybind_modes`, `input_modes`, `pad_binds`, `session`, `guardrails`, `war`, `scope`, `text`, `log`, `profiler`, `module`, `import`, `caller`, `info`, `menu`, `toast`, `notify`, `storage`, `save_data`, `ui`, `expansion`, `language`, `game_text`, `secondary_scopes` (also `parts`, the older name). Test a feature by name before using one that came later:
+`obsidian.capabilities` is a read-only table of what the running loader supports, one entry per feature: `hook`, `wrap`, `on_require`, `on_frame`, `on_session`, `after_startup`, `settings`, `keybind`, `keybind_held`, `keybind_modes`, `input_modes`, `pad_binds`, `session`, `guardrails`, `war`, `scope`, `text`, `log`, `profiler`, `module`, `import`, `caller`, `info`, `menu`, `toast`, `notify`, `storage`, `save_data`, `ui`, `expansion`, `language`, `game_text`, `secondary_scopes` (also `parts`, the older name), `ui_secondary_scopes`. Test a feature by name before using one that came later:
 
 ```lua
 if obsidian.capabilities.on_frame then

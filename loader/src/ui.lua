@@ -109,9 +109,11 @@ local function want()
 end
 
 -- A session mod's output stops with its hooks, and a mod that was switched off stops altogether. An
--- expansion draws in any lobby, so the screens that lead to its content show.
-local function allowed(state)
+-- expansion draws in any lobby, so the screens that lead to its content show. part: the secondary scope
+-- the output is tagged with; a client one draws in any lobby.
+local function allowed(state, part)
 	if state and state.off then return false end
+	if part then return not M.session.gated(state, part) or M.session.allows(state, part) end
 	return state == nil or state.mod.scope == "client" or state.mod.scope == "expansion" or M.session.allows(state)
 end
 
@@ -320,7 +322,7 @@ local function refresh_mutes()
 	end
 	for _, entry in B.ipairs(M.screens) do
 		-- A screen that can't draw yet has nothing to put in place of the game's.
-		if entry.active and not entry.failed and allowed(entry.state) and (M.can_draw or not entry.handlers.draw) then
+		if entry.active and not entry.failed and allowed(entry.state, entry.part) and (M.can_draw or not entry.handlers.draw) then
 			for _, id in B.ipairs(entry.mute) do now[id] = true end
 		end
 	end
@@ -380,10 +382,13 @@ end
 
 -- id: a value of current().screen, or "*" for all of them. handlers: enter(screen), draw(kit, data,
 -- dt), exit(), and mute: true for this screen, or a list of ids, held only while it's up.
-function M.on(id, handlers)
+-- opts.secondary_scope: the handlers run with that secondary scope of the mod, and never while it is off.
+function M.on(id, handlers, opts)
 	if B.type(id) ~= "string" or B.type(handlers) ~= "table" then return false, "bad_type" end
+	local scope, part = M.session.part_scope(M.core.current, opts)
+	if scope == "off" then return false, "off" end
 	want()
-	local entry = { id = id, state = M.core.current, handlers = handlers, mute = mute_list(handlers.mute, id), active = false, failed = false }
+	local entry = { id = id, state = M.core.current, part = part, handlers = handlers, mute = mute_list(handlers.mute, id), active = false, failed = false }
 	for _, one in B.ipairs(entry.mute) do request(one) end
 	B.insert(M.screens, entry)
 	return true
@@ -401,14 +406,14 @@ end
 
 local function run_screens(cur, dt)
 	for _, entry in B.ipairs(M.screens) do
-		local up = not entry.failed and allowed(entry.state) and (entry.id == "*" or entry.id == cur.screen)
+		local up = not entry.failed and allowed(entry.state, entry.part) and (entry.id == "*" or entry.id == cur.screen)
 		if up and not entry.active then
 			entry.active = true
 			call(entry, "enter", cur)
 		elseif not up and entry.active then
 			entry.active = false
 			-- A session mod does nothing while it's gated, and a failed screen is done.
-			if allowed(entry.state) and not entry.failed then call(entry, "exit") end
+			if allowed(entry.state, entry.part) and not entry.failed then call(entry, "exit") end
 		end
 		if entry.active and not entry.failed and M.can_draw then
 			entry.kit = entry.kit or M.canvas(entry.id, { owner = entry.state })

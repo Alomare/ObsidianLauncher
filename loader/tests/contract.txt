@@ -33,6 +33,7 @@ obsidian.capabilities.storage boolean
 obsidian.capabilities.text boolean
 obsidian.capabilities.toast boolean
 obsidian.capabilities.ui boolean
+obsidian.capabilities.ui_secondary_scopes boolean
 obsidian.capabilities.war boolean
 obsidian.capabilities.wrap boolean
 obsidian.expansion table
