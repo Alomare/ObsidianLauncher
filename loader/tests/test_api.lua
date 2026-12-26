@@ -1326,6 +1326,38 @@ local function fake_hits(game)
 	return H
 end
 
+test("hits_scale_by_who_lands_them_and_only_while_the_hit_is_worked_out", function()
+	local api, game, e = start()
+	local H = fake_hits(game)
+	local S = rawget(_G, "ShieldComponent")
+	local shield
+	S.command_master = function(_, unit, _, name, data) if name == "do_damage" then shield = S.calculate_damage(unit, data.power) end end
+	hooked(e)
+	local asked = {}
+	local function more(owner, victim)
+		asked[#asked + 1] = victim
+		return owner == game.me and victim == game.enemies[1] and 1.5 or nil
+	end
+	E.eq(api.combat.scale_hits(more), true)
+	api.combat.scale_hits(function() return 2 end)
+	local s = game.enemies[1].slave.health
+	local function hit(command, owner, unit)
+		local before = unit.slave.health.hitpoints
+		H[command]({}, unit, {}, "do_damage", { power = 2, owner_unit = owner })
+		return before - unit.slave.health.hitpoints
+	end
+	E.eq(hit("command_master", game.me, game.enemies[1]), 6)
+	E.eq(hit("filter_slave_command", game.me, game.enemies[1]), 6, "an enemy of another machine")
+	E.eq(hit("command_master", game.enemies[2], game.enemies[1]), 4, "someone else's hit")
+	E.eq(hit("command_master", nil, game.enemies[1]), 2, "a hit by nobody")
+	S.command_master({}, game.enemies[1], {}, "do_damage", { power = 2, owner_unit = game.me })
+	E.eq(shield, 6, "the shield too")
+	E.eq((H.calculate_damage(game.enemies[1], 2)), 2, "outside a hit nobody lands it")
+	api.combat.unscale_hits(more)
+	E.eq(hit("command_master", game.me, game.enemies[1]), 4)
+	E.eq(select(2, api.combat.scale_hits(1)), "bad_type")
+end)
+
 test("on_hit_hears_this_machines_hits_on_any_machines_enemies", function()
 	local api, game, e = start()
 	local H = fake_hits(game)
