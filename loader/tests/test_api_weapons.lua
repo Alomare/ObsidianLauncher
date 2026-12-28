@@ -320,4 +320,48 @@ test("a_custom_weapon_on_a_paid_base_goes_by_its_own_unlock_and_keeps_the_packs_
 	E.eq(D.get_entitlement_id_by_item_name("test_paid"), "ENT001", "the Arsenal asks for every paid item's pack")
 end)
 
+test("a_custom_weapon_sets_how_it_fires", function()
+	local api, game, e = start()
+	weapon_world(e)
+	local before = RIFLE.weapon_info.attributes
+	RIFLE.weapon_info.attributes = { semi_automatic = true, fully_automatic = false, chambered = true }
+	RIFLE.weapon_info.burst_rounds = 2
+	api.weapons.define({ name = "test_auto", base = "weapon_rifle", title = "Auto", fire = "auto" })
+	api.weapons.define({ name = "test_both", base = "weapon_rifle", title = "Both", fire = "both" })
+	local lsm = rawget(_G, "LuaSettingsManager")
+	local auto = lsm:get_modified_settings(loadout(game, "test_auto"), 0).weapon_info
+	local both = lsm:get_modified_settings(loadout(game, "test_both"), 0).weapon_info
+	local base = RIFLE.weapon_info.attributes
+	RIFLE.weapon_info.attributes, RIFLE.weapon_info.burst_rounds = before, nil
+	E.eq(auto.attributes.fully_automatic, true)
+	E.eq(auto.attributes.semi_automatic, false)
+	E.eq(auto.attributes.chambered, true, "the rest is the base's")
+	E.eq(auto.burst_rounds, nil, "no burst left over")
+	E.eq(both.attributes.fully_automatic, true)
+	E.eq(both.attributes.semi_automatic, true)
+	E.eq(base.fully_automatic, false, "the base is left alone")
+	E.eq(select(2, api.weapons.define({ name = "test_c", base = "weapon_rifle", title = "x", fire = "loud" })), "bad_type")
+end)
+
+test("a_weapon_with_a_model_can_have_no_upgrades", function()
+	local api, game, e = start()
+	weapon_world(e)
+	local made = api.weapons.define({ name = "test_none", base = "weapon_rifle", title = "x", model = "mods/test/breaker", upgrades = {} })
+	E.eq(#rawget(_G, "LoadoutSettings").primary_weapon[made.index].upgrades, 0)
+	E.eq(select(2, api.weapons.define({ name = "test_some", base = "weapon_rifle", title = "x",
+		upgrades = { { name = "a", title = "A", icon = "i" } } })), "bad_type", "what an upgrade does needs a unit of the mod's")
+end)
+
+test("the_model_drawn_over_a_weapon_can_be_asked_for", function()
+	local api, game, e = start()
+	local log = weapon_world(e)
+	api.weapons.define(BREAKER)
+	local mine = loadout(game, "test_breaker")
+	E.eq(api.weapons.model_of(mine), log.spawned[1])
+	E.eq(api.weapons.model_of(loadout(game, "weapon_rifle")), nil)
+	E.eq(api.weapons.model_of(nil), nil)
+	log.spawned[1].alive = false
+	E.eq(api.weapons.model_of(mine), nil, "a model that is gone")
+end)
+
 return T
