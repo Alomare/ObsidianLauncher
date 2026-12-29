@@ -199,6 +199,73 @@ test("a_bad_sandbox_line_has_no_save_data_file", function()
 	E.eq(E.read(e.saves_dir .. "/helldivers_official.obsidian"), nil)
 end)
 
+-- A file another program holds, or a full disk: `fail(path, mode)` answers the error, or a file that takes no more.
+local function with_open(fail, fn)
+	local B = require("obsidian/loader/builtins")
+	local open = B.open
+	B.open = function(path, mode)
+		local r, why, code = fail(path, mode)
+		if r == nil and why == nil then return open(path, mode) end
+		return r, why, code
+	end
+	local ok, err = pcall(fn)
+	B.open = open
+	if not ok then error(err, 0) end
+end
+
+test("save_data_that_cannot_be_read_is_not_written_over", function()
+	local e = with_mod(nil)
+	local path = e.saves_dir .. "/helldivers_official.obsidian"
+	local f = assert(io.open(path, "wb"))
+	f:write("m\tmedals\tn\t70\n")
+	f:close()
+	e:boot()
+	local d = rawget(_G, "DATA")
+	with_open(function(p, mode) if p == path and mode == "rb" then return nil, p .. ": Permission denied", 13 end end, function()
+		E.eq(run_as(e, "m", d.get, "medals", 0), 0)
+		E.eq(run_as(e, "m", d.set, "medals", 5), false)
+	end)
+	-- A mod that took the 0 for real must not get to save it later in the launch.
+	E.eq(run_as(e, "m", d.set, "medals", 5), false)
+	E.eq(E.read(path), "m\tmedals\tn\t70\n")
+	E.has(e:log(), "save_data: can't read")
+end)
+
+test("save_data_held_for_a_moment_is_read_all_the_same", function()
+	local e = with_mod(nil)
+	local path = e.saves_dir .. "/helldivers_official.obsidian"
+	local f = assert(io.open(path, "wb"))
+	f:write("m\tmedals\tn\t70\n")
+	f:close()
+	e:boot()
+	local d, tries = rawget(_G, "DATA"), 0
+	with_open(function(p, mode)
+		if p == path and mode == "rb" then
+			tries = tries + 1
+			if tries < 4 then return nil, "busy", 13 end
+		end
+	end, function() E.eq(run_as(e, "m", d.get, "medals"), 70) end)
+	E.eq(run_as(e, "m", d.set, "medals", 5), true)
+end)
+
+test("a_full_disk_keeps_the_save_data_there_was", function()
+	local e = with_mod(nil)
+	local path = e.saves_dir .. "/helldivers_official.obsidian"
+	e:boot()
+	local d = rawget(_G, "DATA")
+	E.eq(run_as(e, "m", d.set, "medals", 70), true)
+	for _, broken in ipairs({ "write", "close" }) do
+		with_open(function(p, mode)
+			if mode ~= "wb" then return end
+			return { write = function() if broken == "write" then return nil, "No space left on device", 28 end return true end,
+				close = function() if broken == "close" then return nil, "No space left on device", 28 end return true end }
+		end, function() E.eq(run_as(e, "m", d.set, "medals", 5), false, broken) end)
+		E.eq(E.read(path), "m\tmedals\tn\t70\n", broken)
+	end
+	E.eq(run_as(e, "m", d.set, "medals", 6), true)
+	E.has(E.read(path), "\t6\n")
+end)
+
 -- Isolation.
 
 local function revision_hash()

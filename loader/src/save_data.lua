@@ -5,7 +5,10 @@ local B = require("obsidian/loader/builtins")
 local log = require("obsidian/loader/log")
 local storage = require("obsidian/loader/storage")
 
-local M = { path = nil, values = nil, other = nil }
+local M = { path = nil, values = nil, other = nil, unread = false }
+
+-- Seconds a file that is there but can't be opened is tried for: a virus scan or a backup lets go of it soon.
+M.PATIENCE = 0.25
 
 local function caller()
 	local state = M.core and M.core.current
@@ -28,15 +31,38 @@ local function parse(line)
 	return storage.unescape(mod), storage.unescape(key), value
 end
 
+-- The text of a file: nil without one, false when it is there and can't be read.
+local function read(path)
+	local start = B.clock()
+	repeat
+		local f, why, code = B.open(path, "rb")
+		if f then
+			local text = f:read("*a")
+			f:close()
+			if text then return text end
+		elseif code == 2 or (code == nil and (why == nil or B.find(why, "No such file", 1, true))) then
+			return nil
+		end
+	until B.clock() - start > M.PATIENCE
+	return false
+end
+
 local function load()
 	if M.values then return M.values end
 	local values, other = {}, {}
 	M.values, M.other = values, other
-	-- A crash between the two steps of `write` leaves the new file under the other name.
-	local f = M.path and (B.open(M.path, "rb") or B.open(M.path .. ".tmp", "rb"))
-	if not f then return values end
-	local text = f:read("*a") or ""
-	f:close()
+	local text = nil
+	if M.path then
+		text = read(M.path)
+		-- A crash between the two steps of `write` leaves the new file under the other name.
+		if text == nil then text = read(M.path .. ".tmp") end
+	end
+	if text == false then
+		-- Nothing is written for the rest of the launch: mods have seen empty values, and would save those.
+		M.unread = true
+		log.limited("save_data", "save_data: can't read the file beside the save, so nothing is written to it")
+	end
+	if not text then return values end
 	for line in B.gmatch(text, "[^\n]+") do
 		local mod, key, value = parse((B.gsub(line, "\r$", "")))
 		if mod then
@@ -50,11 +76,17 @@ local function load()
 end
 
 local function write()
+	if M.unread then return false end
 	local tmp = M.path and (M.path .. ".tmp")
 	local f = tmp and B.open(tmp, "wb")
 	if not f then
 		log.limited("save_data", "save_data: can't write beside the save")
 		return false
+	end
+	-- A full disk: the file there was stays.
+	local whole = true
+	local function put(...)
+		if not f:write(...) then whole = false end
 	end
 	local mods = {}
 	for id in B.pairs(M.values) do B.insert(mods, id) end
@@ -68,23 +100,27 @@ local function write()
 			local kind = B.type(v)
 			local head = storage.escape(id) .. "\t" .. storage.escape(k)
 			if kind == "string" then
-				f:write(head, "\ts\t", storage.escape(v), "\n")
+				put(head, "\ts\t", storage.escape(v), "\n")
 			elseif kind == "boolean" then
-				f:write(head, "\tb\t", v and "1" or "0", "\n")
+				put(head, "\tb\t", v and "1" or "0", "\n")
 			else
-				f:write(head, "\tn\t", B.format("%.14g", v), "\n")
+				put(head, "\tn\t", B.format("%.14g", v), "\n")
 			end
 		end
 	end
-	for _, line in B.ipairs(M.other) do f:write(line, "\n") end
-	f:close()
+	for _, line in B.ipairs(M.other) do put(line, "\n") end
+	if not f:close() or not whole then
+		B.delete(tmp)
+		log.limited("save_data", "save_data: can't write beside the save")
+		return false
+	end
 	B.delete(M.path)
 	return B.rename(tmp, M.path) ~= nil
 end
 
 -- A Sandbox that couldn't be read has no file to hold values: nothing is read or written.
 function M.setup(core, saves_dir)
-	M.core, M.values, M.other = core, nil, nil
+	M.core, M.values, M.other, M.unread = core, nil, nil, false
 	M.path = nil
 	if saves_dir and not core.sandbox_bad then
 		M.path = saves_dir .. "/" .. (core.sandbox and ("helldivers_sandbox_" .. core.sandbox) or "helldivers_official") .. ".obsidian"
