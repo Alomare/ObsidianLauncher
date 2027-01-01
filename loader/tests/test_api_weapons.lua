@@ -99,6 +99,34 @@ test("a_custom_weapon_is_a_copy_of_its_base_with_its_own_words", function()
 	E.eq(api.weapons.get("test_breaker").model, "mods/test/breaker")
 end)
 
+test("a_mod_dresses_a_weapon_it_spawned_as_a_custom_one", function()
+	local api, game, e = start()
+	local log = weapon_world(e)
+	local groups = {}
+	rawget(_G, "Unit").set_visibility = function(u, group, on) groups[#groups + 1] = { u, group, on } end
+	local data = rawget(_G, "Unit").get_data
+	rawget(_G, "Unit").get_data = function(u, key) if key == "unit_path" then return u.path end return data and data(u, key) end
+	api.weapons.define(BREAKER)
+	local gun, other = { alive = true, path = "equipment/rifle" }, { alive = true, path = "equipment/pistol" }
+	E.eq(select(2, api.weapons.dress(gun, "nobody")), "not_available")
+	E.eq(select(2, api.weapons.dress(other, "test_breaker")), "wrong_base")
+	gun.alive = false
+	E.eq(select(2, api.weapons.dress(gun, "test_breaker")), "no_unit")
+	gun.alive = true
+	E.eq(api.weapons.dress(gun, "test_breaker"), true)
+	local model = api.weapons.model_of(gun)
+	E.eq(model.path, "mods/test/breaker") E.eq(log.visible[gun], false) E.eq(api.weapons.of(gun), "test_breaker")
+	E.eq(rawget(_G, "LuaSettingsManager"):get_modified_settings(gun).weapon_info.power, 120)
+	E.eq(api.weapons.dress(gun, "test_breaker"), true) E.eq(#log.spawned, 1, "once")
+	-- An emote hides the guns by a group of the game's models: the drawn one goes too, and the base never shows.
+	rawget(_G, "Unit").set_visibility(gun, "weapon_body", false)
+	E.eq(log.visible[model], false) E.eq(#groups, 0)
+	rawget(_G, "Unit").set_visibility(gun, "weapon_body", true)
+	E.eq(log.visible[model], true) E.eq(log.visible[gun], false)
+	rawget(_G, "Unit").set_visibility(other, "weapon_body", false)
+	E.eq(#groups, 1)
+end)
+
 test("a_custom_weapon_definition_is_checked", function()
 	local api, game, e = start()
 	weapon_world(e)
