@@ -1,5 +1,5 @@
 -- Obsidian API: the factors mods put on a Helldiver (api.player.scale_damage with the hit, scale_slow, add_regen,
--- scale_detection, api.gear.scale_reload and scale_swap, api.stratagems.scale_cooldown), and api.player.bubble.
+-- scale_stamina, scale_detection, api.gear.scale_reload and scale_swap, api.stratagems.scale_cooldown), and api.player.bubble.
 local E = require "fake_engine"
 local G = require "fake_game"
 local T = {}
@@ -8,6 +8,7 @@ local function test(name, fn) T[#T + 1] = { name, fn } end
 -- What the game's own functions do, as far as the factors use them.
 local function start(before)
 	local e, game = G.start({ "obsidian.api" })
+	rawget(_G, "Unit").world_rotation = function() return "rotation" end
 	if before then before(game) end
 	e.opts.modules["x"] = true
 	rawget(_G, "require")("x")
@@ -30,8 +31,8 @@ test("a_damage_factor_is_told_what_hits", function()
 		hits(game)
 		rawget(_G, "StatusTemplateSettings").poison_slow = { amount = 0.6, element = "poison", status_name = "slow" }
 	end)
-	local flamer = { alive = true, master = { flameweapon = {} }, slave = {} }
-	local gun = { alive = true, master = {}, slave = {} }
+	local flamer = { alive = true, master = { flameweapon = {} }, slave = {}, pos = { x = 1, y = 1, z = 0 } }
+	local gun = { alive = true, master = {}, slave = {}, pos = { x = 1, y = 1, z = 0 } }
 	local told
 	api.player.scale_damage(function(unit, hit) told = hit return hit and hit.kind == "melee" and 0.5 or 1 end)
 	hit_with(game, { damage_type = "melee", owner_unit = game.enemies[1], attacker_unit = game.enemies[1] })
@@ -51,6 +52,29 @@ test("a_damage_factor_is_told_what_hits", function()
 	E.eq(game.cost, 10)
 	rawget(_G, "HealthComponent").calculate_damage(game.me, 10)
 	E.eq(told, nil, "a sum asked for outside a hit")
+end)
+
+-- Helldivers face along y here.
+test("a_damage_factor_is_told_where_a_hit_comes_from", function()
+	local api, game = start(hits)
+	local at = game.me.pos
+	local function gun(x, y) return { alive = true, master = {}, slave = {}, pos = { x = at.x + x, y = at.y + y, z = 9 } } end
+	local told
+	api.player.scale_damage(function(_, hit) told = hit end)
+	local function angle(data) hit_with(game, data) return told.angle and math.floor(told.angle + 0.5) end
+	E.eq(angle({ attacker_unit = gun(0, 5) }), 0)
+	E.eq(angle({ attacker_unit = gun(0, -5) }), 180)
+	E.eq(angle({ attacker_unit = gun(5, 0) }), 90)
+	E.eq(angle({ attacker_unit = gun(-5, 0) }), 90, "either side")
+	E.eq(angle({ attacker_unit = gun(0, -5), angle_hit = 1 }), 180, "who shoots, not where the body is touched")
+	local gone = gun(0, 5)
+	gone.alive = false
+	E.eq(angle({ attacker_unit = gone, owner_unit = gun(0, -5) }), 180)
+	E.eq(angle({ attacker_unit = gun(0, 5), ignore_shields = false, angle_hit = -math.pi }), 180, "the blast, not who threw it")
+	E.eq(angle({ angle_hit = math.pi * 1.5 }), 90)
+	E.eq(angle({ angle_hit = 0 }), nil, "the game fills in 0 when it has none")
+	E.eq(angle({ attacker_unit = gun(0, 0) }), nil)
+	E.eq(angle({ attacker_unit = gun(0, -5), element = "fire" }), nil, "a burn has no side")
 end)
 
 test("a_burn_or_poison_tick_says_its_element", function()
@@ -120,6 +144,27 @@ test("regen_of_mods_adds_up_on_top_of_the_games_only_while_it_heals", function()
 	api.player.unscale(one)
 	H.update_masters({}, {}, 0.1)
 	E.eq(decay, -5)
+end)
+
+test("sprinting_uses_up_less_stamina", function()
+	local api, game = start(function()
+		rawset(_G, "CharacterSubstateSprint", { update_sprint = function(_, c, dt)
+			if not c.state.infinite_stamina then c.state.sprint_stamina = math.max(0.01, c.state.sprint_stamina - dt) end
+		end })
+	end)
+	local s = { sprint_stamina = 5 }
+	local function sprint(unit, dt) rawget(_G, "CharacterSubstateSprint").update_sprint(unit, { state = s }, dt) return math.floor(s.sprint_stamina * 1000 + 0.5) / 1000 end
+	local function less(unit) return unit == game.me and 0.7 or nil end
+	E.eq(api.player.scale_stamina(less), true)
+	E.eq(sprint(game.me, 1), 4.3)
+	E.eq(sprint(game.enemies[1], 1), 3.3)
+	s.infinite_stamina = true
+	E.eq(sprint(game.me, 1), 3.3)
+	s.infinite_stamina = nil
+	E.eq(sprint(game.me, 100) > 0, true, "never below what the game leaves")
+	s.sprint_stamina = 5
+	api.player.unscale(less)
+	E.eq(sprint(game.me, 1), 4)
 end)
 
 test("the_range_an_enemy_raises_the_alarm_at_is_scaled_by_its_target", function()
