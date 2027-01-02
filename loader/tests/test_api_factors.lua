@@ -131,6 +131,55 @@ test("a_slow_is_scaled_by_its_element_without_touching_the_games_settings", func
 	E.eq(named, "carry_burden")
 end)
 
+test("a_slow_that_lasts_follows_the_answer", function()
+	local slow
+	local api, game, e = start(function()
+		rawset(_G, "StatusSettings", { burn = { update_master = function() end }, damage = { update_master = function() end },
+			slow = { activate_master = function(_, _, effect, _, template) effect.amount, effect.element, effect.active = template.amount, template.element, true end, update_master = function() end } })
+		rawget(_G, "EntityAux").queue_command_master_interface = function(_, _, command, v) slow[#slow + 1] = command .. " " .. v end
+	end)
+	e.opts.modules["lua/settings/status_settings"] = true
+	rawget(_G, "require")("lua/settings/status_settings")
+	local S = rawget(_G, "StatusSettings").slow
+	local f = nil
+	slow = {}
+	api.player.scale_slow(function(_, element) return element == "environment" and f or nil end)
+	local effect = { template_name = "difficult_snow" }
+	S.activate_master(game.me, {}, effect, {}, { amount = 0.5, element = "environment" })
+	S.update_master(game.me, {}, {}, effect, 0.1)
+	E.eq(#slow, 0)
+	f = 0.5
+	S.update_master(game.me, {}, {}, effect, 0.1)
+	S.update_master(game.me, {}, {}, effect, 0.1)
+	E.eq(table.concat(slow, ","), "set_slow 0.75", "once")
+	E.eq(effect.amount, 0.25)
+	f, effect.active = nil, false
+	S.update_master(game.me, {}, {}, effect, 0.1)
+	E.eq(effect.amount, 0.5)
+	E.eq(#slow, 1, "a stronger slow is on")
+end)
+
+test("a_factor_survives_a_bad_moment", function()
+	local decay
+	local api, game = start(function(game)
+		rawget(_G, "HealthComponent").update_masters = function() decay = game.me.master.health.hitpoints_decay end
+		game.me.master.health.hitpoints_decay = 0
+	end)
+	local bad, asked = true, 0
+	api.player.add_regen(function() asked = asked + 1 if bad then error("gone") end return 1 end)
+	local H = rawget(_G, "HealthComponent")
+	H.update_masters({}, {}, 0.1)
+	E.eq(decay, 0)
+	bad = false
+	H.update_masters({}, {}, 0.1)
+	E.eq(decay, -1)
+	bad = true
+	for _ = 1, 40 do H.update_masters({}, {}, 0.1) end
+	asked, bad = 0, false
+	H.update_masters({}, {}, 0.1)
+	E.eq(asked, 0, "one that keeps failing is left out")
+end)
+
 test("regen_of_mods_adds_up_on_top_of_the_games_only_while_it_heals", function()
 	local decay
 	local api, game = start(function(game)
@@ -276,7 +325,7 @@ test("a_bubble_shields_for_a_while_and_gives_the_shield_back", function()
 	E.eq(info.shield_regen, 0)
 	E.eq(G.command(game, "shield", "set_shieldpoints").data, 1000)
 	E.eq(G.command(game, "shield", "set_shield_activated").data, true)
-	s.max_shieldpoints, s.shieldpoints = 1000, 400
+	s.max_shieldpoints, s.shieldpoints, s.shield_regen = 1000, 400, 0
 	game.commands = {}
 	e:frames(60)
 	E.eq(#game.commands, 0)
@@ -291,6 +340,19 @@ test("a_bubble_shields_for_a_while_and_gives_the_shield_back", function()
 	E.eq(#game.commands, 0, "once")
 	E.eq(select(2, api.player.bubble("x", 3)), "bad_type")
 	E.eq(select(2, api.player.bubble(40000, 3)), "out_of_range")
+end)
+
+test("a_shield_the_game_turns_off_during_a_bubble_stays_off", function()
+	local api, game, e = start()
+	local s = game.me.master.shield
+	s.shield_activated, s.max_shieldpoints, s.shieldpoints, s.shield_regen = true, 80, 50, 10
+	api.player.bubble(1000, 1)
+	-- The shield pack is dropped.
+	s.max_shieldpoints, s.shield_regen, s.shield_activated = 1000, 0, false
+	game.commands = {}
+	e:frames(200)
+	E.eq(G.command(game, "shield", "set_shield_info").data.shield, 80)
+	E.eq(G.command(game, "shield", "set_shield_activated").data, false)
 end)
 
 test("a_shield_put_on_during_a_bubble_stays", function()
