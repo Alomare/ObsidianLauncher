@@ -125,6 +125,10 @@ test("a_slow_is_scaled_by_its_element_without_touching_the_games_settings", func
 	template.element = "environment"
 	put(game.me)
 	E.eq(got[1], 0.6)
+	local named
+	api.player.scale_slow(function(_, _, status) named = status end)
+	rawget(_G, "StatusSettings").slow.activate_master(game.me, {}, { template_name = "carry_burden" }, {}, template)
+	E.eq(named, "carry_burden")
 end)
 
 test("regen_of_mods_adds_up_on_top_of_the_games_only_while_it_heals", function()
