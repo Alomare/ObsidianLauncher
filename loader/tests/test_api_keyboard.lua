@@ -34,15 +34,22 @@ test("names are typed with a capital at the start of each word", function()
 	local W = start({ text = "" })
 	W.press("b", "u", "g", " ", "h", "u", "n", "t", "-", "9")
 	assert(W.kb.text == "Bug Hunt-9", W.kb.text)
-	W.kb:input({ triangle = true }) assert(W.press("a", "b") == "typed")
-	assert(W.kb.text == "Bug Hunt-9Ab", W.kb.text)
 end)
 
-test("one button takes a whole letter away, and the clear key all of them", function()
+test("caps lock is a key and a button, and stays on", function()
+	local W = start({ text = "a" })
+	assert(W.kb:input({ triangle = true }) == "moved") W.press("b", "c", " ", "d", "e")
+	assert(W.kb.text == "aBC DE", W.kb.text)
+	assert(W.press("caps") == "moved") W.press("f", " ", "g", "h")
+	assert(W.kb.text == "aBC DEf Gh", W.kb.text)
+end)
+
+test("a button and a key take a whole letter away, and the clear key all of them", function()
 	local W = start({ text = "Aç" })
 	assert(W.kb:input({ square = true }) == "typed" and W.kb.text == "A")
 	W.kb:input({ square = true }) assert(W.kb:input({ square = true }) == "full" and W.kb.text == "")
-	W.press("a", "b") assert(W.press("clear") == "typed" and W.kb.text == "")
+	W.press("a", "b") assert(W.press("erase") == "typed" and W.kb.text == "A")
+	W.press("b") assert(W.press("clear") == "typed" and W.kb.text == "")
 end)
 
 test("no longer than it may be, counted in letters", function()
@@ -63,15 +70,19 @@ test("the arrows go around, and come back to the column they left", function()
 	kb:go_to("t") kb:input({ down = true }) kb:input({ down = true }) assert(kb:at() == "b", kb:at())
 	kb:input({ down = true }) assert(kb:at() == " ", kb:at())
 	assert(kb:input({ up = true }) == "moved" and kb:at() == "b", "from a wide key, where it came from: " .. kb:at())
+	kb:input({ down = true }) kb:input({ down = true }) assert(kb:at() == "clear", kb:at())
 end)
 
-test("every row fills the same width, and the keys are inside what draw answers", function()
+test("every row fills the same width, the keys are inside what draw answers, and those with a button show its symbol", function()
 	local W = start({ text = "a" })
 	local boxes = {}
 	rawset(_G, "FontSettings", { fonts = { body_large = { class = "f", font_size = 20 } } })
+	local shown = {}
+	rawset(_G, "LocalizationManager", { get_modified_string = function(_, name, set) return name .. set end })
 	local gui = {
 		draw_rect = function(_, p, s) boxes[#boxes + 1] = { p.x - s.x / 2, p.y - s.y / 2, s.x, s.y } end,
-		draw_texture = function() end, draw_text = function() end,
+		draw_texture = function(_, _, p, s) boxes[#boxes + 1] = { p.x, p.y, s.x, s.y } end,
+		draw_text = function(_, s) shown[s] = true end,
 		get_text_bounds = function(_, s) return #s * 10, 10 end,
 	}
 	local h = W.kb:draw(gui, 40, 400, 500, 10, 0.016)
@@ -82,6 +93,7 @@ test("every row fills the same width, and the keys are inside what draw answers"
 		right = math.max(right, b[1] + b[3])
 	end
 	assert(right > 530)
+	for _, name in ipairs({ "#triangle", "#square", "#circle" }) do assert(shown[name .. "pad" .. PAD], name) end
 end)
 
 test("bad options are refused", function()
